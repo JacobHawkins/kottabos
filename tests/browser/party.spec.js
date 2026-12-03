@@ -283,7 +283,7 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
     for (const page of [host, guest, third, spectator]) {
       await expect(page.locator('#result-text')).toHaveText(await host.locator('#result-text').innerText());
       await expect(page.locator('body')).not.toHaveClass(/is-playing/);
-      await expect(page.locator('.party-sidebar')).toBeVisible();
+      await expect(page.locator('.party-sidebar')).toBeHidden();
     }
     const scoreState = page => snapshot(page).then(state => state.players.map(({ id, score }) => ({ id, score })).sort((a, b) => a.id.localeCompare(b.id)));
     await expect.poll(() => scoreState(guest)).toEqual(await scoreState(host));
@@ -303,6 +303,8 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
     let replayHost;
     for (const page of all) if (await page.locator('#stop-button').isVisible()) replayHost = page;
     await replayHost.locator('#stop-button').click();
+    await expect(replayHost.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await replayHost.locator('#return-lobby').click();
     await expect.poll(async () => (await snapshot(host)).phase).toBe('lobby');
     await startRound(replayHost, all.filter(page => page !== replayHost));
     expect((await snapshot(host)).round).toBe(2);

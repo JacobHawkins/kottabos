@@ -71,6 +71,8 @@ test('reserved colors and majority skips survive a wait for the second player', 
   arrival.send('vote', skip);
   await until(() => state.phase === 'playing', 'strict majority starts countdown');
   host.send('stop');
+  await until(() => host.state.phase === 'final', 'host ends the session');
+  host.send('returnLobby');
   await until(() => state.phase === 'lobby', 'host can stop during active play');
   assert.ok([...state.players.values()].every(p => p.score === 0));
 });
@@ -116,6 +118,24 @@ test('round standings keep departures, simultaneous eliminations and their place
   members.push(recovered);
   await until(() => recovered.state.standings?.length === 5, 'results restore for a spectator');
   assert.deepEqual(recovered.state.standings.map(r => [r.name, r.place, r.points]), expected);
+  // The winner can leave before the host ends the game and still lead the session.
+  await host.leave();
+  const newHost = members[1];
+  await until(() => newHost.state.hostId === players[1].id, 'remaining player receives host controls');
+  newHost.send('stop');
+  await until(() => recovered.state.phase === 'final', 'final leaderboard shared');
+  const leaderboard = recovered.state.standings.map(r => [r.name, r.place, r.points]);
+  assert.deepEqual(leaderboard[0], ['Winner', 1, 3]);
+  assert.equal(leaderboard.length, 5);
+  assert.ok(leaderboard.slice(1).every(([,place,points]) => place === 2 && points === 0));
+  recovered.send('returnLobby'); recovered.send('disband'); recovered.send('skipIntros', true);
+  const reserved = await drop(recovered, room, players.at(-1).id);
+  assert.equal(state.skipIntros, false);
+  assert.equal(state.phase, 'final');
+  assert.deepEqual(state.standings.map(r => [r.name, r.place, r.points]), leaderboard);
+  newHost.send('disband');
+  await until(() => !server.rooms.has(host.roomId), 'disband removes the room and reserved seats');
+  await assert.rejects(client.reconnect(reserved));
 });
 
 // Serial because the Colyseus matchmaker is process-global; the protocol clients
@@ -286,6 +306,8 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
     await delay(100);
     assert.equal(authoritative.state.players.get(secondId).score, score, 'results award only once');
     second.send('stop');
+    await until(() => second.state.phase === 'final', 'host ends the session');
+    second.send('returnLobby');
     await until(() => first.state.phase === 'lobby', 'replay returns same party to lobby');
     assert.equal(first.state.players.get(secondId).score, score);
     assert.ok([...first.state.tiles].every((tile) => tile === TILE_SAFE), 'replay restores every tile');

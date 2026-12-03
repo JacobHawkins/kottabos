@@ -54,6 +54,7 @@ async function ensureGame() {
 function reset() {
   music(null);
   $('stop-button').hidden = true;
+  $('disband-confirm').close();
   $('manage-panel').hidePopover();
   $('music-panel').hidePopover();
   $('music-button').hidden = true;
@@ -66,7 +67,7 @@ function reset() {
   $('party').hidden = true;
   $('results-panel').hidden = true;
   $('leave-button').hidden = true;
-  document.body.classList.remove('is-playing');
+  document.body.classList.remove('is-playing', 'in-session');
   lastRoster = '';
 }
 
@@ -130,11 +131,14 @@ function renderRoster(state) {
     return row;
   }));
   $('player-count').textContent = `${players.length} / ${MAX_PLAYERS}`;
-  if (state.phase === 'results') {
-    $('standings').replaceChildren(...state.standings.map(entry => {
+  const final = state.phase === 'final';
+  if (final || state.phase === 'results') {
+    const table = final ? $('final-standings') : $('standings');
+    table.replaceChildren(...state.standings.map(entry => {
       const row = document.createElement('tr');
       row.dataset.winner = String(entry.place === 1);
-      for (const value of [entry.place, entry.name, entry.outcome, '+' + entry.points]) {
+      const values = final ? [entry.place, entry.name, entry.points] : [entry.place, entry.name, entry.outcome, '+' + entry.points];
+      for (const value of values) {
         const cell = document.createElement('td');
         cell.textContent = value;
         row.append(cell);
@@ -146,6 +150,8 @@ function renderRoster(state) {
 
 function renderOptions(state, me, host, online) {
   const chooseColor = canChooseColor(state.phase);
+  const slot = state.phase === 'lobby' ? $('lobby-color-slot') : $('vote-color-slot');
+  if ($('lobby-settings').parentElement !== slot) slot.append($('lobby-settings'));
   $('lobby-settings').hidden = !chooseColor;
   if (chooseColor && me) {
     const select = $('color-choice');
@@ -159,24 +165,28 @@ function renderOptions(state, me, host, online) {
     $('lock-color').disabled = locked || !online;
     $('lock-color').textContent = locked ? 'Locked in' : 'Lock in';
   }
+  $('skip-setting').checked = state.skipIntros;
+  $('skip-setting').disabled = !online || !host;
+  $('skip-all').hidden = !host;
+  $('skip-all').disabled = !online;
   $('manage-party').hidden = !host;
   $('manage-party').disabled = !online;
   if (!online || !host) $('manage-panel').hidePopover();
   const vote = state.phase === 'gameVote' || state.phase === 'mapVote';
-  const openingVote = vote && $('vote-panel').hidden;
   $('vote-panel').hidden = !vote;
   if (!vote) return;
   const gameVote = state.phase === 'gameVote';
   const choices = gameVote ? GAME_CHOICES : MAP_CHOICES;
   $('vote-title').textContent = gameVote ? 'Pick the next game' : 'Pick the next map';
-  $('vote-hint').textContent = gameVote ? 'If nobody votes, the party moves to the next game in rotation.'
-    : 'If nobody votes, you play the classic board.';
+  $('vote-hint').textContent = gameVote ? 'Change your vote until the timer ends. No votes? The next game in rotation wins.'
+    : 'Change your vote until the timer ends. No votes? You play the classic board.';
   if ($('vote-options').dataset.phase !== state.phase) {
     $('vote-options').dataset.phase = state.phase;
     $('vote-options').replaceChildren(...choices.map(choice => {
       const button = document.createElement('button');
       button.className = 'secondary';
       button.dataset.choice = choice;
+      button.append(document.createElement('span'), document.createElement('small'));
       button.onclick = () => session.send('vote', { phase: session.state.phase, round: session.state.round, choice });
       return button;
     }));
@@ -185,18 +195,32 @@ function renderOptions(state, me, host, online) {
     const choice = button.dataset.choice;
     const count = Object.values(state.players).filter(p => p.vote === choice).length;
     const label = gameVote ? MINIGAMES[choice] : mapLabels[choice];
-    const text = `${label} (${count})`;
-    if (button.textContent !== text) button.textContent = text;
+    const total = count === 1 ? '1 vote' : count + ' votes';
+    if (button.firstElementChild.textContent !== label) button.firstElementChild.textContent = label;
+    if (button.lastElementChild.textContent !== total) button.lastElementChild.textContent = total;
     button.setAttribute('aria-pressed', String(me?.vote === choice));
     button.disabled = !online;
   }
-  if (openingVote) $('vote-panel').scrollIntoView({ block: 'nearest' });
 }
 
 function renderRope(state, me, online) {
   const rope = inRopeArena(state);
   const arcade = inArcade(state);
+  const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
+  $('finish-shape').hidden = !pattern || state.phase !== 'playing' || !me?.participating || me.traceDone;
+  $('finish-shape').disabled = !online;
   $('duck-action').hidden = true;
+  if (pattern) {
+    $('party').dataset.game = 'pattern';
+    $('platform-guide').hidden = $('rope-guide').hidden = $('arcade-guide').hidden = true;
+    $('rope-controls').hidden = true;
+    $('rope-hud').hidden = false;
+    const shape = state.patterns[me?.traceIndex || 0];
+    $('rope-hud').textContent = !me?.participating ? 'Spectating' : me.traceDone ? 'All shapes submitted' :
+      'Shape ' + (me.traceIndex + 1) + ' of ' + state.patterns.length + ' · ' + shape;
+    $('game-container').setAttribute('aria-label', 'Drawing board. ' + GAME_HELP.pattern);
+    return;
+  }
   $('arcade-guide').hidden = !arcade;
   if (arcade) { renderArcade(state, me, online); return; }
   $('party').dataset.game = rope ? 'rope' : 'platform';
@@ -251,6 +275,7 @@ function render(state) {
   $('leave-button').hidden = false;
   $('music-button').hidden = false;
   music(state);
+  document.body.classList.toggle('in-session', state.phase !== 'lobby');
   document.body.classList.toggle('is-playing', ['countdown', 'playing'].includes(state.phase));
   ensureGame();
   const me = state.players[session.playerId];
@@ -263,15 +288,20 @@ function render(state) {
   $('room-code').value = state.code;
   renderOptions(state, me, host, online);
   renderRope(state, me, online);
-  const active = state.sessionRound && state.phase !== 'lobby';
-  $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : 'Party lobby';
+  const active = state.sessionRound && !['lobby', 'final'].includes(state.phase);
+  $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : state.phase === 'lobby' ? 'Party lobby' : 'Party session';
   $('phase-label').textContent = { lobby: 'The gathering place.', gameVote: 'Game vote', intro: 'How to play', mapVote: 'Map vote',
-    waiting: 'Waiting for players', countdown: MINIGAMES[state.gameId], playing: MINIGAMES[state.gameId], results: 'Round results' }[state.phase];
+    waiting: 'Waiting for players', countdown: MINIGAMES[state.gameId], playing: MINIGAMES[state.gameId], results: 'Round results', final: 'Final leaderboard' }[state.phase];
   $('phase-label').dataset.phase = state.phase;
   $('start-button').hidden = !host || state.phase !== 'lobby';
   const connected = players.filter((player) => player.connected);
   $('start-button').disabled = !online || connected.length < 2;
-  $('stop-button').hidden = !host || state.phase === 'lobby';
+  const final = state.phase === 'final';
+  $('stop-button').hidden = !host || state.phase === 'lobby' || final;
+  $('final-panel').hidden = !final;
+  $('final-actions').hidden = !final || !host;
+  $('return-lobby').disabled = $('disband').disabled = !online;
+  if (!final || !host || !online) $('disband-confirm').close();
   $('stop-button').disabled = !online;
   $('lobby-hint').textContent = !online ? 'Reconnecting automatically. The round keeps running.' : state.phase === 'lobby'
     ? connected.length < 2 ? 'Explore the lobby and invite another player.' : host ? 'Start the game to open the first vote.' : 'Explore the lobby while the host gets started.'
@@ -302,7 +332,7 @@ function renderClock() {
   if (!state) return;
   const seconds = Math.max(0, Math.ceil((state.phaseEndsAt - (Date.now() + clockOffset)) / 1000));
   const survivors = Object.values(state.players).filter((player) => player.participating && player.alive).length;
-  const timed = inArcade(state) && state.phase === 'playing';
+  const timed = (inArcade(state) || state.gameId === 'pattern') && state.phase === 'playing';
   $('timer-value').textContent = timed ? String(Math.max(0, Math.ceil((state.stageEndsMs - state.roundElapsedMs) / 1000))) : state.phase === 'playing' ? String(survivors).padStart(2, '0')
     : state.phaseEndsAt ? String(seconds).padStart(2, '0') : '—';
   $('timer-label').textContent = timed ? state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT' : state.phase === 'playing' ? 'STILL STANDING' : state.phase === 'countdown' ? 'STARTING IN'
@@ -360,6 +390,15 @@ if (tabClaim === 'claimed') {
   session.status('idle', 'Ready when you are');
   $('create-party').addEventListener('click', () => join(true));
   $('join-form').addEventListener('submit', (event) => { event.preventDefault(); join(false); });
+  $('skip-setting').onchange = () => session.send('skipIntros', $('skip-setting').checked);
+  $('skip-all').onclick = () => session.send('skipIntros', true);
+  $('return-lobby').onclick = () => session.send('returnLobby');
+  $('disband').onclick = () => { $('disband-confirm').returnValue = ''; $('disband-confirm').showModal(); };
+  $('disband-confirm').onclose = () => {
+    if ($('disband-confirm').returnValue === 'disband') session.send('disband');
+    $('disband-confirm').returnValue = '';
+  };
+  $('finish-shape').onclick = () => controls.finishShape();
   $('start-button').addEventListener('click', () => { notice(''); session.send('start'); });
   $('stop-button').addEventListener('click', () => { notice(''); session.send('stop'); });
   $('leave-button').addEventListener('click', () => session.leave());

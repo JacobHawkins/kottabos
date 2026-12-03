@@ -53,12 +53,14 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     const startRound = async () => {
       if (await host.locator('#stop-button').isVisible()) {
         await host.locator('#stop-button').tap();
+        await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+        await host.locator('#return-lobby').tap();
         await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
       }
       await expect(host.locator('#start-button')).toBeEnabled();
       await host.locator('#start-button').tap();
       await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
-      await expect(host.locator('body')).toHaveClass('is-playing');
+      await expect(host.locator('body')).toHaveClass(/is-playing/);
       await expect(host.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');
       await expect(host.locator('.party-sidebar')).toBeHidden();
       await expect(host.locator('#leave-button')).toBeVisible();
@@ -67,8 +69,8 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
       await expect(host.locator('#results-panel')).toBeVisible({ timeout: 25_000 });
       await expect(guest.locator('#result-text')).toHaveText(await host.locator('#result-text').textContent());
       await expect(host.locator('#joystick')).toHaveAttribute('aria-disabled', 'true');
-      await expect(host.locator('body')).not.toHaveClass('is-playing');
-      await expect(host.locator('.party-info')).toBeVisible();
+      await expect(host.locator('body')).not.toHaveClass(/is-playing/);
+      await expect(host.locator('.party-info')).toBeHidden();
     };
     const joystickPoints = async () => {
       const bounds = await host.locator('#joystick').boundingBox();
@@ -161,6 +163,8 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     await finishRound();
     await host.setViewportSize({ width: 844, height: 390 });
     await host.locator('#stop-button').tap();
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await host.locator('#return-lobby').tap();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     const identity = await host.locator('.player-row').filter({ hasText: 'Phone (you)' }).getAttribute('data-player-id');
     await host.reload();

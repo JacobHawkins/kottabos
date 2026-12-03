@@ -127,7 +127,7 @@ test('runner obstacles cross the feet at contact, remain visible afterward, and 
 
 test('removed game ids cannot be selected or instantiated', async () => {
   const { MINIGAMES } = await import('../shared/party.js');
-  assert.deepEqual(Object.keys(games), ['platform', 'rope', 'windup', 'runner']);
+  assert.deepEqual(Object.keys(games), ['platform', 'rope', 'windup', 'runner', 'pattern']);
   assert.deepEqual(Object.keys(MINIGAMES), Object.keys(games));
 });
 

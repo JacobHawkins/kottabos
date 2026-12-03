@@ -61,6 +61,12 @@ export class Controls {
           return;
         }
       }
+      if (this.session.state?.gameId === 'pattern' && event.code === 'Enter' &&
+          !editing && !event.target.closest?.('button') && this.canMove()) {
+        event.preventDefault();
+        if (!event.repeat) this.finishShape();
+        return;
+      }
       const actionKey = event.code === 'Space' || event.key === 'Enter' &&
         (event.target === actionButton || event.target === secondaryButton);
       if (actionKey && (inRopeArena(this.session.state) || inArcade(this.session.state)) && this.session.state.phase === 'playing') {
@@ -168,6 +174,13 @@ export class Controls {
   get me() { return this.session.state?.players[this.session.playerId]; }
   canMove() { return this.session.connection === 'connected' && canMoveInParty(this.session.state?.phase, this.me, this.session.state?.gameId); }
 
+  finishShape() {
+    const state = this.session.state;
+    if (state?.gameId === 'pattern' && state.phase === 'playing' && this.canMove()) {
+      this.session.send('action', { round: state.round, stroke: this.me.traceIndex, action: 'finish' });
+    }
+  }
+
   primaryAction() {
     if (inRopeArena(this.session.state)) this.ropeAction();
     else {
@@ -265,8 +278,10 @@ export class Controls {
     const movable = Boolean(this.canMove());
     const phase = this.session.state?.phase || '';
     const round = this.session.state?.round ?? -1;
-    if (this.round !== round || this.phase !== phase || (this.wasMovable && !movable) || (this.wasAlive && !me?.alive)) this.clear();
+    const stroke = me?.traceIndex ?? 0;
+    if (this.stroke !== stroke || this.round !== round || this.phase !== phase || (this.wasMovable && !movable) || (this.wasAlive && !me?.alive)) this.clear();
     this.round = round;
+    this.stroke = stroke;
     this.phase = phase;
     this.wasMovable = movable;
     this.wasAlive = Boolean(me?.alive);
@@ -297,6 +312,7 @@ export class Controls {
       this.accumulator -= STEP_MS;
       if (this.pending.length >= 30) { this.clear(); break; }
       const input = { ...this.direction(), seq: ++this.sequence };
+      if (this.session.state?.gameId === 'pattern') Object.assign(input, { round: this.round, stroke: this.stroke });
       if (!this.session.send('input', input)) { this.clear(); break; }
       this.pending.push(input);
       if (!inArcade(this.session.state)) this.predicted = movePlayer(this.predicted, input, STEP_MS / 1000, this.arena);

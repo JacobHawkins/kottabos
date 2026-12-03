@@ -4,7 +4,7 @@ import { Room, ServerError } from '@colyseus/core';
 import { PartyState, PlayerState, Standing } from './state.js';
 import { MAX_PLAYERS, PATCH_HZ, PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
 import { normalizeInput, movePlayer } from '../shared/movement.js';
-import { canChooseColor, canMoveInParty, KICK_CODE, GAME_CHOICES, MAP_CHOICES, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
+import { canChooseColor, canMoveInParty, KICK_CODE, DISBAND_CODE, GAME_CHOICES, MAP_CHOICES, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
 import { games } from './minigames/index.js';
 import { prepareMap } from './minigames/maps.js';
 import { winningChoice } from './voting.js';
@@ -64,7 +64,14 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         }
         player.color = color;
       });
-      this.onMessage('stop', client => this.stopSession(client));
+      this.onMessage('stop', client => this.endSession(client));
+      this.onMessage('returnLobby', client => this.returnToLobby(client));
+      this.onMessage('disband', client => {
+        if (this.isHost(client) && this.state.phase === 'final') return this.disconnect(DISBAND_CODE);
+      });
+      this.onMessage('skipIntros', (client, value) => {
+        if (this.isHost(client) && typeof value === 'boolean') this.state.skipIntros = value;
+      });
       this.onMessage('input', (client, input) => this.acceptInput(client, input));
       this.onMessage('action', (client, input) => games[this.state.gameId].act?.(this.state, this.playerFor(client), input, this.roundGame));
       this.onMessage('clearInputs', (client) => this.clearInputs(client.userData?.playerId));
@@ -125,7 +132,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     }
 
     onDrop(client, code) {
-      if (code === KICK_CODE) return; // Colyseus calls onLeave when no reservation is made.
+      if (code === KICK_CODE || code === DISBAND_CODE) return; // Colyseus calls onLeave when no reservation is made.
       const player = this.playerFor(client);
       if (!player) return;
       player.connected = false;
@@ -153,6 +160,8 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const entry = this.roundGame?.entries.get(id);
       if (entry && entry.outAt === null) entry.outAt = this.state.roundElapsedMs;
       if (entry) entry.left = true;
+      const departing = this.state.players.get(id);
+      if (departing && this.sessionMembers?.has(id)) this.rememberMember(departing);
       this.state.players.delete(id);
       this.inputState.delete(id);
       this.recoveryReservations.delete(id);
@@ -237,6 +246,8 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       if (!canMoveInParty(this.state.phase, player, this.state.gameId)) return;
       if (!data || !Number.isSafeInteger(data.seq) || data.seq <= 0 ||
           !Number.isFinite(data.x) || !Number.isFinite(data.y) || Math.abs(data.x) > 1 || Math.abs(data.y) > 1) return;
+      if (this.state.phase === 'playing' && this.state.gameId === 'pattern' &&
+          (data.round !== this.state.round || data.stroke !== player.traceIndex)) return;
       const input = this.inputState.get(player.id);
       if (data.seq <= input.latestSeq) return;
       const now = Date.now();
@@ -247,7 +258,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       if (++input.received > 90) return;
       input.latestSeq = data.seq;
       if (input.queue.length >= INPUT_QUEUE_LIMIT) input.queue.shift();
-      input.queue.push({ ...normalizeInput(data), seq: data.seq, receivedAt: now });
+      input.queue.push({ ...normalizeInput(data), seq: data.seq, receivedAt: now, stroke: data.stroke });
     }
 
     connectedCount() {
@@ -261,8 +272,10 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         return;
       }
       this.state.sessionRound = 0;
+      this.sessionMembers = new Map();
       for (const p of this.state.players.values()) {
         p.sessionPoints = 0;
+        if (p.connected) this.rememberMember(p);
         this.clearInputs(p.id);
       }
       this.openVote('gameVote');
@@ -308,9 +321,13 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.winnerIds.clear();
       for (const entry of this.state.players.values()) {
         entry.roundPoints = 0;
+        entry.trail.clear();
+        entry.traceDone = false;
+        if (entry.connected) this.rememberMember(entry);
         this.clearInputs(entry.id);
       }
       this.state.entities.clear();
+      this.state.patterns.clear();
       this.state.gameStage = '';
       this.state.gameEndsMs = this.state.stageEndsMs = 0;
       this.state.cellSize = 64;
@@ -319,16 +336,46 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         const { name, color } = this.state.players.get(id);
         return [id, { id, name, color, outAt: null, left: false }];
       }));
-      this.openVote('intro', introMs);
+      if (this.state.skipIntros) this.beginCountdown();
+      else this.openVote('intro', introMs);
     }
 
-    stopSession(client) {
-      if (!this.isHost(client) || this.state.phase === 'lobby') return;
+    beginCountdown() {
+      this.state.phase = 'countdown';
+      this.state.phaseEndsAt = Date.now() + countdownMs;
+    }
+
+    rememberMember({ id, name, color, sessionPoints }) {
+      this.sessionMembers.set(id, { id, name, color, points: sessionPoints });
+    }
+
+    endSession(client) {
+      if (!this.isHost(client) || ['lobby', 'final'].includes(this.state.phase)) return;
+      for (const p of this.state.players.values()) {
+        if (this.sessionMembers.has(p.id)) this.rememberMember(p);
+        this.clearInputs(p.id);
+      }
+      const members = [...this.sessionMembers.values()].sort((a, b) => b.points - a.points);
+      this.state.standings.clear();
+      let place = 1;
+      members.forEach((member, i) => {
+        if (i && member.points !== members[i - 1].points) place = i + 1;
+        this.state.standings.push(new Standing({ ...member, place, outcome: '' }));
+      });
+      this.sessionMembers = null;
+      this.roundGame = null;
+      this.state.phaseEndsAt = 0;
+      this.state.phase = 'final';
+    }
+
+    returnToLobby(client) {
+      if (!this.isHost(client) || this.state.phase !== 'final') return;
       this.state.sessionRound = 0;
       this.state.standings.clear();
       this.state.winnerIds.clear();
       this.state.resultText = '';
       this.state.entities.clear();
+      this.state.patterns.clear();
       this.state.gameId = 'platform';
       this.state.phase = 'lobby';
       this.state.phaseEndsAt = 0;
@@ -345,15 +392,17 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     }
 
     publishStandings(result) {
-      const race = result.reason === 'ranked';
+      const ranked = result.reason === 'ranked';
+      const drawing = this.state.gameId === 'pattern';
       const rows = [...this.roundGame.entries.values()].map(entry => {
         const winner = result.winnerIds.includes(entry.id);
         const survived = entry.outAt === null;
-        const distance = this.state.players.get(entry.id)?.distance ?? 0;
-        const status = entry.left ? 'Left round' : race ? distance + ' cm' : survived ? 'Survived' : 'Out';
-        const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner') + (race ? ' · ' + status : '') : status;
+        const p = this.state.players.get(entry.id);
+        const metric = (drawing ? p?.traceAccuracy : p?.distance) ?? 0;
+        const status = entry.left ? 'Left round' : ranked ? metric + (drawing ? '%' : ' cm') : survived ? 'Survived' : 'Out';
+        const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner') + (ranked ? ' · ' + status : '') : status;
         return { ...entry, outcome, tier: winner ? 2 : survived ? 1 : 0,
-          value: race && survived ? distance : entry.outAt ?? 0, points: result.pointsByPlayer[entry.id] ?? 0 };
+          value: ranked && survived ? metric : entry.outAt ?? 0, points: result.pointsByPlayer[entry.id] ?? 0 };
       }).sort((a, b) => b.tier - a.tier || b.value - a.value);
       let place = 1;
       rows.forEach(({ id, name, color, outcome, points, tier, value }, i) => {
@@ -383,9 +432,8 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       if (this.state.phase === 'waiting' && this.connectedCount() >= 2) this.startRound();
       if (this.state.phase === 'intro') {
         const voters = [...this.state.players.values()].filter(p => p.connected);
-        if (now >= this.state.phaseEndsAt || voters.filter(p => p.vote === 'skip').length > voters.length / 2) {
-          this.state.phase = 'countdown';
-          this.state.phaseEndsAt = now + countdownMs;
+        if (this.state.skipIntros || now >= this.state.phaseEndsAt || voters.filter(p => p.vote === 'skip').length > voters.length / 2) {
+          this.beginCountdown();
         }
       }
       if (this.state.phase === 'countdown' && now >= this.state.phaseEndsAt) {

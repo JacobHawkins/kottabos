@@ -61,7 +61,10 @@ test('eleven rounds include both arcade games, synchronize state, recover identi
   assert.deepEqual(host.state.toJSON(), guest.state.toJSON());
   const before = [...state.players.values()].map(p => p.score);
   room.step(); room.step(); assert.deepEqual([...state.players.values()].map(p => p.score), before);
-  host.send('stop'); await until(() => guest.state.phase === 'lobby');
+  host.send('stop');
+  await until(() => host.state.phase === 'final');
+  host.send('returnLobby');
+  await until(() => guest.state.phase === 'lobby');
   assert.deepEqual([...state.players.values()].map(p => p.score), before);
   assert.equal(state.cellSize, 64); assert.equal(state.players.size, 2);
 });

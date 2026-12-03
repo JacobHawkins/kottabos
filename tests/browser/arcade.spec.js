@@ -35,7 +35,7 @@ for (const [gameId, title] of Object.entries(games)) {
         }
       }, 40);
       await page.locator('#start-button').tap();
-      await expect(page.locator('[data-choice]')).toHaveCount(4);
+      await expect(page.locator('[data-choice]')).toHaveCount(5);
       await page.locator(`[data-choice="${gameId}"]`).tap();
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
       await expect.poll(() => state().gameId).toBe(gameId);

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ARENA, PLAYER_COLORS, TILE_WARNING, TILE_GONE, TILE_WARNING_MS } from '../shared/constants.js';
 import { arenaFor } from '../shared/arena.js';
 
+import { drawPattern } from './pattern-view.js';
 import { inArcade } from '../shared/arcade.js';
 import { ARCADE_PAD, arcadeHeadline, drawArcade, drawArcadePlayer } from './arcade-view.js';
 import { inRopeArena } from '../shared/rope.js';
@@ -116,8 +117,9 @@ export function createGame(session, controls) {
       const arena = arenaFor(state);
       const rope = inRopeArena(state);
       const arcade = inArcade(state);
-      const width = rope ? COURT_WIDTH : arena.width + (arcade ? ARCADE_PAD : PADDING) * 2;
-      const height = rope ? COURT_HEIGHT : arena.height + (arcade ? ARCADE_PAD : PADDING) * 2;
+      const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
+      const width = pattern ? arena.width : rope ? COURT_WIDTH : arena.width + (arcade ? ARCADE_PAD : PADDING) * 2;
+      const height = pattern ? arena.height : rope ? COURT_HEIGHT : arena.height + (arcade ? ARCADE_PAD : PADDING) * 2;
       if (this.scale.width !== width || this.scale.height !== height) this.scale.setGameSize(width, height);
       graphics.clear();
       this.ropeLayer.clear();
@@ -125,7 +127,11 @@ export function createGame(session, controls) {
       const now = rope ? controls.ropeTime() : 0;
       const arcadeNow = arcade ? controls.arcadeTime() : 0;
       this.arcadeTitle.setVisible(arcade);
-      if (arcade) { this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow)); drawArcade(graphics, state, arcadeNow, session.playerId); }
+      if (pattern) {
+        const me = state.players[session.playerId];
+        const subject = me?.participating ? me : Object.values(state.players).find(p => p.participating && !p.traceDone);
+        drawPattern(graphics, state, subject, subject === me ? (controls.position() || me) : subject);
+      } else if (arcade) { this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow)); drawArcade(graphics, state, arcadeNow, session.playerId); }
       else if (rope) drawCourt(graphics, this.ropeLayer, state, now);
       else drawTiles(graphics, state, arena, time);
       const players = Object.values(state.players);
@@ -138,6 +144,10 @@ export function createGame(session, controls) {
       }
       players.forEach((player) => {
         let character = this.characters.get(player.id);
+        if (pattern) {
+          character?.container.setVisible(false);
+          return;
+        }
         const local = player.id === session.playerId;
         const seat = Math.max(0, PLAYER_COLORS.indexOf(player.color));
         const number = String(seat + 1).padStart(2, '0');

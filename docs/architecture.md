@@ -95,11 +95,11 @@ Eight evenly spaced symbols rotate clockwise. Each contact deadline advances the
 
 ## Party rotation and standings
 
-The host starts and stops play. A five-second ballot offers every registered game before each round. The highest count wins, with a uniform draw among tied leaders. With no ballots the server advances from the previous game in registry order, starting with the platform. A platform win opens a second ballot for Classic, Small, Large or Random shape. Empty map ballots select Classic.
+The host starts play and can end the session during any active phase. A five-second ballot offers every registered game before each round. Each connected player can replace their vote until the ballot closes. The highest count wins, with a uniform draw among tied leaders. With no ballots the server advances from the previous game in registry order, starting with the platform. A platform win opens a second ballot for Classic, Small, Large or Random shape. Empty map ballots select Classic.
 
 The room waits for two connected players before it captures participants and opens the eight-second instruction screen. Connected party members can each vote to skip. A strict majority or the deadline opens the three-second countdown. Every ballot carries its phase and round. Disconnected seats retain game and map ballots. The skip threshold is recomputed from currently connected players.
 
-The room records each participant’s identity, color and elimination time independently of their seat’s lifetime. Results place winners first, then survivors, then eliminated players in reverse elimination order. Wind-up finishers rank by distance. Tied finishes share place numbers. The synchronized standings remain visible for six seconds, including through recovery. Then the next vote opens automatically. Stopping returns everyone to the same lobby and keeps cumulative scores.
+The room records each participant’s identity, color and elimination time independently of their seat’s lifetime. Results place winners first, then survivors, then eliminated players in reverse elimination order. Wind-up finishers rank by distance. Tied finishes share place numbers. The synchronized standings remain visible for six seconds, including through recovery. Then the next vote opens automatically. End game freezes a session leaderboard for everyone, including earlier participants who left. The host can return the party to its lobby or disband it and invalidate all reservations. Choosing to skip instructions is a host setting shared by the whole room and survives host transfer and replay.
 
 ## Identity and connection recovery
 
@@ -133,7 +133,7 @@ The owner authorized the public source repository and one approved Free Render p
 
 ## Arcade game rules and state
 
-Two independent modules in `server/minigames/` implement Wind-up Rally and Dash & Duck alongside the platform and rope games. `arcade-common.js` supplies action validation, round setup, reticle movement and immutable result construction. The three retired games and their grid rules, rendering and schema fields have been deleted. The explicit registry accepts only the four current games. Minigames return results to the existing party scorer; they never award party points themselves.
+Two independent modules in `server/minigames/` implement Wind-up Rally and Dash & Duck alongside the platform and rope games. `arcade-common.js` supplies action validation, round setup, reticle movement and immutable result construction. The three retired games and their grid rules, rendering and schema fields have been deleted. The explicit registry accepts only the five current games. Minigames return results to the existing party scorer; they never award party points themselves.
 
 Every action requires the current round, playing phase, connected identity and participating role. The public schema carries obstacle entities, cell size, game stage/deadlines, charge/distance, the frozen lane count, hits and action/status deadlines. Recovery includes that authoritative state. The lobby restores 64-pixel tiles.
 
@@ -146,3 +146,7 @@ Runner obstacles publish a contact deadline and type. Their visual center crosse
 ## Local music
 
 One audio element plays the current track across party phases. The synchronized round number advances each browser through the three tracks. A player’s song choice adjusts their local starting position in the rotation and survives refresh in the existing song cookie. Volume and mute remain local preferences. A user gesture can resume playback when browser autoplay rules require it. Hidden tabs pause audio.
+
+### Draw the Pattern
+
+The server selects three distinct outlines for the party. Each participant has an independent cursor, current outline and color trail. The server moves the cursor from bounded directions and checks stroke identifiers before accepting movement or a submission. Returning near the start with at least 90% outline coverage closes a trace. Server scoring combines the coverage of equally spaced outline samples with distance-weighted accuracy of the ink. At 45 seconds the server includes any partial trace and ranks the rounded three-shape averages. The synchronized trail and outline index restore the player's drawing on reconnect.
