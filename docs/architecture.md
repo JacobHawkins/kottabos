@@ -145,7 +145,7 @@ Runner obstacles publish a contact deadline and type. Their visual center crosse
 
 ## Local music
 
-One audio element plays the current track across party phases. The synchronized round number advances each browser through the three tracks. A player’s song choice adjusts their local starting position in the rotation and survives refresh in the existing song cookie. Volume and mute remain local preferences. A user gesture can resume playback when browser autoplay rules require it. Hidden tabs pause audio.
+One audio element plays the current track across party phases. The music picker and round rotation use the same ordered list in `client/music.js`. The synchronized round number advances each browser through that list. A player's song choice adjusts their local starting position in the rotation and survives refresh in the existing song cookie. Volume and mute remain local preferences. A user gesture can resume playback when browser autoplay rules require it. Hidden tabs pause audio.
 
 ### Draw the Pattern
 

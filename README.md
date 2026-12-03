@@ -77,7 +77,7 @@ The round ends when everyone submits or after 45 seconds. Partial drawings count
 
 Players appear as numbered circles. Your circle has a white ring. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-Open **Music** to select DK-Water, DK-Racing or Mario-Castle, set your volume, or mute. Each round advances the playlist by one track. Choosing a song changes your own place in the rotation. Music continues through play, voting and standings, and pauses when the tab is hidden. The browser remembers your music preferences.
+Open **Music** to choose from 13 songs, set your volume, or mute. Each round advances one track, wrapping from GoldenEye back to DK Water. Choosing a song changes your own place in the rotation. Music continues through play, voting and standings, and pauses when the tab is hidden. The browser remembers your music preferences.
 
 ## Build and serve production
 
