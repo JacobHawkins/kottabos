@@ -1,0 +1,85 @@
+name: Verify official party game
+on:
+  push:
+    branches: [codex/test]
+    paths: ['.github/workflows/verify-hosted.yml']
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --omit=dev
+      - name: Read the public build and play a drawing round in a temporary party
+        run: |
+          node --input-type=module <<'JS'
+          import { Client } from '@colyseus/sdk';
+          import assert from 'node:assert/strict';
+          import { setTimeout as delay } from 'node:timers/promises';
+          const base = 'https://kottabos.onrender.com';
+          const options = { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(90000) };
+          let html = '';
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const response = await fetch(base, options);
+            html = await response.text();
+            if (response.ok && html.includes('id="join-party"')) break;
+            await delay(5000);
+          }
+          const asset = html.match(/<script[^>]+src="(\/assets\/[^"]+\.js)"/)?.[1];
+          assert.ok(asset, 'Expected the public game landing page and its module script');
+          const bundle = await (await fetch(new URL(asset, base), options)).text();
+          const health = await (await fetch(base + '/api/health', options)).json();
+          console.log('Public entry asset:', asset, 'revision:', health.revision ?? '(older health endpoint)');
+          console.log('Lobby game selector:', html.includes('id="game-selection"'), 'Draw the Pattern in public JS:', bundle.includes('Draw the Pattern'));
+          assert.ok(bundle.includes('Draw the Pattern'), 'The hosted browser bundle predates Draw the Pattern');
+          const client = new Client(base), rooms = [];
+          async function until(check) {
+            for (let i = 0; i < 100; i++) { if (check()) return; await delay(150); }
+            assert.ok(check(), 'Timed out waiting for shared game state');
+          }
+          function observe(room) {
+            rooms.push(room);
+            for (const type of ['welcome','notice','pong']) room.onMessage(type, () => {});
+            return room;
+          }
+          try {
+            const host = observe(await client.create('party', { name: 'Release check' }));
+            const guest = observe(await client.joinById(host.roomId, { name: 'Release guest' }));
+            await until(() => host.state?.players?.size === 2);
+            host.send('start');
+            await until(() => guest.state.phase === 'gameVote');
+            guest.send('vote', { phase: 'gameVote', choice: 'pattern', round: guest.state.round });
+            await until(() => host.state.gameId === 'pattern' && guest.state.patterns?.length === 3);
+            console.log('Hosted party selected Draw the Pattern. Shared outlines:', [...guest.state.patterns].join(', '));
+            if (html.includes('id="game-selection"')) {
+              host.send('stop');
+              await until(() => host.state.phase === 'final');
+              host.send('returnLobby');
+              await until(() => host.state.phase === 'lobby');
+              host.send('gameSelection', 'sequential');
+              await until(() => guest.state.gameSelection === 'sequential');
+              host.send('start');
+              await until(() => guest.state.phase === 'mapVote');
+              console.log('Hosted sequential selection started with the platform map ballot.');
+              host.send('stop');
+              await until(() => guest.state.phase === 'final');
+              host.send('returnLobby');
+              await until(() => host.state.phase === 'lobby');
+              host.send('gameSelection', 'random');
+              await until(() => guest.state.gameSelection === 'random');
+              host.send('start');
+              await until(() => ['mapVote','intro','countdown','playing'].includes(guest.state.phase));
+              console.log('Hosted true random selection advanced without a game vote.');
+            }
+          } finally {
+            await Promise.allSettled(rooms.map(room => room.leave()));
+          }
+          JS
