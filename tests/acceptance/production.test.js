@@ -99,6 +99,8 @@ test('built production serves only public assets and completes the multiplayer r
   assert.equal(guest.state.players.get(guestId).score, 1);
   assert.notEqual(guest.reconnectionToken, token);
   host.send('stop');
+  await until(() => host.state.phase === 'final', 'host ends the session');
+  host.send('returnLobby');
   await until(() => host.state.phase === 'lobby' && guest.state.phase === 'lobby', 'built service supports replay');
   assert.equal(guest.state.players.get(guestId).score, 1, 'replay preserves scores');
 });

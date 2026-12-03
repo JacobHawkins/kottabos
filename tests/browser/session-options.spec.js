@@ -52,7 +52,7 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     await late.goto(invite);
     await late.locator('#nickname').fill('Iris');
     await host.locator('#start-button').click();
-    await expect(host.locator('[data-choice]')).toHaveCount(4);
+    await expect(host.locator('[data-choice]')).toHaveCount(5);
     await expect(guest.locator('#stop-button')).toBeHidden();
     await guest.locator('[data-choice="platform"]').click();
     await host.locator('[data-choice="classic"]').click();
@@ -84,9 +84,106 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     await expect(late.locator('#home')).toBeVisible();
     await host.locator('#manage-party').click();
     await host.locator('#stop-button').click();
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await host.locator('#return-lobby').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     await expect(audio(host)).toHaveAttribute('src', /DK-Water/);
     await expect(audio(guest)).toHaveAttribute('src', /DK-Water/);
+    expect(errors).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obeys the host through replay and disband', async ({ baseURL }, testInfo) => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const host = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const guest = await browser.newPage();
+    const errors = [];
+    for (const page of [host, guest]) page.on('pageerror', err => errors.push(err.message));
+    await host.goto(baseURL);
+    await host.locator('#nickname').fill('Pencil');
+    await host.locator('#create-party').tap();
+    await expect(host.locator('#start-button')).toBeVisible();
+    await guest.goto(await host.locator('#invite-link').inputValue());
+    await guest.locator('#nickname').fill('Crayon');
+    await guest.locator('#join-party').click();
+    await host.locator('#start-button').tap();
+    await expect(host.locator('#invite-link')).toBeHidden();
+    await host.locator('[data-choice=rope]').tap();
+    await host.locator('[data-choice=pattern]').tap();
+    await expect(host.locator('[data-choice=pattern]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(guest.locator('[data-choice=pattern]')).toContainText('1 vote');
+    await expect(host.locator('#intro-help')).toContainText('arrow keys');
+    await expect(guest.locator('#skip-all')).toBeHidden();
+    await host.locator('#skip-all').tap();
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
+    await expect(host.locator('#stop-button')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('#stop-button')).toBeHidden();
+    await expect(host.locator('#joystick')).toBeInViewport();
+    await expect(host.locator('#rope-hud')).toContainText('Shape 1 of 3');
+    const originalShape = await host.locator('#rope-hud').textContent();
+    await expect(guest.locator('#rope-hud')).toHaveText(originalShape);
+
+    // Read each player's colored ink directly from the shipped canvas in both builds.
+    const inkPixels = page => page.evaluate(() => {
+      const rgb = getComputedStyle(document.querySelector('.local-player .avatar')).backgroundColor.match(/\d+/g).map(Number);
+      const canvas = document.querySelector('#game-container canvas');
+      if (!canvas) return 0;
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] === rgb[0] && data[i + 1] === rgb[1] && data[i + 2] === rgb[2]) count++;
+      return count;
+    });
+    await expect.poll(() => inkPixels(host)).toBeGreaterThan(50);
+    const before = await inkPixels(host);
+    const stick = await host.locator('#joystick').boundingBox();
+    const touch = await host.context().newCDPSession(host);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: stick.x + stick.width * .85, y: stick.y + stick.height / 2 }] });
+    try { await expect.poll(() => inkPixels(host)).toBeGreaterThan(before + 60); }
+    finally { await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+    await expect.poll(() => inkPixels(guest)).toBeGreaterThan(50);
+    const guestBefore = await inkPixels(guest);
+    await guest.locator('#game-container').focus();
+    await guest.keyboard.down('KeyD');
+    try { await expect.poll(() => inkPixels(guest)).toBeGreaterThan(guestBefore + 100); }
+    finally { await guest.keyboard.up('KeyD'); }
+    await guest.reload();
+    await expect(guest.locator('#rope-hud')).toHaveText(originalShape);
+    await expect.poll(() => inkPixels(guest)).toBeGreaterThan(guestBefore + 60);
+    await host.screenshot({ path: testInfo.outputPath('draw-pattern-phone.png') });
+    for (let i = 1; i <= 3; i++) {
+      for (const page of [guest, host]) {
+        await expect(page.locator('#rope-hud')).toContainText('Shape ' + i);
+        await page.locator('#finish-shape').click();
+      }
+    }
+    await expect(host.locator('#results-panel')).toBeVisible();
+    await expect(host.locator('#standings tr')).toHaveCount(2);
+    await expect(host.locator('#standings')).toContainText('%');
+    await host.locator('[data-choice=pattern]').tap();
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
+    await host.locator('#stop-button').tap();
+    await expect(host.locator('#final-panel')).toBeVisible();
+    await expect(guest.locator('#final-standings')).toHaveText(await host.locator('#final-standings').textContent());
+    await expect(guest.locator('#final-actions')).toBeHidden();
+    await host.locator('#return-lobby').tap();
+    await expect(guest.locator('#invite-link')).toBeVisible();
+    await host.locator('#manage-party').tap();
+    await expect(host.locator('#skip-setting')).toBeChecked();
+    await host.locator('#manage-panel').getByText('Done').tap();
+    await host.locator('#start-button').tap();
+    await host.locator('#stop-button').tap();
+    await expect(host.locator('#final-standings td:last-child')).toHaveText(['0','0']);
+    await host.locator('#disband').tap();
+    await host.locator('#confirm-disband').tap();
+    for (const page of [host, guest]) {
+      await expect(page.locator('#home')).toBeVisible();
+      await expect(page.locator('#notice')).toContainText('disbanded');
+      await page.reload();
+      await expect(page.locator('#home')).toBeVisible();
+    }
     expect(errors).toEqual([]);
   } finally {
     await browser.close();

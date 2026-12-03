@@ -238,6 +238,8 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
       scope: 'One automated party; not twelve physical devices or a multi-party capacity benchmark.' }));
 
     host.room.send('stop');
+    await until(() => host.room.state.phase === 'final', 'host ends the session');
+    host.room.send('returnLobby');
     await until(() => players.every(({ room }) => room.state.phase === 'lobby'), 'replay returns all twelve identities to the lobby');
     for (const { room } of players) {
       assert.deepEqual(scores(room), expectedScores, 'replay preserves cumulative scores');

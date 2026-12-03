@@ -165,3 +165,40 @@
   .is-playing .status[data-state=connected] { display:none; }
   .is-playing #party[data-game=runner] .arena-heading h1 { white-space:nowrap; }
 }
+
+/* Once the party starts, leave the full width to the ballot, board or standings. */
+.in-session .shell { max-width:none; }
+.in-session .party-sidebar,.in-session .site-footer,.in-session .edition { display:none; }
+.in-session .masthead { position:sticky; top:0; z-index:5; min-height:50px; background:#101e29; }
+.in-session #party { display:block; }
+.in-session:not(.is-playing) #party { max-width:920px; margin:0 auto; width:100%; }
+.in-session:not(.is-playing) .intermission,.in-session .vote-panel { padding:clamp(16px,3.5vw,36px); }
+.in-session .session-actions { max-width:none; gap:clamp(2px,1vw,12px); }
+.in-session #stop-button { background:#ffcb90; color:#281e15; padding:10px 14px; font-size:14px; border-radius:7px; }
+.in-session #stop-button:hover { background:#ffddb4; }
+#party[data-phase=final] :is(.play-area,.arena-footer,.round-clock) { display:none; }
+.vote-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.vote-options button { display:flex; align-items:center; justify-content:space-between; gap:12px;
+  text-align:left; min-height:56px; padding:12px 16px; font-size:16px; }
+.vote-options small { font:12px ui-monospace,monospace; white-space:nowrap; }
+.vote-options button[aria-pressed=true] small::before { content:'✓ '; }
+#vote-color { margin-top:16px; font-size:13px; color:var(--muted); }
+#vote-color-slot { max-width:360px; padding-top:12px; }
+.host-setting { display:flex; align-items:center; gap:10px; min-height:44px; font-size:15px; }
+.host-setting input { width:20px; height:20px; accent-color:var(--mint); }
+#final-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; }
+#skip-all { margin:6px 0; }
+#final-standings td:last-child { font-weight:bold; }
+#finish-shape { min-height:44px; }
+@media(max-width:600px) {
+  .in-session .wordmark { display:none; }
+  .in-session .session-actions { width:100%; max-width:none; justify-content:space-between; }
+  .in-session .status[data-state=connected] { display:none; }
+  .in-session #stop-button { font-size:13px; padding:8px 12px; }
+  .vote-options { grid-template-columns:1fr; }
+  .vote-options button { min-height:48px; padding:9px 14px; }
+}
+@media(orientation:portrait) and (max-width:740px) {
+  .is-playing #party[data-game=pattern] .play-area { grid-template-rows:minmax(0,1fr) auto; }
+  .is-playing #party[data-game=pattern] .stage { width:100%; height:100%; min-height:0; aspect-ratio:auto; }
+}

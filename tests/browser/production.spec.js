@@ -51,6 +51,8 @@ test('built app: Chrome/Edge invitation, host stability, round, recovery, result
     await expect(guest.locator('#connection-status')).toContainText('Connected');
     expect(await scoreRows()).toEqual(scores);
     await host.locator('#stop-button').click();
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await host.locator('#return-lobby').click();
     await expect(guest.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     await host.screenshot({ path: testInfo.outputPath('production-lobby.png'), fullPage: true });
     await host.locator('#leave-button').click();

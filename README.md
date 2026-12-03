@@ -1,6 +1,6 @@
 # Kottabos
 
-A small browser party game for **two to twelve people**. Create a private party, share its code, and vote for one of four minigames each round. The same party keeps its scores between rounds.
+A small browser party game for **two to twelve people**. Create a private party, share its code, and vote for one of five minigames each round. The same party keeps its scores between rounds.
 
 **Play:** [kottabos.onrender.com](https://kottabos.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -37,12 +37,12 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using the arrow next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Choose your circle color and click **Lock in**. With two players connected, the host can click **Begin session**. Everyone gets five seconds to vote for a game. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
+4. Choose your circle color and click **Lock in**. With two players connected, the host can click **Begin session**. Everyone gets five seconds to vote for a game and can change their pick until voting closes. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
 5. In Stay on the Platform, move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on starts flashing amber for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when its center reaches a missing tile. The arena boundary is solid. Eliminated and late-arriving players spectate.
 7. A lone survivor gets **3 points**. Players who fall together in the final simulation step tie for **1 point each**; earlier eliminated players and spectators get none. There is no round deadline: keep moving until only one player remains or the last players fall together.
-8. When the platform wins, vote on Classic, Small, Large or Random shape. The default is Classic. Every round opens with eight seconds of instructions. A strict majority of connected players can skip straight to the countdown.
-9. Round standings appear for six seconds, with winners and survivors first. The next game vote opens automatically. The host can choose **Stop game** at any time to return everyone to the lobby with their party scores. **Players** lets the host release a connected or reserved seat.
+8. When the platform wins, vote on Classic, Small, Large or Random shape. The default is Classic. Every round opens with eight seconds of instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
+9. Round standings appear for six seconds, with winners and survivors first. The next game vote opens automatically. The host can select **End game** from the top bar during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room for everyone after confirmation. **Host controls** also lets the host remove a player.
 
 In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. There is no pushing or jumping.
 
@@ -66,6 +66,12 @@ Both appear on every game ballot. All support 2–12 players, keyboard and phone
 | **Dash & Duck** | Auto-run. **Up / W / Jump** clears orange hurdles; **Down / S / Duck** clears purple overhead bars. Act when an obstacle enters the bright timing zone before the white contact line at your feet. **Space does nothing.** Three dings eliminate you. | Move your targeting reticle with WASD/arrows or the joystick. **Enter / Stun** affects one nearby runner for 350 ms, with a 1.8-second shot cooldown and 2-second target protection. Existing jumps/ducks finish. Last survivor +3; ties +1 at the 75-second limit. |
 
 Disconnecting never pauses the contest or protects a living character. Refresh restores your wind charge, hits, elimination and post-elimination role. The server chooses hits, movement, results and scores. Cooldowns keep every participant's actions bounded.
+
+## Draw the Pattern
+
+Everyone gets the same three different outlines drawn from a circle, triangle, square and tree. Start at the gold dot at the top and trace with WASD, arrow keys or the phone joystick. Your circle leaves a trail in your color. Returning to the dot after tracing the outline submits it. Use **Finish shape** or **Enter** to submit early.
+
+The round ends when everyone submits or after 45 seconds. Partial drawings count. Accuracy rewards covering the outline and keeping your trail close to it. The highest average percentage earns three points. Tied leaders earn one each. A blank round awards no points.
 
 ## Player colors and music
 
@@ -172,6 +178,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has four minigames, keyboard/touch controls, colored circles and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has five minigames, keyboard/touch controls, colored circles and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.
