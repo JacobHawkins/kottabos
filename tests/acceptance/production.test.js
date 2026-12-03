@@ -39,9 +39,11 @@ function chunkedPost(url, chunks) {
 }
 
 test('built production serves only public assets and completes the multiplayer round/recovery/replay loop', { timeout: 40_000 }, async (t) => {
-  const server = await createProductionServer({ port: 0, countdownMs: 50, log: false });
+  const revision = '1234567890abcdef1234567890abcdef12345678';
+  const server = await createProductionServer({ port: 0, countdownMs: 50, revision, log: false });
   await server.listen();
   const endpoint = `http://127.0.0.1:${server.httpServer.address().port}`;
+  assert.equal((await (await fetch(endpoint + '/api/health')).json()).revision, revision);
   const connections = new Set();
   const track = (room) => { connections.add(room); return observe(room); };
   t.after(async () => {

@@ -4,7 +4,7 @@ import { Room, ServerError } from '@colyseus/core';
 import { PartyState, PlayerState, Standing } from './state.js';
 import { MAX_PLAYERS, PATCH_HZ, PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
 import { normalizeInput, movePlayer } from '../shared/movement.js';
-import { canChooseColor, canMoveInParty, KICK_CODE, DISBAND_CODE, GAME_CHOICES, MAP_CHOICES, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
+import { canChooseColor, canMoveInParty, KICK_CODE, DISBAND_CODE, GAME_CHOICES, GAME_SELECTION, MAP_CHOICES, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
 import { games } from './minigames/index.js';
 import { prepareMap } from './minigames/maps.js';
 import { winningChoice } from './voting.js';
@@ -52,6 +52,11 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       prepareMap(this.state);
       this.patchRate = 1000 / PATCH_HZ;
       this.maxMessagesPerSecond = 120;
+      this.onMessage('gameSelection', (client, value) => {
+        if (this.isHost(client) && this.state.phase === 'lobby' && typeof value === 'string' && Object.hasOwn(GAME_SELECTION, value)) {
+          this.state.gameSelection = value;
+        }
+      });
       this.onMessage('start', (client) => this.startSession(client));
       this.onMessage('kick', (client, id) => this.kick(client, id));
       this.onMessage('vote', (client, ballot) => this.vote(client, ballot));
@@ -278,7 +283,27 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         if (p.connected) this.rememberMember(p);
         this.clearInputs(p.id);
       }
-      this.openVote('gameVote');
+      this.selectNextGame();
+    }
+
+    selectNextGame() {
+      if (this.state.gameSelection === 'vote') {
+        this.openVote('gameVote');
+        return;
+      }
+      const index = this.state.gameSelection === 'random' ? randomInt(GAME_CHOICES.length) : this.state.sessionRound % GAME_CHOICES.length;
+      this.selectGame(GAME_CHOICES[index]);
+    }
+
+    selectGame(gameId) {
+      this.nextGame = gameId;
+      if (games[gameId].usesMaps) this.openVote('mapVote');
+      else this.waitForPlayers();
+    }
+
+    waitForPlayers() {
+      this.state.phase = 'waiting';
+      this.state.phaseEndsAt = 0;
     }
 
     openVote(phase, duration = voteMs) {
@@ -300,16 +325,11 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       if (this.state.phase === 'gameVote') {
         const previous = this.state.sessionRound ? GAME_CHOICES.indexOf(this.state.gameId) : -1;
         const fallback = GAME_CHOICES[(previous + 1) % GAME_CHOICES.length];
-        this.nextGame = winningChoice(players, GAME_CHOICES, fallback);
-        if (games[this.nextGame].usesMaps) {
-          this.openVote('mapVote');
-          return;
-        }
+        this.selectGame(winningChoice(players, GAME_CHOICES, fallback));
       } else {
         this.nextMap = winningChoice(players, MAP_CHOICES, 'classic');
+        this.waitForPlayers();
       }
-      this.state.phase = 'waiting';
-      this.state.phaseEndsAt = 0;
     }
 
     startRound() {
@@ -427,7 +447,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const now = Date.now();
       this.state.serverTime = now;
       this.state.tick += 1;
-      if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) this.openVote('gameVote');
+      if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) this.selectNextGame();
       if (['gameVote', 'mapVote'].includes(this.state.phase) && now >= this.state.phaseEndsAt) this.closeVote();
       if (this.state.phase === 'waiting' && this.connectedCount() >= 2) this.startRound();
       if (this.state.phase === 'intro') {

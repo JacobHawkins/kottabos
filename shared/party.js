@@ -1,6 +1,7 @@
 export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
   windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern' });
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
+export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
 export const MAP_CHOICES = ['classic', 'small', 'large', 'shaped'];
 export const INTRO_MS = 8000;
 export const RESULTS_MS = 6000;

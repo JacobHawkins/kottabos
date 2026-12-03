@@ -68,3 +68,57 @@ test('eleven rounds include both arcade games, synchronize state, recover identi
   assert.deepEqual([...state.players.values()].map(p => p.score), before);
   assert.equal(state.cellSize, 64); assert.equal(state.players.size, 2);
 });
+
+test('only the lobby host sets game selection; sequential wraps, replays restart, and random skips the game ballot', async t => {
+  const server = await createAppServer({ port: 0, countdownMs: 50, voteMs: 100, introMs: 100, resultsMs: 100, log: false });
+  await server.listen();
+  const client = new Client('http://127.0.0.1:' + server.httpServer.address().port);
+  const host = observe(await client.create('party', { name: 'Host' }));
+  const guest = observe(await client.joinById(host.roomId, { name: 'Guest' }));
+  t.after(async () => {
+    await Promise.allSettled([host, guest].filter(r => r.connection.isOpen).map(r => r.leave()));
+    await server.close();
+  });
+  const room = server.rooms.get(host.roomId), state = room.state;
+  guest.send('gameSelection', 'random');
+  host.send('gameSelection', 'unknown');
+  await delay(100);
+  assert.equal(state.gameSelection, 'vote');
+  host.send('gameSelection', 'sequential');
+  await until(() => guest.state.gameSelection === 'sequential');
+  host.send('start');
+  await until(() => state.phase === 'mapVote');
+  host.send('gameSelection', 'random');
+  const order = ['platform', 'rope', 'windup', 'runner', 'pattern', 'platform'];
+  for (const [index, gameId] of order.entries()) {
+    await until(() => state.phase === 'playing' && state.sessionRound === index + 1);
+    assert.equal(state.gameSelection, 'sequential');
+    assert.equal(state.gameId, gameId);
+    for (let tick = 0; state.phase === 'playing' && tick < 2700; tick++) room.step();
+    assert.equal(state.phase, 'results');
+  }
+  host.send('stop');
+  await until(() => state.phase === 'final');
+  host.send('returnLobby');
+  await until(() => state.phase === 'lobby');
+  host.send('start');
+  await until(() => state.phase === 'mapVote');
+  assert.equal(state.sessionRound, 0);
+  await host.leave();
+  await until(() => guest.state.hostId === [...state.players.keys()][0] && state.players.size === 1);
+  guest.send('stop');
+  await until(() => state.phase === 'final');
+  guest.send('returnLobby');
+  await until(() => state.phase === 'lobby');
+  assert.equal(state.gameSelection, 'sequential');
+  const peer = observe(await client.joinById(guest.roomId, { name: 'Next guest' }));
+  try {
+    guest.send('gameSelection', 'random');
+    await until(() => peer.state.gameSelection === 'random');
+    guest.send('start');
+    await until(() => state.phase !== 'lobby');
+    assert.notEqual(state.phase, 'gameVote');
+    await until(() => state.phase === 'playing');
+    assert.ok(order.includes(state.gameId));
+  } finally { await peer.leave(); }
+});

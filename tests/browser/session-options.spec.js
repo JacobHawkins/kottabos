@@ -31,6 +31,16 @@ test('game and map votes, unique circles, majority skip, standings and per-round
       finally { await guest.keyboard.up('ArrowRight'); }
       expect(await host.evaluate(() => window.__partyDebug.tiles.every(tile => tile === 0))).toBe(true);
     }
+    const selector = host.getByLabel('How to choose the next game');
+    const guestSelector = guest.getByLabel('How to choose the next game');
+    await expect(selector).toHaveValue('vote');
+    await expect(guestSelector).toBeDisabled();
+    await selector.selectOption('random');
+    await expect(guestSelector).toHaveValue('random');
+    await selector.selectOption('sequential');
+    await expect(guestSelector).toHaveValue('sequential');
+    await selector.selectOption('vote');
+    await expect(guestSelector).toHaveValue('vote');
     const audio = page => page.locator('#party-audio');
     await expect.poll(() => audio(host).evaluate(el => el.currentTime)).toBeGreaterThan(0);
     await expect(audio(host)).toHaveAttribute('src', /DK-Water/);

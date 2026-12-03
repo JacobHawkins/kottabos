@@ -6,6 +6,7 @@ const allowedOrigin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_U
 if (process.env.RENDER && !allowedOrigin) throw new Error('Render public origin is required.');
 const server = await createProductionServer({
   port, host: process.env.HOST || '0.0.0.0', allowedOrigin,
+  revision: process.env.RENDER_GIT_COMMIT,
   maxRooms: Number(process.env.MAX_ROOMS || 4),
   reconnectionSeconds: Number(process.env.RECONNECT_SECONDS || 120),
   introMs: process.env.INTRO_MS ? Number(process.env.INTRO_MS) : undefined,
