@@ -45,10 +45,11 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     await expect.poll(() => audio(host).evaluate(el => el.currentTime)).toBeGreaterThan(0);
     await expect(audio(host)).toHaveAttribute('src', /DK-Water/);
     await guest.locator('#music-button').click();
-    await guest.locator('#music-song').selectOption('racing');
-    await expect(audio(guest)).toHaveAttribute('src', /DK-Racing/);
+    await expect(guest.locator('#music-song option')).toHaveCount(13);
+    await guest.locator('#music-song').selectOption({ label: 'Smash Yoshi' });
+    await expect(audio(guest)).toHaveAttribute('src', /smash-yoshi/);
     expect(await audio(guest).evaluate(el => el.loop)).toBe(true);
-    expect((await guest.context().cookies()).find(c => c.name === 'kottabos.song')?.value).toBe('racing');
+    expect((await guest.context().cookies()).find(c => c.name === 'kottabos.song')?.value).toBe('smash-yoshi');
     await guest.locator('#music-volume').fill('60');
     await guest.locator('#music-mute').click();
     await guest.reload();
@@ -56,7 +57,7 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     await expect(guest.locator('#color-choice')).toHaveValue('#a3e635');
     await expect(guest.locator('#music-mute')).toHaveAttribute('aria-pressed', 'true');
     await expect(guest.locator('#music-volume')).toHaveValue('60');
-    await expect(guest.locator('#music-song')).toHaveValue('racing');
+    await expect(guest.locator('#music-song')).toHaveValue('smash-yoshi');
     await expect(host.locator('#music-mute')).toHaveAttribute('aria-pressed', 'false');
 
     await late.goto(invite);
@@ -72,7 +73,7 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     await guest.locator('#skip-intro').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
     await expect(audio(host)).toHaveAttribute('src', /DK-Racing/);
-    await expect(audio(guest)).toHaveAttribute('src', /Mario-Castle/);
+    await expect(audio(guest)).toHaveAttribute('src', /goldeneye/);
     await late.locator('#join-party').click();
     await expect(late.locator('.local-player')).toContainText('SPECTATING');
     await expect(host.locator('#standings tr')).toHaveCount(2);
@@ -82,6 +83,7 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     await expect(late.locator('#intro-title')).toHaveText('Jump Wheel');
     await expect(host.locator('#round-label')).toContainText('Round 2');
     await expect(audio(host)).toHaveAttribute('src', /Mario-Castle/);
+    await expect(audio(guest)).toHaveAttribute('src', /DK-Water/);
     await host.locator('#music-button').click();
     await host.locator('#music-song').selectOption('water');
     await expect(audio(host)).toHaveAttribute('src', /DK-Water/);

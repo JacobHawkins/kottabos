@@ -1,9 +1,22 @@
-import waterTrack from './assets/DK-Water.mp3?url';
-import racingTrack from './assets/DK-Racing.mp3?url';
+function track(label, filename) {
+  return { label, url: new URL(`./assets/${filename}.mp3`, import.meta.url).href };
+}
 
-import castleTrack from './assets/Mario-Castle.mp3?url';
-
-const TRACKS = { water: waterTrack, racing: racingTrack, castle: castleTrack };
+const TRACKS = {
+  water: track('DK Water', 'DK-Water'),
+  racing: track('DK Racing', 'DK-Racing'),
+  castle: track('Mario Castle', 'Mario-Castle'),
+  'mario-docks': track('Mario Docks', 'Mario-Docks'),
+  'mario-select': track('Mario Select', 'Mario-Select'),
+  'zelda-sheik': track('Zelda Sheik', 'zelda-sheik'),
+  'zelda-deku': track('Zelda Deku', 'zelda-deku'),
+  'banjo-peak': track('Banjo Peak', 'banjo-peak'),
+  'banjo-bridge': track('Banjo Bridge', 'banjo-bridge'),
+  'starfox-select': track('Star Fox Select', 'starfox-select'),
+  'dk-walrus': track('DK Walrus', 'dk-walrus'),
+  'smash-yoshi': track('Smash Yoshi', 'smash-yoshi'),
+  goldeneye: track('GoldenEye', 'goldeneye'),
+};
 const playlist = Object.keys(TRACKS);
 const SONG_COOKIE = 'kottabos.song';
 
@@ -18,6 +31,7 @@ export function setupMusic(audio, mute, slider, status, select) {
     const saved = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith(`${SONG_COOKIE}=`))?.split('=')[1];
     if (Object.hasOwn(TRACKS, saved)) song = saved;
   } catch { /* Optional preference. */ }
+  select.replaceChildren(...playlist.map(id => new Option(TRACKS[id].label, id)));
   select.value = song;
   let track = '', active = false, round = 0, generation = 0;
   let context, gain;
@@ -62,7 +76,7 @@ export function setupMusic(audio, mute, slider, status, select) {
   function update() {
     const current = playlist[(playlist.indexOf(song) + round) % playlist.length];
     select.value = current;
-    const next = active ? TRACKS[current] : '';
+    const next = active ? TRACKS[current].url : '';
     if (next === track) return;
     generation++;
     track = next;
