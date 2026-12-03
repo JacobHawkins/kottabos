@@ -17,6 +17,6 @@ export default defineConfig({
     url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 30_000,
-    env: { PORT: String(port), HOST: '127.0.0.1', NODE_ENV: 'production', RECONNECT_SECONDS: '5', COUNTDOWN_MS: '350' },
+    env: { PORT: String(port), HOST: '127.0.0.1', NODE_ENV: 'production', RECONNECT_SECONDS: '5', VOTE_MS: '1500', INTRO_MS: '2500', COUNTDOWN_MS: '350' },
   },
 });

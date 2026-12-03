@@ -99,7 +99,7 @@ test('twelve-player party fits phone layouts, keeps numbered identities and repl
     expect(await guest.locator('.player-score').allTextContents()).toEqual(await host.locator('.player-score').allTextContents());
     await noOverflow();
     await host.screenshot({ path: testInfo.outputPath('twelve-results.png'), fullPage: true });
-    await host.locator('#replay-button').tap();
+    await host.locator('#stop-button').tap();
     await expect(guest.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     const identity = await host.locator('.player-row').filter({ hasText: 'Phone party host (you)' }).getAttribute('data-player-id');
     const beforeRefresh = await badges(host);

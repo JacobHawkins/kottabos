@@ -8,6 +8,8 @@ const server = await createAppServer({
   port,
   host: '127.0.0.1',
   reconnectionSeconds: Number(process.env.RECONNECT_SECONDS || 120),
+  introMs: process.env.INTRO_MS ? Number(process.env.INTRO_MS) : undefined,
+  voteMs: process.env.VOTE_MS ? Number(process.env.VOTE_MS) : undefined,
   countdownMs: Number(process.env.COUNTDOWN_MS || 3000),
 });
 // One origin/port and no upgrade-handler competition with Colyseus. Refresh the

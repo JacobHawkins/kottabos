@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import characterSheetUrl from './assets/character-spritesheet.png?url';
 import { ARENA, PLAYER_COLORS, TILE_WARNING, TILE_GONE, TILE_WARNING_MS } from '../shared/constants.js';
 import { arenaFor } from '../shared/arena.js';
 
@@ -12,36 +11,18 @@ const PADDING = 50;
 const SIZE = ARENA.width + PADDING * 2;
 const toColor = (color) => Number.parseInt(color.replace('#', ''), 16);
 
-const CHARACTER_TEXTURE = 'party-character';
-// The supplied LPC expanded sheet is 13 columns of 64-pixel cells. These rows
-// were checked against this PNG, including the outfit in idle/walk/hurt poses.
-const CHARACTER_ROWS = { up: { walk: 8, idle: 22 }, left: { walk: 9, idle: 23 },
-  down: { walk: 10, idle: 24 }, right: { walk: 11, idle: 25 } };
-const frameAt = (row, column = 0) => row * 13 + column;
-
-function createCharacter(scene, color, number, skin) {
-  const shadow = scene.add.ellipse(0, 4, 36, 15, 0x112e31, .45);
-  const marker = scene.add.ellipse(0, 3, 34, 12, color);
-  const ring = scene.add.ellipse(0, 3, 42, 18).setStrokeStyle(2, 0xecffe9, .95);
-  // Anchor the feet, not the texture's empty center, to the gameplay position.
-  const sprite = scene.add.sprite(0, 0, CHARACTER_TEXTURE, frameAt(CHARACTER_ROWS.down.idle))
-    .setOrigin(.5, 62 / 64).setScale(.75);
-  sprite.setVisible(skin === 'sprite');
-  const shape = scene.add.graphics().fillStyle(color).lineStyle(2, 0x102331);
-  if (skin === 'circle') shape.fillCircle(0, -10, 13).strokeCircle(0, -10, 13);
-  if (skin === 'square') shape.fillRect(-12, -22, 24, 24).strokeRect(-12, -22, 24, 24);
-  if (skin === 'triangle') shape.fillTriangle(0, -25, -15, 2, 15, 2).strokeTriangle(0, -25, -15, 2, 15, 2);
-  const badge = scene.add.text(0, 13, number, {
-    fontFamily: 'monospace', fontSize: '10px', fontStyle: 'bold', color: '#102936',
-    backgroundColor: `#${color.toString(16).padStart(6, '0')}`, padding: { x: 3, y: 1 },
+function createCharacter(scene, color, number) {
+  const body = scene.add.circle(0, -13, 13, color).setStrokeStyle(2, 0x102331);
+  const ring = scene.add.circle(0, -13, 16).setStrokeStyle(2, 0xffffff);
+  const badge = scene.add.text(0, -13, number, {
+    fontFamily: 'monospace', fontSize: '12px', fontStyle: 'bold', color: '#102331',
   }).setOrigin(.5);
-  const label = scene.add.text(0, -49, '', {
-    fontFamily: 'monospace', fontSize: '10px', color: '#fffce8',
-    backgroundColor: '#102331', padding: { x: 5, y: 3 },
+  const label = scene.add.text(0, -40, '', {
+    fontFamily: 'monospace', fontSize: '11px', color: '#fffce8',
+    backgroundColor: '#102331', padding: { x: 4, y: 2 },
   }).setOrigin(.5);
-  const container = scene.add.container(0, 0, [shadow, marker, ring, sprite, shape, badge, label]);
-  return { container, label, ring, sprite, shape, marker, shadow, number, skin, facing: 'down', moving: false,
-    previous: null, round: null, phase: null, wasAlive: null };
+  const container = scene.add.container(0, 0, [ring, body, badge, label]);
+  return { container, label, ring, number };
 }
 
 function drawTiles(graphics, state, arena, time) {
@@ -89,23 +70,10 @@ function drawTiles(graphics, state, arena, time) {
 
 export function createGame(session, controls) {
   let scene;
-  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   class PlatformScene extends Phaser.Scene {
     constructor() { super('platform'); }
-    preload() {
-      this.load.spritesheet(CHARACTER_TEXTURE, characterSheetUrl, { frameWidth: 64, frameHeight: 64 });
-    }
     create() {
       scene = this;
-      this.textures.get(CHARACTER_TEXTURE).setFilter(Phaser.Textures.FilterMode.NEAREST);
-      for (const [direction, rows] of Object.entries(CHARACTER_ROWS)) {
-        this.anims.create({ key: `party-walk-${direction}`, frames: this.anims.generateFrameNumbers(CHARACTER_TEXTURE,
-          { start: frameAt(rows.walk, 1), end: frameAt(rows.walk, 8) }), frameRate: 8, repeat: -1 });
-        this.anims.create({ key: `party-idle-${direction}`, frames: [0, 0, 1].map(column =>
-          ({ key: CHARACTER_TEXTURE, frame: frameAt(rows.idle, column) })), frameRate: 2, repeat: -1 });
-      }
-      this.anims.create({ key: 'party-fall', frames: this.anims.generateFrameNumbers(CHARACTER_TEXTURE,
-        { start: frameAt(20), end: frameAt(20, 5) }), frameRate: 8, repeat: 0 });
       this.board = this.add.graphics();
       this.ropeLayer = this.add.graphics();
       this.courtMarks = this.add.graphics().setDepth(2);
@@ -173,29 +141,25 @@ export function createGame(session, controls) {
         const local = player.id === session.playerId;
         const seat = Math.max(0, PLAYER_COLORS.indexOf(player.color));
         const number = String(seat + 1).padStart(2, '0');
-        if (!character || character.skin !== player.skin) {
+        if (!character || character.number !== number) {
           character?.container.destroy();
-          character = createCharacter(this, toColor(player.color), number, player.skin);
+          character = createCharacter(this, toColor(player.color), number);
           this.characters.set(player.id, character);
         }
         if (arcade) {
           const position = local ? player : this.remotePosition(player, performance.now());
           const visual = local && state.gameId === 'runner' ? controls.visualRunner(player) : player;
-          drawArcadePlayer(character, this.courtMarks, visual, state, local, position, motionPreference.matches, arcadeNow);
+          drawArcadePlayer(character, this.courtMarks, visual, state, local, position, arcadeNow);
           return;
         }
         character.label.setFontSize(10);
-        character.sprite.setVisible(player.skin === 'sprite');
-        character.shape.setVisible(player.skin !== 'sprite');
-        character.marker.setVisible(true);
-        character.shadow.setVisible(true);
         if (rope) {
           character.container.setVisible(player.participating);
-          if (player.participating) drawRopePlayer(character, this.courtMarks, player, local, slots, now, controls, state, motionPreference.matches);
+          if (player.participating) drawRopePlayer(character, this.courtMarks, player, local, slots, now, controls, state);
           return;
         }
         character.container.setRotation(0);
-        const lobby = state.phase === 'lobby' || state.phase === 'lengthVote' || state.phase === 'waiting' && !state.sessionRound;
+        const lobby = state.phase === 'lobby' || state.phase === 'gameVote' || state.phase === 'waiting' && !state.sessionRound;
         const shortName = [...player.name].length > 12 ? [...player.name].slice(0, 11).join('') + '…' : player.name;
         character.label.setText(local ? `${number} · YOU` : shortName);
         // Numbers remain visible without twelve overlapping name plates during play.
@@ -211,33 +175,6 @@ export function createGame(session, controls) {
           Math.max(labelHalfWidth - PADDING - position.x, Math.min(0, this.scale.width - labelHalfWidth - PADDING - position.x)),
           position.y < 22 ? 33 : -49,
         );
-        const resetPose = character.round !== state.round || character.phase !== state.phase;
-        const dx = !resetPose && character.previous ? position.x - character.previous.x : 0;
-        const dy = !resetPose && character.previous ? position.y - character.previous.y : 0;
-        // Local reconciliation can move a few pixels backwards. Face the held
-        // input so corrections do not turn the sprite around after key release.
-        const direction = local ? controls.direction() : { x: dx, y: dy };
-        character.moving = (state.phase === 'lobby' || state.phase === 'playing' && player.alive) && player.connected &&
-          session.connection === 'connected' && Math.hypot(dx, dy) > .05 && Math.hypot(direction.x, direction.y) > .01;
-        if (resetPose && (lobby || state.phase === 'countdown' || character.round !== state.round)) character.facing = 'down';
-        if (character.moving) character.facing = Math.abs(direction.x) > Math.abs(direction.y)
-          ? direction.x > 0 ? 'right' : 'left' : direction.y > 0 ? 'down' : 'up';
-        const fallen = !lobby && !player.alive;
-        const { sprite } = character;
-        if (fallen) {
-          // A fresh scene showing an eliminated player restores the final pose.
-          // An alive-to-eliminated transition in this scene animates only once.
-          if (motionPreference.matches || character.wasAlive === null) sprite.stop().setFrame(frameAt(20, 5));
-          else if (character.wasAlive) sprite.play('party-fall');
-        } else if (motionPreference.matches || !player.connected || session.connection !== 'connected') {
-          sprite.stop().setFrame(frameAt(CHARACTER_ROWS[character.facing].idle));
-        } else {
-          sprite.play(`party-${character.moving ? 'walk' : 'idle'}-${character.facing}`, true);
-        }
-        character.previous = { x: position.x, y: position.y };
-        character.round = state.round;
-        character.phase = state.phase;
-        character.wasAlive = player.alive;
         character.container.setPosition(PADDING + position.x, PADDING + position.y);
         character.container.setDepth((local ? arena.height : 0) + position.y + 10);
         character.container.setAlpha(!lobby && !player.alive ? .22 : player.connected ? 1 : .5);
@@ -273,10 +210,7 @@ export function createGame(session, controls) {
     get fps() { return scene?.fps || 0; },
     get sceneCount() { return game.scene.scenes.length; },
     get renderedCharacters() { return scene ? Object.fromEntries([...scene.characters].map(([id, value]) => [id, {
-      texture: value.sprite.texture.key, frame: value.sprite.frame.name, facing: value.facing, moving: value.moving,
-      skin: value.skin,
-      visible: value.container.visible, alpha: value.container.alpha, number: value.number,
-      animation: value.sprite.anims.currentAnim?.key || '', animating: value.sprite.anims.isPlaying,
+      shape: 'circle', visible: value.container.visible, alpha: value.container.alpha, number: value.number,
     }])) : {}; },
     get renderedPositions() { return scene ? Object.fromEntries([...scene.characters].map(([id, value]) => [id, { x: value.container.x - PADDING, y: value.container.y - PADDING }])) : {}; },
   };

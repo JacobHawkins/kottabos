@@ -1,10 +1,10 @@
 import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { Room, ServerError } from '@colyseus/core';
-import { PartyState, PlayerState } from './state.js';
+import { PartyState, PlayerState, Standing } from './state.js';
 import { MAX_PLAYERS, PATCH_HZ, PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
 import { normalizeInput, movePlayer } from '../shared/movement.js';
-import { canMoveInParty, KICK_CODE, MAP_CHOICES, SESSION_CHOICES, SKINS, VOTE_MS } from '../shared/party.js';
+import { canChooseColor, canMoveInParty, KICK_CODE, GAME_CHOICES, MAP_CHOICES, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
 import { games } from './minigames/index.js';
 import { prepareMap } from './minigames/maps.js';
 import { winningChoice } from './voting.js';
@@ -29,7 +29,7 @@ export function validateName(value) {
 }
 
 // Capture trusted server configuration, never merge it with client join options.
-export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, countdownMs, voteMs = VOTE_MS, maxRooms = 4, log }) {
+export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, countdownMs, voteMs = VOTE_MS, introMs = INTRO_MS, resultsMs = RESULTS_MS, maxRooms = 4, log }) {
   return class PartyRoom extends Room {
     onCreate(options) {
       // Check and reserve synchronously so concurrent matchmaking requests
@@ -49,24 +49,22 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.accumulator = 0;
       this.roundGame = null;
       this.awardedRound = 0;
-      this.state.selectedGames.push('platform');
       prepareMap(this.state);
       this.patchRate = 1000 / PATCH_HZ;
       this.maxMessagesPerSecond = 120;
       this.onMessage('start', (client) => this.startSession(client));
       this.onMessage('kick', (client, id) => this.kick(client, id));
       this.onMessage('vote', (client, ballot) => this.vote(client, ballot));
-      this.onMessage('skin', (client, skin) => {
+      this.onMessage('color', (client, color) => {
         const player = this.playerFor(client);
-        if (this.state.phase === 'lobby' && player?.connected && SKINS.includes(skin)) player.skin = skin;
+        if (!canChooseColor(this.state.phase) || !player?.connected || !PLAYER_COLORS.includes(color)) return;
+        if ([...this.state.players.values()].some(p => p.id !== player.id && p.color === color)) {
+          client.send('notice', { message: 'Someone has that color. Choose another.' });
+          return;
+        }
+        player.color = color;
       });
-      this.onMessage('games', (client, ids) => {
-        if (this.state.phase !== 'lobby' || !this.isHost(client) || !Array.isArray(ids) ||
-            !ids.length || ids.length > Object.keys(games).length || new Set(ids).size !== ids.length ||
-            !ids.every(id => typeof id === 'string' && Object.hasOwn(games, id))) return;
-        this.state.selectedGames.splice(0, this.state.selectedGames.length, ...ids);
-      });
-      this.onMessage('replay', (client) => this.replay(client));
+      this.onMessage('stop', client => this.stopSession(client));
       this.onMessage('input', (client, input) => this.acceptInput(client, input));
       this.onMessage('action', (client, input) => games[this.state.gameId].act?.(this.state, this.playerFor(client), input, this.roundGame));
       this.onMessage('clearInputs', (client) => this.clearInputs(client.userData?.playerId));
@@ -110,9 +108,14 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     onJoin(client, options) {
       const id = randomUUID();
       const usedColors = new Set(Array.from(this.state.players.values(), (player) => player.color));
-      const color = PLAYER_COLORS.find((entry) => !usedColors.has(entry)) ?? PLAYER_COLORS[0];
+      const color = PLAYER_COLORS.find((entry) => !usedColors.has(entry));
       const player = new PlayerState({ id, name: validateName(options?.name), color });
       this.placeInLobby(player);
+      // A player can change color or walk away from their original lobby spot.
+      // Keep a new arrival visible when someone is already standing on its spawn.
+      const occupied = [...this.state.players.values()];
+      for (let seat = 0; seat < PLAYER_COLORS.length && occupied.some(p =>
+        Math.hypot(p.x - player.x, p.y - player.y) < 30); seat++) this.placeInLobby(player, seat);
       client.userData = { playerId: id };
       this.state.players.set(id, player);
       this.inputState.set(id, this.freshInputState());
@@ -147,6 +150,9 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     onLeave(client) {
       const id = client.userData?.playerId;
+      const entry = this.roundGame?.entries.get(id);
+      if (entry && entry.outAt === null) entry.outAt = this.state.roundElapsedMs;
+      if (entry) entry.left = true;
       this.state.players.delete(id);
       this.inputState.delete(id);
       this.recoveryReservations.delete(id);
@@ -177,10 +183,9 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       else this.recoveryReservations.get(id)?.reservation.reject(false);
     }
 
-    placeInLobby(player) {
-      const seat = PLAYER_COLORS.indexOf(player.color);
+    placeInLobby(player, seat = PLAYER_COLORS.indexOf(player.color)) {
       player.x = 64 + seat % 4 * 104;
-      player.y = 104 + Math.floor(seat / 4) * 112;
+      player.y = 86 + Math.floor(seat / 4) * 92;
     }
 
     sendWelcome(client) {
@@ -256,19 +261,16 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         return;
       }
       this.state.sessionRound = 0;
-      this.state.sessionLength = 3;
-      this.state.sessionResult = '';
-      this.state.sessionWinnerIds.clear();
       for (const p of this.state.players.values()) {
         p.sessionPoints = 0;
         this.clearInputs(p.id);
       }
-      this.openVote('lengthVote');
+      this.openVote('gameVote');
     }
 
-    openVote(phase) {
+    openVote(phase, duration = voteMs) {
       this.state.phase = phase;
-      this.state.phaseEndsAt = Date.now() + voteMs;
+      this.state.phaseEndsAt = Date.now() + duration;
       for (const p of this.state.players.values()) p.vote = '';
     }
 
@@ -276,15 +278,20 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const { phase, round, phaseEndsAt } = this.state;
       const p = this.playerFor(client);
       if (!p?.connected || !ballot || ballot.phase !== phase || ballot.round !== round || Date.now() >= phaseEndsAt) return;
-      const choices = phase === 'lengthVote' ? SESSION_CHOICES : phase === 'mapVote' ? MAP_CHOICES : [];
+      const choices = phase === 'gameVote' ? GAME_CHOICES : phase === 'mapVote' ? MAP_CHOICES : phase === 'intro' ? ['skip'] : [];
       if (choices.includes(ballot.choice)) p.vote = ballot.choice;
     }
 
     closeVote() {
       const players = this.state.players.values();
-      this.nextMap = 'classic';
-      if (this.state.phase === 'lengthVote') {
-        this.state.sessionLength = Number(winningChoice(players, SESSION_CHOICES, '3'));
+      if (this.state.phase === 'gameVote') {
+        const previous = this.state.sessionRound ? GAME_CHOICES.indexOf(this.state.gameId) : -1;
+        const fallback = GAME_CHOICES[(previous + 1) % GAME_CHOICES.length];
+        this.nextGame = winningChoice(players, GAME_CHOICES, fallback);
+        if (games[this.nextGame].usesMaps) {
+          this.openVote('mapVote');
+          return;
+        }
       } else {
         this.nextMap = winningChoice(players, MAP_CHOICES, 'classic');
       }
@@ -292,15 +299,12 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.phaseEndsAt = 0;
     }
 
-    nextGameId() {
-      return this.state.selectedGames[this.state.sessionRound % this.state.selectedGames.length];
-    }
-
     startRound() {
-      this.state.gameId = this.nextGameId();
+      this.state.gameId = this.nextGame;
       this.state.sessionRound += 1;
       this.state.round += 1;
-      if (this.state.sessionRound === 1) this.state.resultText = '';
+      this.state.resultText = '';
+      this.state.standings.clear();
       this.state.winnerIds.clear();
       for (const entry of this.state.players.values()) {
         entry.roundPoints = 0;
@@ -311,13 +315,21 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.gameEndsMs = this.state.stageEndsMs = 0;
       this.state.cellSize = 64;
       this.roundGame = games[this.state.gameId].createRound(this.state, this.nextMap);
-      this.state.phase = 'countdown';
-      this.state.phaseEndsAt = Date.now() + countdownMs;
-      log('countdown', this.roomId, this.state.round);
+      this.roundGame.entries = new Map(this.roundGame.participantIds.map(id => {
+        const { name, color } = this.state.players.get(id);
+        return [id, { id, name, color, outAt: null, left: false }];
+      }));
+      this.openVote('intro', introMs);
     }
 
-    replay(client) {
-      if (this.playerFor(client)?.id !== this.state.hostId || this.state.phase !== 'results') return;
+    stopSession(client) {
+      if (!this.isHost(client) || this.state.phase === 'lobby') return;
+      this.state.sessionRound = 0;
+      this.state.standings.clear();
+      this.state.winnerIds.clear();
+      this.state.resultText = '';
+      this.state.entities.clear();
+      this.state.gameId = 'platform';
       this.state.phase = 'lobby';
       this.state.phaseEndsAt = 0;
       this.state.roundElapsedMs = 0;
@@ -330,6 +342,24 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         this.placeInLobby(player);
         this.clearInputs(player.id);
       }
+    }
+
+    publishStandings(result) {
+      const race = result.reason === 'ranked';
+      const rows = [...this.roundGame.entries.values()].map(entry => {
+        const winner = result.winnerIds.includes(entry.id);
+        const survived = entry.outAt === null;
+        const distance = this.state.players.get(entry.id)?.distance ?? 0;
+        const status = entry.left ? 'Left round' : race ? distance + ' cm' : survived ? 'Survived' : 'Out';
+        const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner') + (race ? ' · ' + status : '') : status;
+        return { ...entry, outcome, tier: winner ? 2 : survived ? 1 : 0,
+          value: race && survived ? distance : entry.outAt ?? 0, points: result.pointsByPlayer[entry.id] ?? 0 };
+      }).sort((a, b) => b.tier - a.tier || b.value - a.value);
+      let place = 1;
+      rows.forEach(({ id, name, color, outcome, points, tier, value }, i) => {
+        if (i && (rows[i - 1].tier !== tier || rows[i - 1].value !== value)) place = i + 1;
+        this.state.standings.push(new Standing({ id, name, color, place, outcome, points }));
+      });
     }
 
     simulate(deltaTime) {
@@ -348,8 +378,16 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const now = Date.now();
       this.state.serverTime = now;
       this.state.tick += 1;
-      if (['lengthVote', 'mapVote'].includes(this.state.phase) && now >= this.state.phaseEndsAt) this.closeVote();
+      if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) this.openVote('gameVote');
+      if (['gameVote', 'mapVote'].includes(this.state.phase) && now >= this.state.phaseEndsAt) this.closeVote();
       if (this.state.phase === 'waiting' && this.connectedCount() >= 2) this.startRound();
+      if (this.state.phase === 'intro') {
+        const voters = [...this.state.players.values()].filter(p => p.connected);
+        if (now >= this.state.phaseEndsAt || voters.filter(p => p.vote === 'skip').length > voters.length / 2) {
+          this.state.phase = 'countdown';
+          this.state.phaseEndsAt = now + countdownMs;
+        }
+      }
       if (this.state.phase === 'countdown' && now >= this.state.phaseEndsAt) {
         this.state.phase = 'playing';
         this.state.phaseEndsAt = 0;
@@ -375,18 +413,14 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         }
         return;
       }
-      const dingField = this.state.gameId === 'rope' ? 'ropeDings' : 'hits';
-      const before = [...this.state.players.values()].map(p => [p, p.alive, p[dingField]]);
       const result = games[this.state.gameId].updateRound(this.state, this.roundGame, { dtMs: STEP_MS, inputs });
-      // Cumulative cues survive a round transition that happens between state patches.
-      for (const [p, alive, dings] of before) {
-        p.totalDings += Math.max(0, p[dingField] - dings);
-        if (alive && !p.alive) p.totalEliminations++;
+      for (const entry of this.roundGame.entries.values()) {
+        if (entry.outAt === null && !this.state.players.get(entry.id)?.alive) entry.outAt = this.state.roundElapsedMs;
       }
       if (!result || this.awardedRound === this.state.round) return;
       this.awardedRound = this.state.round;
       this.state.phase = 'results';
-      this.state.phaseEndsAt = 0;
+      this.state.phaseEndsAt = now + resultsMs;
       this.state.resultText = result.resultText;
       this.state.winnerIds.clear();
       this.state.winnerIds.push(...result.winnerIds);
@@ -396,19 +430,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         player.sessionPoints += player.roundPoints;
         this.clearInputs(player.id);
       }
-      if (this.state.sessionRound < this.state.sessionLength) {
-        if (games[this.nextGameId()].usesMaps) this.openVote('mapVote');
-        else this.state.phase = 'waiting';
-      } else {
-        const players = [...this.state.players.values()];
-        const high = Math.max(0, ...players.map(p => p.sessionPoints));
-        const winners = players.filter(p => high > 0 && p.sessionPoints === high);
-        this.state.sessionWinnerIds.push(...winners.map(p => p.id));
-        const names = winners.map(p => p.name).join(' & ');
-        this.state.sessionResult = winners.length
-          ? `${names} ${winners.length === 1 ? 'wins' : 'tie for'} the session with ${high} ${high === 1 ? 'point' : 'points'}!`
-          : 'Session complete. No points awarded.';
-      }
+      this.publishStandings(result);
       log('results', this.roomId, this.state.round, result.reason);
     }
   };

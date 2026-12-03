@@ -18,9 +18,8 @@ export function joystickDirection(x, y, radius) {
 
 // One controller for the page lifetime, independent of reconnecting Room objects.
 export class Controls {
-  constructor(session, { joystick, toggle, panel, hint, arena, actionButton, secondaryButton, sounds } = {}) {
+  constructor(session, { joystick, toggle, panel, hint, arena, actionButton, secondaryButton } = {}) {
     this.session = session;
-    this.sounds = sounds;
     this.keys = new Set();
     this.pending = [];
     this.sequence = 0;
@@ -189,7 +188,6 @@ export class Controls {
       if (!me.alive && (action !== 'stun' || now - Math.max(me.actionAtMs, this.localStunAt ?? -10000) < 1800)) return;
     }
     if (this.session.send('action', { round: state.round, action })) {
-      this.sounds?.play(action);
       if (state.gameId === 'runner' && me.alive) this.localRunner = {
         action, at: now, sent: performance.now(), previousJump: this.me.jumpedAtMs, previousDuck: this.me.duckUntilMs,
       };
@@ -227,7 +225,6 @@ export class Controls {
     if (!me.alive && me.pulledSwing === state.ropeSwing) return;
     const action = me.alive ? 'jump' : 'pull';
     if (this.session.send('action', { round: state.round, swing: state.ropeSwing, action })) {
-      this.sounds?.play(action);
       if (me.alive) this.localJump = { at: now, sent: performance.now(), previous: me.jumpedAtMs };
     }
   }
@@ -292,8 +289,6 @@ export class Controls {
   }
 
   update(deltaMs) {
-    const moving = this.canMove() && this.me?.alive && Math.hypot(...Object.values(this.direction())) > .1;
-    this.sounds?.movement(moving, performance.now());
     if (!this.canMove()) return;
     if (!this.predicted) this.reconcile();
     // Never replay a large burst after tab suspension or a slow frame.

@@ -2,14 +2,14 @@ import { jumpHeight, NEXT_JUMP_MS, STRIKES_OUT } from '../../shared/rope.js';
 import { livingIds, finishRound } from './last-standing.js';
 
 function swingDuration(elapsed, pulls) {
-  // The baseline reaches 100 ms around 45 seconds. Every distinct pull adds
+  // The baseline reaches 100 ms around 61 seconds. Every distinct pull adds
   // lasting speed. Only the simulation's resolution bounds the fastest swing.
-  const natural = Math.max(100, 1800 - elapsed * .038);
-  return Math.max(40, Math.round(natural * .76 ** pulls));
+  const natural = Math.max(100, 1800 - elapsed * .028);
+  return Math.max(40, Math.round(natural * .90 ** pulls));
 }
 
 export function createRound(state) {
-  state.mapName = 'Rope court';
+  state.mapName = 'Eight-point wheel';
   state.roundElapsedMs = 0;
   state.ropeSwing = 1;
   state.ropeStartMs = 0;

@@ -8,6 +8,8 @@ const server = await createProductionServer({
   port, host: process.env.HOST || '0.0.0.0', allowedOrigin,
   maxRooms: Number(process.env.MAX_ROOMS || 4),
   reconnectionSeconds: Number(process.env.RECONNECT_SECONDS || 120),
+  introMs: process.env.INTRO_MS ? Number(process.env.INTRO_MS) : undefined,
+  voteMs: process.env.VOTE_MS ? Number(process.env.VOTE_MS) : undefined,
   countdownMs: Number(process.env.COUNTDOWN_MS || 3000),
 });
 let stopping = false;

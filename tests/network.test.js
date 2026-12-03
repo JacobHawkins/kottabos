@@ -61,7 +61,7 @@ function observe(room) {
 }
 
 test('100 ms and 250 ms added game WebSocket RTT preserve movement, recovery and once-only scores', { timeout: 70_000 }, async (t) => {
-  const server = await createAppServer({ port: 0, countdownMs: 100, reconnectionSeconds: 6, log: false });
+  const server = await createAppServer({ port: 0, countdownMs: 100, introMs: 250, voteMs: 350, reconnectionSeconds: 6, log: false });
   await server.listen();
   t.after(() => server.close());
   for (const addedRtt of [100, 250]) {
@@ -108,7 +108,7 @@ test('100 ms and 250 ms added game WebSocket RTT preserve movement, recovery and
       }
 
       guest.send('start');
-      await until(() => host.state.phase === 'playing' && guest.state.phase === 'playing' && host.state.sessionRound === 3, 'transferred host starts a three-round session without readiness', 25000);
+      await until(() => host.state.phase === 'playing' && guest.state.phase === 'playing' && host.state.sessionRound === 1, 'transferred host starts the game without readiness', 25000);
       const originalX = player.x;
       const movementStarted = performance.now();
       host.send('input', { seq: 1, x: 1, y: 0 });
@@ -132,10 +132,10 @@ test('100 ms and 250 ms added game WebSocket RTT preserve movement, recovery and
       host = track(await client.reconnect(token));
       await until(() => host.state.phase === 'results' && guest.state.phase === 'results', 'delayed clients agree on results');
       assert.equal(host.state.players.get(hostId).alive, false, 'recovery never revives elimination');
-      assert.equal(host.state.players.get(hostId).score, 2);
-      assert.equal(host.state.players.get(guestId).score, 5);
+      assert.equal(host.state.players.get(hostId).score, 0);
+      assert.equal(host.state.players.get(guestId).score, 3);
       await delay(addedRtt + 100);
-      assert.equal(authoritative.state.players.get(guestId).score, 5, 'late updates cannot award twice');
+      assert.equal(authoritative.state.players.get(guestId).score, 3, 'late updates cannot award twice');
       assert.deepEqual([...host.state.winnerIds], [...guest.state.winnerIds]);
       const leavingToken = guest.reconnectionToken;
       guest.reconnection.enabled = false;

@@ -23,7 +23,7 @@ export default defineConfig({
       PORT: String(port),
       HOST: '127.0.0.1',
       RECONNECT_SECONDS: '4',
-      COUNTDOWN_MS: '350',
+      VOTE_MS: '1500', INTRO_MS: '2500', COUNTDOWN_MS: '350',
     },
   },
 });

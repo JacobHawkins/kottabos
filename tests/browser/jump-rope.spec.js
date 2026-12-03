@@ -1,7 +1,7 @@
 import { chromium, expect, test } from '@playwright/test';
 import { Client } from '@colyseus/sdk';
 
-test('a jumper can tap, use Space, recover at the handle and speed up the surviving players', async ({ baseURL }, testInfo) => {
+test('a jumper can tap, use Space, recover after elimination and speed up the surviving players', async ({ baseURL }, testInfo) => {
   test.setTimeout(120000);
   const browser = await chromium.launch({ channel: 'chrome' });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -28,7 +28,7 @@ test('a jumper can tap, use Space, recover at the handle and speed up the surviv
       for (const [i, bot] of bots.entries()) {
         const s = bot.room.state;
         if (bot.round !== s.round) { bot.round = s.round; bot.lastSwing = 0; }
-        if (s.sessionRound < 3 || (!keepBothJumping && i === 1) || s.phase !== 'playing' || s.ropeSwing === bot.lastSwing) continue;
+        if ((!keepBothJumping && i === 1) || s.phase !== 'playing' || s.ropeSwing === bot.lastSwing) continue;
         const untilContact = s.ropeHitMs - s.roundElapsedMs;
         if (untilContact >= 80 && untilContact <= 190) {
           bot.room.send('action', { action: 'jump', round: s.round, swing: s.ropeSwing });
@@ -36,14 +36,11 @@ test('a jumper can tap, use Space, recover at the handle and speed up the surviv
         }
       }
     }, 15);
-    await page.getByLabel('Jump Rope', { exact: true }).check();
-    const platform = page.getByLabel('Stay on the Platform', { exact: true });
-    await expect(platform).toBeEnabled();
-    await platform.uncheck();
-    await expect.poll(() => Array.from(state().selectedGames)).toEqual(['rope']);
     await page.locator('#start-button').tap();
+    await page.locator('[data-choice="rope"]').tap();
     const button = page.locator('#rope-action');
-    await expect(page.locator('#round-label')).toContainText('Round 3 of 3', { timeout: 85000 });
+    await expect(page.locator('#round-label')).toContainText('Round 1', { timeout: 85000 });
+    await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
     await expect(button).toBeEnabled();
     await expect(page.locator('#game-container canvas')).toHaveAttribute('width', '640');
     const court = page.locator('#game-container');
@@ -61,22 +58,22 @@ test('a jumper can tap, use Space, recover at the handle and speed up the surviv
       expect(jumper().jumpedAtMs).toBeGreaterThan(firstJump);
     }).toPass({ intervals: [100], timeout: 1800 });
     await page.screenshot({ path: testInfo.outputPath('jump-rope-court.png') });
-    await expect(button).toHaveText('Pull', { timeout: 9000 });
+    await expect(button).toHaveText('Boost', { timeout: 9000 });
     await expect(page.locator('#rope-hud')).toContainText('3/3 dings');
     await button.tap();
     await expect.poll(() => state().ropePulls).toBe(1);
     await page.reload();
     await expect(page.locator('#connection-status')).toHaveAttribute('data-state', 'connected');
     await expect(page.locator('.local-player')).toHaveAttribute('data-player-id', id);
-    await expect(page.locator('.local-player')).toContainText('AT THE ROPE HANDLE');
-    await expect(button).toHaveText('Pull');
+    await expect(page.locator('.local-player')).toContainText('BOOSTING THE WHEEL');
+    await expect(button).toHaveText('Boost');
     await court.focus();
     await page.keyboard.press('Space');
     await expect.poll(() => state().ropePulls).toBe(2);
     keepBothJumping = false;
     await expect(page.locator('#results-panel')).toBeVisible();
     await expect(page.locator('#result-text')).toContainText('Birch wins! +3 points');
-    await expect(page.locator('#session-result')).toContainText('Birch');
+    await expect(page.locator('#standings tr').first()).toContainText('Birch');
     expect(errors).toEqual([]);
   } finally {
     clearInterval(practice);

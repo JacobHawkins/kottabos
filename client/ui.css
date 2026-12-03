@@ -86,14 +86,10 @@
 .settings-panel h2,.vote-panel h2 { margin:0 0 14px; font-size:20px; }
 .settings-panel input[type=range] { padding:0; margin:8px 0 20px; accent-color:var(--mint); }
 #music-status:empty { display:none; }
-#kick-list li,.skin-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#kick-list li,.color-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 #kick-list li { padding:5px 0; overflow-wrap:anywhere; }
-.skin-row select { min-width:0; flex:1; font:inherit; font-size:14px; padding:10px 6px; color:#eff5ef; background:#182c36; border:1px solid #52666a; border-radius:6px; }
-.skin-row button,#kick-list button { padding:10px 12px; }
-#game-choices { margin:16px 0 4px; border:1px solid var(--border); border-radius:8px; padding:10px; }
-#game-choices legend { color:var(--muted); font-size:12px; }
-#game-choices label { display:flex; gap:8px; align-items:center; margin:0; }
-#game-choices input { width:auto; accent-color:var(--mint); }
+.color-row select { min-width:0; flex:1; font:inherit; font-size:14px; padding:10px 6px; color:#eff5ef; background:#182c36; border:1px solid #52666a; border-radius:6px; }
+.color-row button,#kick-list button { padding:10px 12px; }
 #party[data-game=rope] #touch-toggle,
 #party[data-game=rope] #touch-controls,
 #party[data-game=rope] .arena-footer > span:not(#rope-hud) { display:none; }
@@ -150,4 +146,22 @@
 #runner-cue { margin-top:5px; font-size:14px; font-weight:750; color:#c2ccd9; }
 #runner-cue[data-ready=true] { color:#10212c; background:#ffdfa0; border-radius:4px; padding:3px 7px; }
 #music-song { width:100%; font:inherit; padding:10px; color:#eff5ef; background:#182c36; border:1px solid #52666a; border-radius:6px; }
-#effects-mute { margin-top:8px; }
+
+.avatar { width:31px; height:31px; border-radius:50%; }
+#color-preview { width:22px; height:22px; border-radius:50%; flex:none; }
+#stop-button { color:#ffd1a0; white-space:nowrap; }
+#party:is([data-phase=gameVote],[data-phase=mapVote],[data-phase=intro],[data-phase=results],[data-phase=waiting]) :is(.play-area,.arena-footer,.controls-card) { display:none; }
+.intermission { padding:clamp(16px,4vw,32px); }
+.intermission h2 { margin:0 0 14px; font-size:clamp(20px,3vw,30px); }
+.intermission p { line-height:1.65; max-width:54ch; color:#c4d6d4; }
+.intermission table { width:100%; border-collapse:collapse; text-align:left; font-size:14px; }
+.intermission td,.intermission th { padding:10px 4px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.intermission th { color:var(--muted); font-size:12px; }
+.intermission tr[data-winner=true] { color:var(--mint); font-weight:bold; }
+#runner-cue { box-sizing:border-box; height:24px; line-height:18px; padding:3px 7px; white-space:nowrap; }
+.is-playing #party[data-game=runner] .stage { contain:size; }
+#party[data-game=runner] #game-container canvas { position:absolute; inset:0; margin:auto!important; }
+@media(max-width:560px) {
+  .is-playing .status[data-state=connected] { display:none; }
+  .is-playing #party[data-game=runner] .arena-heading h1 { white-space:nowrap; }
+}

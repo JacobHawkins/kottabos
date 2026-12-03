@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@colyseus/sdk';
 import { createAppServer } from '../server/app.js';
 import { MAX_PLAYERS, STEP_MS, PLAYER_SPEED, TILE_SAFE, TILE_WARNING } from '../shared/constants.js';
+import { act as wheelAction } from '../server/minigames/jump-rope.js';
 import { tileIndexAt } from '../shared/movement.js';
 
 async function until(predicate, message, timeout = 3000) {
@@ -32,7 +33,7 @@ async function drop(room, serverRoom, id) {
   return token;
 }
 
-test('a five-round session cycles the host selection and keeps waiting for a second player', async t => {
+test('reserved colors and majority skips survive a wait for the second player', async t => {
   const server = await createAppServer({ port: 0, countdownMs: 125, voteMs: 200, log: false });
   await server.listen();
   const client = new Client(`http://127.0.0.1:${server.httpServer.address().port}`);
@@ -46,49 +47,81 @@ test('a five-round session cycles the host selection and keeps waiting for a sec
   const guest = observe(await client.joinById(host.roomId, { name: 'Guest' }));
   members.push(guest);
   const state = server.rooms.get(host.roomId).state;
-  guest.send('games', ['rope']);
-  host.send('games', []);
-  host.send('games', ['unknown']);
+  const [h, g] = [...state.players.values()];
+  host.send('color', '#fb7185');
+  guest.send('color', '#fb7185');
+  await until(() => [h, g].some(p => p.color === '#fb7185'), 'one color claim accepted');
   await delay(50);
-  assert.deepEqual([...state.selectedGames], ['platform']);
-  host.send('games', ['rope', 'platform']);
+  assert.notEqual(h.color, g.color);
   host.send('start');
-  await until(() => state.phase === 'lengthVote', 'timer opens');
-  host.send('vote', { phase: 'lengthVote', round: state.round, choice: '5' });
+  await until(() => state.phase === 'gameVote', 'game ballot opens');
+  host.send('vote', { phase: 'gameVote', round: 0, choice: 'rope' });
   await guest.leave();
-  await until(() => state.phase === 'waiting', 'vote closes with only the host present');
-  assert.equal(state.sessionLength, 5);
-  assert.equal(state.round, 0);
-  members.push(observe(await client.joinById(host.roomId, { name: 'Arrival' })));
-  for (let round = 1; round <= 5; round++) {
-    await until(() => state.phase === 'playing' && state.sessionRound === round, 'round begins automatically');
-    assert.equal(state.gameId, round % 2 ? 'rope' : 'platform');
-    assert.equal(state.mapName, round % 2 ? 'Rope court' : 'Classic');
-    host.send('skin', 'circle');
-    host.send('games', ['platform']);
-    // Only an upcoming tile round opens a map vote. A rope round goes straight to its countdown.
-    const after = round === 5 ? 'results' : round % 2 ? 'mapVote' : 'countdown';
-    await until(() => state.phase === after, 'round closes and the next game gets its own setup', 8500);
-    for (const p of state.players.values()) {
-      assert.equal(p.sessionPoints, round);
-      assert.equal(p.skin, 'sprite');
-    }
+  await until(() => state.phase === 'waiting', 'waits for two players');
+  const arrival = observe(await client.joinById(host.roomId, { name: 'Arrival' }));
+  members.push(arrival);
+  await until(() => state.phase === 'intro', 'instruction screen opens');
+  assert.equal(state.gameId, 'rope');
+  arrival.send('stop');
+  const skip = { phase: 'intro', round: state.round, choice: 'skip' };
+  host.send('vote', skip);
+  host.send('vote', skip);
+  await delay(110);
+  assert.equal(state.phase, 'intro', 'one of two votes cannot skip');
+  arrival.send('vote', skip);
+  await until(() => state.phase === 'playing', 'strict majority starts countdown');
+  host.send('stop');
+  await until(() => state.phase === 'lobby', 'host can stop during active play');
+  assert.ok([...state.players.values()].every(p => p.score === 0));
+});
+
+test('round standings keep departures, simultaneous eliminations and their places through recovery', async t => {
+  const server = await createAppServer({ port: 0, countdownMs: 50, introMs: 100, voteMs: 250, log: false });
+  await server.listen();
+  const client = new Client(`http://127.0.0.1:${server.httpServer.address().port}`);
+  const host = observe(await client.create('party', { name: 'Winner' }));
+  const members = [host];
+  t.after(async () => {
+    await Promise.allSettled(members.filter(r => r.connection.isOpen).map(r => r.leave()));
+    await server.close();
+  });
+  for (const name of ['Second', 'Also second', 'Fourth', 'Departed']) {
+    members.push(observe(await client.joinById(host.roomId, { name })));
   }
-  assert.equal(state.sessionWinnerIds.length, 2);
-  host.send('replay');
-  await until(() => state.phase === 'lobby', 'host returns to lobby');
+  const room = server.rooms.get(host.roomId), state = room.state;
   host.send('start');
-  await until(() => state.phase === 'lengthVote', 'new session vote opens');
-  for (const p of state.players.values()) {
-    assert.equal(p.sessionPoints, 0);
-    assert.equal(p.score, 5);
+  await until(() => state.phase === 'gameVote', 'first game ballot');
+  host.send('vote', { phase: 'gameVote', round: 0, choice: 'rope' });
+  await until(() => state.phase === 'playing', 'wheel begins');
+  await members.at(-1).leave();
+  await until(() => state.players.size === 4, 'forfeit is recorded');
+  const late = observe(await client.joinById(host.roomId, { name: 'Spectator' }));
+  members.push(late);
+  const players = [...state.players.values()];
+  for (let point = 1; point <= 4; point++) {
+    while (state.roundElapsedMs < state.ropeHitMs - 200) room.step();
+    // Only the winner clears all four points. The two runners-up clear the first.
+    for (const p of players.slice(0, point === 1 ? 3 : 1)) {
+      wheelAction(state, p,
+        { round: state.round, swing: state.ropeSwing, action: 'jump' });
+    }
+    while (state.phase === 'playing' && state.ropeSwing === point) room.step();
   }
+  await until(() => host.state.standings.length === 5, 'everyone sees a frozen table');
+  const expected = [['Winner', 1, 3], ['Second', 2, 0], ['Also second', 2, 0], ['Fourth', 4, 0], ['Departed', 5, 0]];
+  assert.deepEqual(host.state.standings.map(r => [r.name, r.place, r.points]), expected);
+  assert.equal(host.state.standings.at(-1).outcome, 'Left round');
+  const token = await drop(late, room, players.at(-1).id);
+  const recovered = observe(await client.reconnect(token));
+  members.push(recovered);
+  await until(() => recovered.state.standings?.length === 5, 'results restore for a spectator');
+  assert.deepEqual(recovered.state.standings.map(r => [r.name, r.place, r.points]), expected);
 });
 
 // Serial because the Colyseus matchmaker is process-global; the protocol clients
 // below are independent real WebSocket sessions, not room method mocks.
 test('party lifecycle and recovery over real HTTP/WebSocket connections', { timeout: 45_000 }, async (t) => {
-  let server = await createAppServer({ port: 0, reconnectionSeconds: 3, countdownMs: 100, voteMs: 150, log: false });
+  let server = await createAppServer({ port: 0, reconnectionSeconds: 3, countdownMs: 100, introMs: 200, voteMs: 150, log: false });
   await server.listen();
   let endpoint = `http://127.0.0.1:${server.httpServer.address().port}`;
   let client = new Client(endpoint);
@@ -209,7 +242,7 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
 
   await t.test('fixed-step inputs cannot move twice for duplicate sequence or unbounded commands', async () => {
     second.send('start');
-    await until(() => authoritative.state.phase === 'playing' && authoritative.state.sessionRound === 3, 'default session reaches its third round', 10000);
+    await until(() => authoritative.state.phase === 'playing' && authoritative.state.sessionRound === 1, 'default session starts on the platform', 10000);
     assert.equal(authoritative.state.phaseEndsAt, 0, 'playing has no global round deadline');
     const player = authoritative.state.players.get(firstId);
     const original = { x: player.x, y: player.y };
@@ -246,13 +279,13 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
     first = track(await new Client(endpoint).reconnect(token));
     await until(() => first.state.phase === 'results' && second.state.phase === 'results', 'both clients agree results');
     assert.equal(first.state.players.get(firstId).alive, false);
-    assert.equal(first.state.players.get(firstId).score, 2);
-    assert.equal(second.state.players.get(secondId).score, 5);
+    assert.equal(first.state.players.get(firstId).score, 0);
+    assert.equal(second.state.players.get(secondId).score, 3);
     assert.deepEqual(Array.from(first.state.winnerIds), Array.from(second.state.winnerIds));
     const score = authoritative.state.players.get(secondId).score;
     await delay(100);
     assert.equal(authoritative.state.players.get(secondId).score, score, 'results award only once');
-    second.send('replay');
+    second.send('stop');
     await until(() => first.state.phase === 'lobby', 'replay returns same party to lobby');
     assert.equal(first.state.players.get(secondId).score, score);
     assert.ok([...first.state.tiles].every((tile) => tile === TILE_SAFE), 'replay restores every tile');

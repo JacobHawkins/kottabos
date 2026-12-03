@@ -1,6 +1,7 @@
 export const STRIKES_OUT = 3;
-export const JUMP_MS = 300;
-export const NEXT_JUMP_MS = 300;
+export const WHEEL_POINTS = 8;
+export const JUMP_MS = 480;
+export const NEXT_JUMP_MS = JUMP_MS;
 
 // Collision and drawing use the same arc. The leading/trailing few frames
 // leave the feet low enough for the rope to clip them.
@@ -12,5 +13,5 @@ export function jumpHeight(jumpedAt, elapsed) {
 
 export function inRopeArena(state) {
   return state?.gameId === 'rope' && state.sessionRound > 0 &&
-    state.phase !== 'lobby' && state.phase !== 'lengthVote';
+    ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
 }
