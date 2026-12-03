@@ -133,7 +133,11 @@ test('round standings keep departures, simultaneous eliminations and their place
   assert.equal(state.skipIntros, false);
   assert.equal(state.phase, 'final');
   assert.deepEqual(state.standings.map(r => [r.name, r.place, r.points]), leaderboard);
+  const online = members.filter(r => r.connection.isOpen);
+  const notified = new Set();
+  for (const player of online) player.onMessage('disbanded', () => notified.add(player));
   newHost.send('disband');
+  await until(() => notified.size === online.length, 'all connected players receive the explicit disband notification');
   await until(() => !server.rooms.has(host.roomId), 'disband removes the room and reserved seats');
   await assert.rejects(client.reconnect(reserved));
 });

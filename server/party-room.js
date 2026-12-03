@@ -72,7 +72,11 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.onMessage('stop', client => this.endSession(client));
       this.onMessage('returnLobby', client => this.returnToLobby(client));
       this.onMessage('disband', client => {
-        if (this.isHost(client) && this.state.phase === 'final') return this.disconnect(DISBAND_CODE);
+        if (!this.isHost(client) || this.state.phase !== 'final') return;
+        // The hosted transport may deliver a generic socket close. Send the
+        // terminal event while the players still share an open connection.
+        this.broadcast('disbanded');
+        return this.disconnect(DISBAND_CODE);
       });
       this.onMessage('skipIntros', (client, value) => {
         if (this.isHost(client) && typeof value === 'boolean') this.state.skipIntros = value;

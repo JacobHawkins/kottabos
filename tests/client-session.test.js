@@ -267,3 +267,20 @@ test('page close fences a pending create before its delayed health response', as
   assert.equal(creates, 0);
   assert.equal(session.closing, true);
 });
+
+test('an already disconnected browser forgets a disbanded room as soon as it can reach the server', async t => {
+  const saved = savedSeat();
+  const { session, notices, store } = setup(t, saved);
+  const room = { roomId: saved.roomId, reconnection: { enabled: true }, connection: { close() {} } };
+  Object.assign(session, { room, instanceId: saved.instanceId, connection: 'reconnecting', recoveryDeadline: Date.now() + 120_000 });
+  t.mock.method(globalThis, 'fetch', async path => {
+    assert.equal(path, '/api/parties/' + saved.roomId);
+    return json({ exists: false, instanceId: saved.instanceId });
+  });
+  await session.monitor();
+  assert.equal(session.connection, 'ended');
+  assert.equal(session.room, null);
+  assert.equal(room.reconnection.enabled, false);
+  assert.equal(store.has('kottabos.recovery.v1'), false);
+  assert.match(notices.at(-1), /party has ended/);
+});
