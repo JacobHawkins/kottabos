@@ -56,7 +56,15 @@ async function ensureGame() {
     .finally(() => { loadingGame = null; });
 }
 
-function reset() {
+function reset({ clearInvite }) {
+  if (clearInvite) {
+    $('room-code').value = '';
+    const url = new URL(location.href);
+    if (url.searchParams.has('room')) {
+      url.searchParams.delete('room');
+      history.replaceState(history.state, '', url);
+    }
+  }
   music(null);
   $('stop-button').hidden = true;
   $('disband-confirm').close();

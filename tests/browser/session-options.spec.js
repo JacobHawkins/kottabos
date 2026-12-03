@@ -199,3 +199,64 @@ test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obey
     await browser.close();
   }
 });
+
+test('disband returns every player home and they can immediately form a new party', async ({ baseURL }) => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const [host, guest] = await Promise.all([browser.newPage(), browser.newPage()]);
+    // A hosted connection can lose its application close code. Both browsers must
+    // handle the party's final message even when the close looks like a network drop.
+    for (const page of [host, guest]) {
+      await page.addInitScript(() => {
+        const getCode = Object.getOwnPropertyDescriptor(CloseEvent.prototype, 'code').get;
+        Object.defineProperty(CloseEvent.prototype, 'code', { get() {
+          const code = getCode.call(this);
+          return code === 4012 ? 1006 : code;
+        } });
+      });
+    }
+    await host.goto(baseURL);
+    await host.locator('#nickname').fill('Host');
+    await host.locator('#create-party').click();
+    await expect(host.locator('#connection-status')).toHaveAttribute('data-state', 'connected');
+    const invitation = await host.locator('#invite-link').inputValue();
+    const oldCode = new URL(invitation).searchParams.get('room');
+    await guest.goto(invitation);
+    await guest.locator('#nickname').fill('Guest');
+    await guest.locator('#join-party').click();
+    await host.locator('#start-button').click();
+    await host.locator('#stop-button').click();
+    await expect(guest.locator('#final-panel')).toBeVisible();
+    for (const page of [host, guest]) {
+      await page.evaluate(() => {
+        window.recoveryStates = [];
+        const status = document.getElementById('connection-status');
+        new MutationObserver(records => {
+          for (const record of records) window.recoveryStates.push(record.oldValue, status.dataset.state);
+        }).observe(status, { attributes: true, attributeOldValue: true, attributeFilter: ['data-state'] });
+      });
+    }
+    await host.locator('#disband').click();
+    await host.locator('#confirm-disband').click();
+    for (const page of [host, guest]) {
+      await expect(page.locator('#create-party')).toBeVisible({ timeout: 5000 });
+      await expect(page.locator('#join-party')).toBeEnabled();
+      await expect(page.locator('#notice')).toContainText('disbanded');
+      expect(await page.evaluate(() => window.recoveryStates)).not.toContain('reconnecting');
+      expect(await page.evaluate(() => localStorage.getItem('kottabos.recovery.v1'))).toBeNull();
+      expect(new URL(page.url()).searchParams.has('room')).toBe(false);
+      await expect(page.locator('#room-code')).toHaveValue('');
+    }
+    await expect.poll(async () => (await (await host.request.get(baseURL + '/api/parties/' + oldCode)).json()).exists).toBe(false);
+    await guest.reload();
+    await guest.locator('#create-party').click();
+    await expect(guest.locator('#connection-status')).toHaveAttribute('data-state', 'connected');
+    await host.locator('#room-code').fill(await guest.locator('#party-code').textContent());
+    await host.locator('#join-party').click();
+    await expect(guest.locator('#players-list li')).toHaveCount(2);
+    await host.locator('#leave-button').click();
+    await guest.locator('#leave-button').click();
+  } finally {
+    await browser.close();
+  }
+});

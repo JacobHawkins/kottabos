@@ -6,6 +6,8 @@ const TAB_LOCK = 'kottabos.active-player.v1';
 const READINESS_MS = 90_000;
 const REQUEST_MS = 2000;
 const JOIN_MS = 15_000;
+const PARTY_LOOKUP_INTERVAL_MS = 5000;
+const DISBANDED_NOTICE = 'The host disbanded the party. You can create or join another.';
 
 function aborted() { return new DOMException('Connection canceled', 'AbortError'); }
 
@@ -284,7 +286,7 @@ export class PartySession {
         if (!this.current(operation)) return;
         if (party.instanceId !== health.instanceId) throw new Error('Service restarted while connecting');
         if (!party.exists) {
-          this.end('Your party is no longer available. Its reservation expired or the party ended. Create a new party.'); return;
+          this.end('Your party is no longer available. Its reservation expired or the party ended. Create a new party.', { clearInvite: true }); return;
         }
         const room = await this.matchmake(operation, 'reconnect', saved.token);
         if (!this.current(operation)) { retire(room); return; }
@@ -348,6 +350,9 @@ export class PartySession {
       // next microtask, including the initial identification response.
       queueMicrotask(() => { if (current()) { this.persist(); update(room.state); } });
     }));
+    this.cleanups.push(room.onMessage('disbanded', () => {
+      if (current()) this.end(DISBANDED_NOTICE, { clearInvite: true });
+    }));
     this.cleanups.push(room.onMessage('notice', (data) => { if (current()) this.callbacks.onNotice(data.message); }));
     this.cleanups.push(room.onMessage('pong', (data) => {
       if (!current()) return;
@@ -356,7 +361,10 @@ export class PartySession {
     }));
     listen(room.onDrop, () => {
       if (!current()) return;
-      if (!this.recoveryDeadline) this.recoveryDeadline = Date.now() + this.reconnectionSeconds * 1000;
+      if (!this.recoveryDeadline) {
+        this.recoveryDeadline = Date.now() + this.reconnectionSeconds * 1000;
+        this.nextPartyLookupAt = 0;
+      }
       this.persist(this.recoveryDeadline - this.reconnectionSeconds * 1000);
       this.status('reconnecting', 'Reconnecting… your spot is reserved');
     });
@@ -372,7 +380,7 @@ export class PartySession {
       this.room = null;
       this.detach();
       if (code === KICK_CODE) this.end('The host removed you from the party.');
-      else if (code === DISBAND_CODE) this.end('The host disbanded the party. You can create or join another.');
+      else if (code === DISBAND_CODE) this.end(DISBANDED_NOTICE, { clearInvite: true });
       else if (code === 4000) this.end('You left the party. Join with a code whenever you want to play again.');
       else if (code === 4001) this.end('The server stopped. Your party has ended. Start the server and create a new party.');
       else this.recover();
@@ -405,9 +413,14 @@ export class PartySession {
     const generation = this.generation;
     const deadline = this.recoveryDeadline;
     try {
-      const health = await this.health();
+      // A player who was already offline can miss the disband notification.
+      // Check the room first, then periodically within the party lookup budget.
+      const checkParty = Date.now() >= (this.nextPartyLookupAt ?? 0);
+      if (checkParty) this.nextPartyLookupAt = Date.now() + PARTY_LOOKUP_INTERVAL_MS;
+      const status = checkParty ? await this.party(room.roomId) : await this.health();
       if (room !== this.room || generation !== this.generation || deadline !== this.recoveryDeadline) return;
-      if (health.instanceId !== this.instanceId) this.end('The server restarted. Your previous party has ended. Create a new party to play again.');
+      if (status.instanceId !== this.instanceId) this.end('The server restarted. Your previous party has ended. Create a new party to play again.');
+      else if (status.exists === false) this.end('Your party has ended. You can create or join another.', { clearInvite: true });
       else if (Date.now() >= this.recoveryDeadline) this.end('Your reserved seat has expired. Join again with the party code if there is space, or create a new party.');
     } catch {
       if (room !== this.room || generation !== this.generation || deadline !== this.recoveryDeadline) return;
@@ -415,7 +428,7 @@ export class PartySession {
     } finally { this.monitorBusy = false; }
   }
 
-  end(message) {
+  end(message, { clearInvite = false } = {}) {
     this.generation++;
     this.operation?.controller.abort();
     const room = this.room;
@@ -426,7 +439,7 @@ export class PartySession {
     this.state = null;
     this.playerId = '';
     this.recoveryDeadline = null;
-    this.callbacks.onReset();
+    this.callbacks.onReset({ clearInvite });
     this.status('ended', 'Ready for a new party');
     this.callbacks.onNotice(message);
   }
@@ -448,9 +461,10 @@ export class PartySession {
       room.reconnection.enabled = false;
       if (wasOnline) room.leave();
     }
-    this.end(!room && !credential ? 'Connection canceled. Create or join a party when you are ready.'
+    const message = !room && !credential ? 'Connection canceled. Create or join a party when you are ready.'
       : wasOnline ? 'You left the party. Your spot is free. Join again whenever you like.'
-      : 'You left and automatic rejoining is off. Your seat is released now if the server is reachable, otherwise when its reservation expires.');
+      : 'You left and automatic rejoining is off. Your seat is released now if the server is reachable, otherwise when its reservation expires.';
+    this.end(message, { clearInvite: Boolean(room || credential) });
   }
 
   simulateDrop() {
