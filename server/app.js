@@ -14,6 +14,7 @@ export async function createAppServer({
   introMs, resultsMs, voteMs,
   maxRooms = 4,
   allowedOrigin = '',
+  revision,
   requestLimits,
   log = (...args) => console.info('[party]', ...args),
 } = {}) {
@@ -33,7 +34,8 @@ export async function createAppServer({
   const app = express();
   app.disable('x-powered-by');
   app.get('/api/health', (request, response) => {
-    response.set('Cache-Control', 'no-store').json({ ok: true, instanceId, reconnectionSeconds });
+    response.set('Cache-Control', 'no-store').json({ ok: true, instanceId, reconnectionSeconds,
+      ...(/^[a-f0-9]{40}$/.test(revision) && { revision }) });
   });
   app.get('/api/parties/:code', (request, response) => {
     const room = rooms.get(request.params.code.toUpperCase());

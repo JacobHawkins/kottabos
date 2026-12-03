@@ -1,6 +1,6 @@
 import { PartySession, claimBrowserTab } from './session.js';
 import { Controls } from './controls.js';
-import { canChooseColor, MINIGAMES, MAP_CHOICES, GAME_CHOICES } from '../shared/party.js';
+import { canChooseColor, MINIGAMES, MAP_CHOICES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
 import { inArcade, GAME_HELP, runnerCue } from '../shared/arcade.js';
 import { setupMusic } from './music.js';
 import { inRopeArena, STRIKES_OUT } from '../shared/rope.js';
@@ -8,6 +8,11 @@ import { MAX_PLAYERS, PLAYER_COLORS } from '../shared/constants.js';
 
 const $ = (id) => document.getElementById(id);
 const music = setupMusic($('party-audio'), $('music-mute'), $('music-volume'), $('music-status'), $('music-song'));
+const selectionHelp = {
+  vote: 'Everyone votes before each round.',
+  sequential: 'Play every game in order, then repeat.',
+  random: 'Every game has the same chance each round. Repeats are possible.',
+};
 const mapLabels = { classic: 'Classic · 49 tiles', small: 'Small · 25 tiles', large: 'Large · 98 tiles', shaped: 'Random shape' };
 $('player-count').textContent = `0 / ${MAX_PLAYERS}`;
 if (import.meta.env.DEV) {
@@ -149,6 +154,10 @@ function renderRoster(state) {
 }
 
 function renderOptions(state, me, host, online) {
+  const selector = $('game-selection');
+  if (selector.value !== state.gameSelection) selector.value = state.gameSelection;
+  selector.disabled = !host || !online || state.phase !== 'lobby';
+  $('game-selection-help').textContent = selectionHelp[state.gameSelection];
   const chooseColor = canChooseColor(state.phase);
   const slot = state.phase === 'lobby' ? $('lobby-color-slot') : $('vote-color-slot');
   if ($('lobby-settings').parentElement !== slot) slot.append($('lobby-settings'));
@@ -304,8 +313,8 @@ function render(state) {
   if (!final || !host || !online) $('disband-confirm').close();
   $('stop-button').disabled = !online;
   $('lobby-hint').textContent = !online ? 'Reconnecting automatically. The round keeps running.' : state.phase === 'lobby'
-    ? connected.length < 2 ? 'Explore the lobby and invite another player.' : host ? 'Start the game to open the first vote.' : 'Explore the lobby while the host gets started.'
-    : state.phase === 'results' ? 'The next game vote opens shortly.'
+    ? connected.length < 2 ? 'Explore the lobby and invite another player.' : host ? 'Choose how games are picked, then begin.' : 'Explore the lobby while the host gets started.'
+    : state.phase === 'results' ? 'The next round starts shortly.'
       : state.phase === 'waiting' ? 'The session resumes when two players are connected.'
       : ['gameVote', 'mapVote'].includes(state.phase) ? 'Everyone can vote. Tied votes are decided at random.'
       : inArcade(state) ? (state.phase === 'countdown' && state.resultText ? state.resultText : GAME_HELP[state.gameId])
@@ -336,7 +345,7 @@ function renderClock() {
   $('timer-value').textContent = timed ? String(Math.max(0, Math.ceil((state.stageEndsMs - state.roundElapsedMs) / 1000))) : state.phase === 'playing' ? String(survivors).padStart(2, '0')
     : state.phaseEndsAt ? String(seconds).padStart(2, '0') : '—';
   $('timer-label').textContent = timed ? state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT' : state.phase === 'playing' ? 'STILL STANDING' : state.phase === 'countdown' ? 'STARTING IN'
-    : state.phase === 'intro' ? 'COUNTDOWN IN' : state.phase === 'results' ? 'NEXT VOTE IN' : state.phaseEndsAt ? 'VOTE CLOSES IN' : state.phase === 'lobby' ? 'WAITING FOR HOST' : '';
+    : state.phase === 'intro' ? 'COUNTDOWN IN' : state.phase === 'results' ? 'NEXT ROUND IN' : state.phaseEndsAt ? 'VOTE CLOSES IN' : state.phase === 'lobby' ? 'WAITING FOR HOST' : '';
   const me = state.players[session.playerId];
   const cue = $('runner-cue');
   cue.hidden = state.gameId !== 'runner' || state.phase !== 'playing' || !me?.alive || !me?.participating;
@@ -390,6 +399,8 @@ if (tabClaim === 'claimed') {
   session.status('idle', 'Ready when you are');
   $('create-party').addEventListener('click', () => join(true));
   $('join-form').addEventListener('submit', (event) => { event.preventDefault(); join(false); });
+  for (const [value, label] of Object.entries(GAME_SELECTION)) $('game-selection').add(new Option(label, value));
+  $('game-selection').onchange = () => session.send('gameSelection', $('game-selection').value);
   $('skip-setting').onchange = () => session.send('skipIntros', $('skip-setting').checked);
   $('skip-all').onclick = () => session.send('skipIntros', true);
   $('return-lobby').onclick = () => session.send('returnLobby');

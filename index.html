@@ -55,7 +55,7 @@
           <h1>A little<br />friendly <em>chaos.</em></h1>
           <p class="lede">Bring your people. Find your footing.<br />Try to be the last one standing.</p>
           <div class="home-tags"><span>NO ACCOUNTS</span><span>TOUCH OR KEYS</span><span>QUICK ROUNDS</span></div>
-          <div class="how-to"><span class="step-number">01</span><p><strong>Make a party.</strong> Share the link or room code.</p><span class="step-number">02</span><p><strong>Gather your people.</strong> Pick a color and lock it in.</p><span class="step-number">03</span><p><strong>Play a round.</strong> Vote for the next game after each round.</p></div>
+          <div class="how-to"><span class="step-number">01</span><p><strong>Make a party.</strong> Share the link or room code.</p><span class="step-number">02</span><p><strong>Gather your people.</strong> Pick a color and lock it in.</p><span class="step-number">03</span><p><strong>Play a round.</strong> Play together and earn points each round.</p></div>
         </section>
         <section class="panel join-panel">
           <div class="tile-emblem" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="warning-tile"></i><i></i><i></i><i></i><i class="missing-tile"></i><b>●</b></div>
@@ -87,6 +87,11 @@
                 <div class="color-row"><span id="color-preview" aria-hidden="true"></span><select id="color-choice"></select>
                 <button id="lock-color" class="secondary" type="button">Lock in</button></div>
               </div>
+              </div>
+              <div id="game-selection-field">
+                <label for="game-selection">How to choose the next game</label>
+                <select id="game-selection" aria-describedby="game-selection-help"></select>
+                <p id="game-selection-help" class="fine-print"></p>
               </div>
               <button id="start-button" class="primary full" hidden>Begin session</button>
               <p id="lobby-hint" class="fine-print"></p>

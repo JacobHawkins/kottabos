@@ -49,6 +49,7 @@ export const PartyState = schema({
   hostId: t.string().default(''),
   phase: t.string().default('lobby'),
   round: t.number().default(0),
+  gameSelection: t.string().default('vote'),
   skipIntros: t.boolean().default(false),
   patterns: t.array('string'),
   sessionRound: t.number().default(0),
