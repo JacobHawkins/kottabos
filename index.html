@@ -14,20 +14,20 @@
       <header class="masthead">
         <a class="wordmark" href="/" aria-label="Kottabos home"><span class="brand-mark">k</span> kottabos<span class="edition">YOUR PEOPLE / PARTY GAMES</span></a>
         <div class="session-actions">
+          <button id="stop-button" class="text-button" hidden>Stop game</button>
           <button id="manage-party" class="text-button" popovertarget="manage-panel" hidden>Players</button>
-          <button id="music-button" class="text-button" popovertarget="music-panel" hidden>Audio</button>
+          <button id="music-button" class="text-button" popovertarget="music-panel" hidden>Music</button>
           <span id="connection-status" class="status" role="status">Connecting…</span><button id="leave-button" class="text-button" hidden>Leave party ↗</button>
         </div>
       </header>
       <div popover id="music-panel" class="settings-panel">
-        <h2>Audio</h2>
-        <label for="music-song">Lobby song</label>
-        <select id="music-song"><option value="water">DK-Water</option><option value="racing">DK-Racing</option></select>
-        <p class="fine-print">Your selected song loops in the lobby. Music stops when the session starts.</p>
+        <h2>Music</h2>
+        <label for="music-song">Song</label>
+        <select id="music-song"><option value="water">DK-Water</option><option value="racing">DK-Racing</option><option value="castle">Mario-Castle</option></select>
+        <p class="fine-print">The song changes each round. Choose a track anytime.</p>
         <label for="music-volume">Volume</label>
         <input type="range" id="music-volume" min="0" max="100" step="1" />
         <button id="music-mute" class="secondary">Mute music</button>
-        <button id="effects-mute" class="secondary">Mute effects</button>
         <button id="music-status" class="text-button"></button>
       </div>
       <audio id="party-audio" preload="none" loop></audio>
@@ -48,7 +48,7 @@
           <h1>A little<br />friendly <em>chaos.</em></h1>
           <p class="lede">Bring your people. Find your footing.<br />Try to be the last one standing.</p>
           <div class="home-tags"><span>NO ACCOUNTS</span><span>TOUCH OR KEYS</span><span>QUICK ROUNDS</span></div>
-          <div class="how-to"><span class="step-number">01</span><p><strong>Make a party.</strong> Share the link or room code.</p><span class="step-number">02</span><p><strong>Gather your people.</strong> Vote on the session length.</p><span class="step-number">03</span><p><strong>Play a round.</strong> Race toys, dodge obstacles, chase dots and outlast your friends.</p></div>
+          <div class="how-to"><span class="step-number">01</span><p><strong>Make a party.</strong> Share the link or room code.</p><span class="step-number">02</span><p><strong>Gather your people.</strong> Pick a color and lock it in.</p><span class="step-number">03</span><p><strong>Play a round.</strong> Vote for the next game after each round.</p></div>
         </section>
         <section class="panel join-panel">
           <div class="tile-emblem" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="warning-tile"></i><i></i><i></i><i></i><i class="missing-tile"></i><b>●</b></div>
@@ -76,27 +76,32 @@
             <label class="sr-only" for="invite-link">Invitation link</label><input id="invite-link" readonly aria-label="Invitation link" />
             <div class="party-actions">
               <div id="lobby-settings">
-                <label for="skin-choice">Your avatar</label>
-                <div class="skin-row"><select id="skin-choice"><option value="sprite">Original sprite</option><option value="circle">Circle</option><option value="square">Square</option><option value="triangle">Triangle</option></select>
-                <button id="lock-skin" class="secondary" type="button">Lock in</button></div>
-                <fieldset id="game-choices"><legend>Session minigames</legend></fieldset>
+                <label for="color-choice">Your circle color</label>
+                <div class="color-row"><span id="color-preview" aria-hidden="true"></span><select id="color-choice"></select>
+                <button id="lock-color" class="secondary" type="button">Lock in</button></div>
               </div>
               <button id="start-button" class="primary full" hidden>Begin session</button>
-              <button id="replay-button" class="primary full" hidden>Return to lobby</button>
               <p id="lobby-hint" class="fine-print"></p>
             </div>
             <div class="roster-heading"><span>PLAYERS</span><span id="player-count"></span></div>
             <ul id="players-list" class="players-list"></ul>
             <p class="fine-print host-note">Refresh or disconnect passes host controls to another connected player.</p>
           </section>
-          <section id="platform-guide" class="controls-card"><span class="eyebrow">FIND YOUR FOOTING</span><h3>Stay on the Platform</h3><p>The tile beneath each player starts a 1.8-second countdown. Once amber, it will fall even after you leave. Untouched tiles stay safe. Keep moving and outlast everyone.</p><p>Match your numbered character to the roster; yours has a white ring.</p><div class="key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>or</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div><p class="fine-print">Last standing: +3 points<br />Simultaneous final falls: +1 point each</p></section>
-          <section id="rope-guide" class="controls-card" hidden><h3>Jump Rope</h3><p>Press Space or tap the court as the rope approaches your feet. On your third ding, take a handle and pull to speed up the next swing. Everyone at the handles can pull once per swing.</p></section>
+          <section id="platform-guide" class="controls-card"><span class="eyebrow">FIND YOUR FOOTING</span><h3>Stay on the Platform</h3><p>The tile beneath each player starts a 1.8-second countdown. Once amber, it will fall even after you leave. Untouched tiles stay safe. Keep moving and outlast everyone.</p><p>Match your numbered circle to the roster; yours has a white ring.</p><div class="key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>or</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div><p class="fine-print">Last standing: +3 points<br />Simultaneous final falls: +1 point each</p></section>
+          <section id="rope-guide" class="controls-card" hidden><h3>Jump Wheel</h3><p>Jump when a symbol reaches the bottom marker. After three misses, tap Boost to speed up the wheel.</p></section>
           <section id="arcade-guide" class="controls-card" hidden><h3 id="arcade-guide-title"></h3><p id="arcade-guide-text"></p></section>
         </aside>
         <section class="arena-column">
           <div class="arena-heading"><div><div id="round-label" class="eyebrow">STAY ON THE PLATFORM</div><h1 id="phase-label">Lobby</h1><div id="runner-cue" hidden></div></div><div class="round-clock"><span id="timer-value">—</span><span id="timer-label">HOST STARTS THE ROUND</span></div></div>
           <section id="vote-panel" class="panel vote-panel" hidden>
             <h2 id="vote-title"></h2><p id="vote-hint"></p><div id="vote-options" class="vote-options"></div>
+          </section>
+          <section id="intro-panel" class="panel intermission" hidden>
+            <h2 id="intro-title"></h2><p id="intro-help"></p><button id="skip-intro" class="secondary">Vote to skip</button>
+          </section>
+          <section id="results-panel" class="panel intermission" hidden>
+            <h2 id="result-text"></h2>
+            <table><caption class="sr-only">Round standings</caption><thead><tr><th>Place</th><th>Player</th><th>Result</th><th>Points</th></tr></thead><tbody id="standings"></tbody></table>
           </section>
           <div class="play-area">
             <div class="stage"><div id="game-container" role="img" aria-label="Game arena: move with the touch joystick, W A S D, or arrow keys" tabindex="0"></div><div id="stage-banner" class="stage-banner"><span>Waiting for the gang</span></div></div>
@@ -114,10 +119,9 @@
             </div>
           </div>
           <div class="arena-footer"><span id="rope-hud" hidden></span><span><i class="legend safe"></i> UNTOUCHED</span><span><i class="legend warning"></i> FALLS IN 1.8s</span><span><i class="legend gone"></i> GONE</span><span id="player-mode">YOU’VE GOT THIS</span></div>
-          <section id="results-panel" class="panel results-panel" hidden><span class="eyebrow">SESSION COMPLETE</span><h2 id="session-result"></h2><p id="result-text"></p><p id="results-detail"></p></section>
         </section>
       </main>
-      <footer class="site-footer"><span>Character art: Universal LPC contributors · <a id="character-credits" href="https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator/blob/82283ac096a760c46b22336df3fc2a23f43e3fda/CREDITS.csv" download="character-credits.csv">Credits</a> · <a href="https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator/blob/82283ac096a760c46b22336df3fc2a23f43e3fda/README.md#licensing-and-attribution-credits" target="_blank" rel="noopener noreferrer">Art source &amp; licenses</a></span><span>SMALL GAME. GOOD COMPANY.</span></footer>
+      <footer class="site-footer"><span>Kottabos</span></footer>
     </div>
     <script type="module" src="/client/main.js"></script>
   </body>

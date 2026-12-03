@@ -51,8 +51,8 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     await expect(guest.locator('#start-button')).toBeHidden();
     await expect(host.locator('#ready-button')).toHaveCount(0);
     const startRound = async () => {
-      if (await host.locator('#results-panel').isVisible()) {
-        await host.locator('#replay-button').tap();
+      if (await host.locator('#stop-button').isVisible()) {
+        await host.locator('#stop-button').tap();
         await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
       }
       await expect(host.locator('#start-button')).toBeEnabled();
@@ -160,7 +160,7 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     }
     await finishRound();
     await host.setViewportSize({ width: 844, height: 390 });
-    await host.locator('#replay-button').tap();
+    await host.locator('#stop-button').tap();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     const identity = await host.locator('.player-row').filter({ hasText: 'Phone (you)' }).getAttribute('data-player-id');
     await host.reload();

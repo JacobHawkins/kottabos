@@ -81,15 +81,14 @@ test('built production serves only public assets and completes the multiplayer r
   const authoritative = server.rooms.get(host.roomId);
   const [hostId, guestId] = authoritative.state.players.keys();
   host.send('start');
-  await until(() => host.state.phase === 'lengthVote', 'opening a session starts the five-second ballot');
+  await until(() => host.state.phase === 'gameVote', 'opening a session starts the five-second ballot');
   assert.ok(host.state.phaseEndsAt - host.state.serverTime > 4500 && host.state.phaseEndsAt - host.state.serverTime <= 5050);
-  await until(() => host.state.phase === 'playing', 'an empty ballot starts three rounds', 8000);
+  await until(() => host.state.phase === 'playing', 'empty ballots start a platform round after its intro', 22000);
   await until(() => host.state.phase === 'results' && guest.state.phase === 'results', 'production session reaches shared results', 25000);
-  assert.equal(host.state.sessionLength, 3);
-  assert.equal(host.state.sessionRound, 3);
+  assert.equal(host.state.sessionRound, 1);
   assert.deepEqual([...host.state.winnerIds], [...guest.state.winnerIds]);
-  assert.equal(host.state.players.get(hostId).score, 3, 'simultaneous fall scores once');
-  assert.equal(guest.state.players.get(guestId).score, 3);
+  assert.equal(host.state.players.get(hostId).score, 1, 'simultaneous fall scores once');
+  assert.equal(guest.state.players.get(guestId).score, 1);
   const token = guest.reconnectionToken;
   guest.reconnection.enabled = false;
   guest.connection.close(4010, 'production recovery acceptance');
@@ -97,11 +96,11 @@ test('built production serves only public assets and completes the multiplayer r
   guest = track(await client.reconnect(token));
   await until(() => guest.state.players?.get(guestId)?.connected, 'production identity recovers');
   assert.equal(guest.state.players.get(guestId).alive, false);
-  assert.equal(guest.state.players.get(guestId).score, 3);
+  assert.equal(guest.state.players.get(guestId).score, 1);
   assert.notEqual(guest.reconnectionToken, token);
-  host.send('replay');
+  host.send('stop');
   await until(() => host.state.phase === 'lobby' && guest.state.phase === 'lobby', 'built service supports replay');
-  assert.equal(guest.state.players.get(guestId).score, 3, 'replay preserves scores');
+  assert.equal(guest.state.players.get(guestId).score, 1, 'replay preserves scores');
 });
 
 test('public HTTP and WebSocket guards reject foreign origins, oversized bodies and forged-IP rate bypass', { timeout: 15_000 }, async (t) => {

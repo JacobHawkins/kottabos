@@ -57,10 +57,10 @@ test('actions are scoped to role, connection, round and swing, and jumps require
   assert.equal(p.jumpedAtMs, -1);
   action(p, 'jump', { jumpedAtMs: 1700 });
   assert.equal(p.jumpedAtMs, 0);
-  tickTo(299); action(p, 'jump');
+  tickTo(479); action(p, 'jump');
   assert.equal(p.jumpedAtMs, 0);
-  tickTo(300); action(p, 'jump');
-  assert.equal(p.jumpedAtMs, 300);
+  tickTo(480); action(p, 'jump');
+  assert.equal(p.jumpedAtMs, 480);
 });
 
 test('ten eliminated players can compound pulls on the next swing without moving a published contact', () => {
@@ -69,13 +69,14 @@ test('ten eliminated players can compound pulls on the next swing without moving
   for (let i = 0; i < 3; i++) swing(finalists);
   assert.equal(players.filter(p => p.alive).length, 2);
   const due = state.ropeHitMs;
+  const previousInterval = due - state.ropeStartMs;
   for (const p of players.slice(2)) {
     action(p, 'pull'); action(p, 'pull'); action(p, 'jump');
   }
   assert.equal(state.ropeHitMs, due);
   assert.equal(state.ropePulls, 10);
   swing(finalists);
-  assert.ok(state.ropeHitMs - state.ropeStartMs < 120);
+  assert.ok(state.ropeHitMs - state.ropeStartMs < previousInterval * .36);
   action(players[2], 'pull');
   assert.equal(state.ropePulls, 11);
   const flattened = tickTo(state.ropeHitMs + 1500);
@@ -86,9 +87,9 @@ test('even perfectly timed attempts run out of recovery time as the unassisted r
   const { state, players, swing } = court(2);
   let result;
   const openingPeriod = state.ropeHitMs;
-  while (!result && state.roundElapsedMs < 50_000) result = swing(players);
+  while (!result && state.roundElapsedMs < 75_000) result = swing(players);
   assert.deepEqual(result.pointsByPlayer, { 1: 1, 2: 1 });
-  assert.ok(state.roundElapsedMs < 50_000);
+  assert.ok(state.roundElapsedMs < 75_000);
   assert.ok(state.ropeHitMs - state.ropeStartMs < openingPeriod / 2);
   assert.equal(state.ropePulls, 0);
 });

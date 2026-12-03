@@ -12,15 +12,12 @@ export const PlayerState = schema({
   connected: t.boolean().default(true),
   score: t.number().default(0),
   sessionPoints: t.number().default(0),
-  skin: t.string().default('sprite'),
   vote: t.string().default(''),
   roundPoints: t.number().default(0),
   lastInputSeq: t.number().default(0),
   ropeDings: t.uint8().default(0),
   jumpedAtMs: t.number().default(-1),
   dingAtMs: t.number().default(-1),
-  totalDings: t.number().default(0),
-  totalEliminations: t.number().default(0),
   pulledSwing: t.number().default(0),
   lane: t.number().default(0),
   charge: t.number().default(0),
@@ -38,17 +35,18 @@ export const EntityState = schema({
   due: t.number().default(0), power: t.number().default(0),
 }, 'EntityState');
 
+export const Standing = schema({
+  id: t.string(), name: t.string(), color: t.string(), place: t.number(),
+  outcome: t.string(), points: t.number(),
+}, 'Standing');
+
 export const PartyState = schema({
   code: t.string().default(''),
   hostId: t.string().default(''),
   phase: t.string().default('lobby'),
   round: t.number().default(0),
   sessionRound: t.number().default(0),
-  sessionLength: t.number().default(3),
-  sessionResult: t.string().default(''),
-  sessionWinnerIds: t.array('string'),
   gameId: t.string().default('platform'),
-  selectedGames: t.array('string'),
   mapName: t.string().default('Classic'),
   columns: t.number().default(7),
   rows: t.number().default(7),
@@ -67,6 +65,7 @@ export const PartyState = schema({
   tiles: t.array('uint8'),
   tileGoneAtMs: t.array('number'),
   players: t.map(PlayerState),
+  standings: t.array(Standing),
   resultText: t.string().default(''),
   winnerIds: t.array('string'),
   serverTime: t.number().default(0),

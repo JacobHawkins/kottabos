@@ -1,12 +1,12 @@
 # Kottabos
 
-A small browser party game for **two to twelve people**. Create a private party, share its code, and vote on a session of **3, 5 or 10 rounds** from four minigames. The same party keeps its scores between rounds.
+A small browser party game for **two to twelve people**. Create a private party, share its code, and vote for one of four minigames each round. The same party keeps its scores between rounds.
 
-**Play:** [kottabos.onrender.com](https://kottabos.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the rope court, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
+**Play:** [kottabos.onrender.com](https://kottabos.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
 Built with Phaser, plain JavaScript ES modules, Node.js, and Colyseus. [PARTY_GAME_PROJECT_BRIEF.md](PARTY_GAME_PROJECT_BRIEF.md) preserves the initial specification; the owner subsequently expanded the shared party maximum to 12. Future minigames should reuse this party, recovery and score foundation. No TypeScript source or compilation workflow is used.
 
-The September 20 update adds player-triggered floors, host-only starting, an expanded round view and animated LPC characters. GitHub protects `main` with required pull requests and passing `validate` checks, and Render deploys it after CI passes. See [verification](docs/verification.md) and the [initial release pull request](https://github.com/JacobHawkins/kottabos/pull/1) for checks and deployment evidence.
+GitHub protects `main` with required pull requests and passing `validate` checks, and Render deploys it after CI passes. See [verification](docs/verification.md) and the [initial release pull request](https://github.com/JacobHawkins/kottabos/pull/1) for checks and deployment evidence.
 
 ## Start locally
 
@@ -37,12 +37,12 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using the arrow next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Walk around the safe lobby and lock in an avatar. Once two players are connected, the host clicks **Begin session**. Everyone has five seconds to vote for 3, 5 or 10 rounds. Most votes wins, tied choices are drawn at random, and an empty ballot defaults to three rounds. The host selects any nonempty set of the four minigames. Sessions cycle through the selected games in the displayed order.
+4. Choose your circle color and click **Lock in**. With two players connected, the host can click **Begin session**. Everyone gets five seconds to vote for a game. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
 5. In Stay on the Platform, move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on starts flashing amber for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when its center reaches a missing tile. The arena boundary is solid. Eliminated and late-arriving players spectate.
 7. A lone survivor gets **3 points**. Players who fall together in the final simulation step tie for **1 point each**; earlier eliminated players and spectators get none. There is no round deadline: keep moving until only one player remains or the last players fall together.
-8. Before a later tile round, vote for five seconds on **Small** (5×5), **Large** (14×7, exactly twice the tiles), or **Random shape** (one of five silhouettes in the classic footprint). An empty vote selects Classic. A three-second countdown on the selected board leads into the next round. Late arrivals can vote immediately and play starting at the next countdown.
-9. The players with the highest points earned this session share the session win. **Return to lobby** lets the host set up another session. Party totals carry over. The host can open **Players** at any time to kick a connected or reserved member and release the seat. A fresh invitation join creates a new identity.
+8. When the platform wins, vote on Classic, Small, Large or Random shape. The default is Classic. Every round opens with eight seconds of instructions. A strict majority of connected players can skip straight to the countdown.
+9. Round standings appear for six seconds, with winners and survivors first. The next game vote opens automatically. The host can choose **Stop game** at any time to return everyone to the lobby with their party scores. **Players** lets the host release a connected or reserved seat.
 
 In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. There is no pushing or jumping.
 
@@ -50,17 +50,15 @@ On phones, use the thumb joystick in the lobby and on the tile board: drag to mo
 
 The first player keeps host controls when others join. A refresh/drop/leave transfers those controls to a connected player; rejoining does not take them back. The current host is named in the party interface. This permission never changes simulation authority: positions, floor hazards and scoring are settled by the server.
 
-## Jump Rope
+## Jump Wheel
 
-In the lobby, check **Jump Rope** in the host's minigame choices. Clear **Stay on the Platform** for a rope-only session, or leave both checked to alternate. Each rope round starts with the usual three-second countdown.
-
-Your avatar jogs automatically. Press **Space**, tap the court, or press **Jump** just before the rope reaches your feet. A jump now takes **300 ms**, and you can jump again as soon as you land (previously 740 ms between starts). Each miss adds a ding beneath your player. On your third ding you take a handle. The same control becomes **Pull**. Every eliminated player can pull once per swing, and all pulls stack. Ten people on the handles can flatten the last two jumpers. Each pull changes the next swing and stays in effect for the round. The rope also speeds up on its own until jumps can no longer keep up.
+Eight symbols rotate clockwise past a fixed marker at six o’clock. Press **Space**, tap the wheel, or press **Jump** just before a symbol reaches the marker. Each jump lasts 480 ms. Three misses put you out. Your button changes to **Boost**. Every eliminated player can boost once per passing symbol. Boosts stack with the wheel’s natural acceleration from the next interval onward.
 
 The last jumper earns **3 points**. If the final jumpers get their third ding on the same pass, each earns **1 point**. Refresh restores your dings and your role. A mid-round arrival watches until the next countdown.
 
 ## Wind-up Rally and Dash & Duck
 
-Choose these in **Session minigames** before starting. All support 2–12 players, keyboard and phone controls, late arrivals on the next round, and same-browser recovery.
+Both appear on every game ballot. All support 2–12 players, keyboard and phone controls, late arrivals on the next round, and same-browser recovery.
 
 | Game | Play | After elimination / scoring |
 | --- | --- | --- |
@@ -69,15 +67,11 @@ Choose these in **Session minigames** before starting. All support 2–12 player
 
 Disconnecting never pauses the contest or protects a living character. Refresh restores your wind charge, hits, elimination and post-elimination role. The server chooses hits, movement, results and scores. Cooldowns keep every participant's actions bounded.
 
-## Character artwork
+## Player colors and music
 
-The original avatar uses the supplied Universal LPC character sheet for four-direction walking, gentle idle animation and a fall animation. Colored ground markers and number badges distinguish players; your character keeps the white ring and YOU label. The original PNG is stored unchanged in `client/assets/character-spritesheet.png`. The renderer uses its 64×64 cells and anchors the feet to the authoritative position. Motion respects the browser’s reduced-motion setting, and refresh/reopen after elimination restores a fallen pose without replaying the fall. Sprite art does not change movement speed, collision or the center-point floor rule.
+Players appear as numbered circles. Your circle has a white ring. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-The footer links the generator’s full contributor/asset credits and license information; [asset provenance and frame mapping](client/assets/README.md) records the source. The roughly 318 KiB sheet loads once after joining. The larger credits CSV downloads only when clicked.
-
-Circle, square and triangle skins use the same movement, hit position, seat color and number. Choose an avatar in the lobby and click **Lock in**. It stays fixed through the session and recovery.
-
-**Audio** opens a lobby song selector, music volume/mute, and a separate effects mute. Choose DK-Water or DK-Racing; that song loops only in the lobby. The song choice is remembered in a one-year browser cookie. Music stops as soon as the host begins a session and stays off through votes, countdowns, games, waiting and results; returning to the lobby resumes the selected song. After a refresh, tap the page if the browser pauses autoplay. Volume/mute preferences persist on this browser. Short synthesized wind, jump, duck, movement, pull and stun cues follow only your local controls; dings and elimination sounds follow your authoritative character state. Other players do not trigger your effects, and recovery does not replay old hits.
+Open **Music** to select DK-Water, DK-Racing or Mario-Castle, set your volume, or mute. Each round advances the playlist by one track. Choosing a song changes your own place in the rotation. Music continues through play, voting and standings, and pauses when the tab is hidden. The browser remembers your music preferences.
 
 ## Build and serve production
 
@@ -97,7 +91,7 @@ One Free Render service is described in [render.yaml](render.yaml). Its connecte
 2. Open a pull request from `codex/test` into `main`. The protected main branch requires the **`validate`** check to pass before merging.
 3. Merge when the update is ready for players. The new `main` commit runs CI again; Render builds and deploys it automatically after all checks pass. Check the Render deployment result before treating the update as live.
 
-[CI](.github/workflows/ci.yml) checks JavaScript, rules/session recovery, twelve-player play, Chrome/Edge gameplay and sprites, then builds and tests the production app. It uses the pinned Node version, a standard free GitHub runner for this public repository, and no paid resources, persistent caches or artifact uploads. Phone emulation does not replace real-device testing.
+[CI](.github/workflows/ci.yml) checks JavaScript, rules/session recovery, twelve-player play, Chrome/Edge gameplay and player colors, then builds and tests the production app. It uses the pinned Node version, a standard free GitHub runner for this public repository, and no paid resources, persistent caches or artifact uploads. Phone emulation does not replace real-device testing.
 
 `codex/test` is a development branch with automated tests; it has no separate hosted game. Keep the single Free Render instance and its no-card safeguard. Merge releases between play sessions because deployments end in-memory parties and scores. After a release, merge the latest `origin/main` back into `codex/test` before the next change. See the [phone/family playtest guide](docs/playtest.md) for live checks.
 
@@ -110,7 +104,7 @@ One Free Render service is described in [render.yaml](render.yaml). Its connecte
 | Briefly interrupt the browser's network | The client detects a closed or stalled connection, displays recovery status, and retries automatically. The local drop button is the most reproducible local test. Turning off Wi-Fi alone does not interrupt loopback traffic. |
 | Close a tab, then reopen this URL in the same profile | Saved credentials recover the reserved player while valid. Closing and reopening the whole browser works if its stored local data remains intact. |
 | Refresh after elimination | Identity and score return; the player stays eliminated until the next round. |
-| Refresh, disconnect, or leave as host | Start/replay controls transfer to another connected player. Rejoining does not take those controls back. |
+| Refresh, disconnect, or leave as host | Start/stop controls transfer to another connected player. Rejoining does not take those controls back. |
 | Click **Leave party** | Stops automatic retries, clears recovery credentials, and releases the seat. This also works during a simulated socket drop via an authenticated HTTP request. If the entire network is unreachable, the server releases the seat at expiry. |
 | Return after the reservation expires | Explains that the seat or party is unavailable and lets you join by code as a new player, if there is room, or create a new party. |
 | Stop and restart `npm start` | Existing in-memory parties and scores are gone. Clients explain that the previous session ended and offer a new party. |
@@ -170,7 +164,7 @@ One Node process runs Colyseus and the Vite middleware on the same origin and po
 | Browser needs secure features | Use HTTPS and a current browser with Web Locks. An ordinary HTTP LAN URL is not equivalent to loopback testing. |
 | Browser tests cannot launch | Install desktop Chrome and Edge, or explicitly configure available Playwright browser channels. No browser download is needed on the verified machine. |
 
-Environment settings are optional: `PORT` (default 2567), `RECONNECT_SECONDS` (120, positive up to 600), and `COUNTDOWN_MS` (3000). Configuration is trusted server-side only; a joining player cannot change it. No `.env` file is required or loaded automatically.
+Environment settings are optional: `PORT` (default 2567), `RECONNECT_SECONDS` (120, positive up to 600), `VOTE_MS` (5000), `INTRO_MS` (8000), and `COUNTDOWN_MS` (3000). Configuration is trusted server-side only; a joining player cannot change it. No `.env` file is required or loaded automatically.
 
 Source: [JacobHawkins/kottabos](https://github.com/JacobHawkins/kottabos), with development on `codex/test` and releases on `main`, published with the owner's authorization. Layout and decisions are in [docs/architecture.md](docs/architecture.md); contributor instructions are in [AGENTS.md](AGENTS.md). The lockfile and original brief are preserved.
 
@@ -178,6 +172,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has one minigame, keyboard/touch controls, animated LPC characters and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has four minigames, keyboard/touch controls, colored circles and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

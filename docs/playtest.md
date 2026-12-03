@@ -8,9 +8,9 @@ Actual iPhone and another person's remote-network tests remain manual acceptance
 
 Open the deployed HTTPS URL, enter a nickname and create a party for **2–12 players**. Copy its invitation link and share it yourself. Friends open that link on their phones/computers, enter nicknames and join. Each browser profile/device is a distinct player. Open only one active game tab per profile. The host presses Start once at least two players are connected; there is no ready check. Find your number/color in the roster; your character also has a white ring and YOU label. Numbers stay the same through refresh/recovery, and a dropped player's seat counts toward twelve until released or expired.
 
-Use WASD/arrows on a computer. On a phone, drag the thumb control and release to stop. Use the Touch controls toggle if detection is wrong. Portrait and landscape are supported without fullscreen. Every tile under a living player starts a 1.8-second warning, then falls. Leaving or revisiting never resets it. Keep moving onto unused tiles; there is no random pattern, safe final island or round deadline. A lone survivor earns three points; simultaneous final fallers tie for one each. The arena expands during play. Vote for 3, 5 or 10 rounds when the host begins. In longer sessions, vote on a map before each later tile round. The host can return everyone to the lobby after the final result, with party scores carried forward.
+Use WASD/arrows on a computer. On a phone, drag the thumb control and release to stop. Use the Touch controls toggle if detection is wrong. Portrait and landscape are supported without fullscreen. Every tile under a living player starts a 1.8-second warning, then falls. Leaving or revisiting never resets it. Keep moving onto unused tiles; there is no random pattern, safe final island or round deadline. A lone survivor earns three points; simultaneous final fallers tie for one each. The arena expands during play. Vote for a game each round. When the platform wins, choose its map. Try skipping instructions with a majority and waiting for the timer. Check the order of the results after staggered and simultaneous falls. The host can stop the rotation from any phase.
 
-For Jump Rope, have the host select it in the lobby. Try one round with at least three people. Jump with Space on desktop and a tap on a phone. Let one player miss three times, then have them pull each swing while the others jump. With four or more people, let two players work the handles together. Check that you can see the approach on your phone, that the coming swing speeds up, and that a handle player who refreshes returns to the same role.
+For Jump Wheel, invite at least three players. Jump as a symbol reaches the bottom marker, then try boosting after three misses. Refresh while out and verify that you return to the same role.
 
 The server settles positions, falls, winners and scores. Your own player is predicted locally; other players are interpolated with 100 ms display delay in addition to network travel. Slight screen differences do not create multiple game outcomes. Test feel on the actual route before judging fairness solely from one screen.
 
@@ -41,14 +41,14 @@ Record date, service revision/region, phone model, iOS version, browser, approxi
 
 Two-minute reservations begin when the server detects disconnection. Background browsers may be suspended; they do not continue simulating locally or keep seats forever. Rejoining requires the same profile and retained site data. A server restart or idle shutdown loses all parties/scores. Cross-device identity transfer is outside scope.
 
-## November expansion playtest
+## Minigame playtest
 
-Try 3-, 5- and 10-round sessions and select each new game in the lobby. Record the player count, devices/browsers and whether participants used separate networks.
+Vote for each game, then let four ballots expire without votes to check the rotation. Record the player count, devices/browsers and whether participants used separate networks.
 
-- Jump Rope: compare repeated taps with the previous jump. The new 300 ms jump can restart immediately on landing. Check whether the shorter safe window still feels fair.
+- Track the eight symbols on a phone and a desktop. Compare the first few jumps with the faster end of a round.
 - Wind-up Rally: use touch and Space; compare rapid distinct taps with the displayed count, watch toys follow the hills and travel different distances, and confirm the farthest gets +1. Refresh during winding and during the race.
-- Dash & Duck: use Up/W to jump orange hurdles and Down/S to duck purple bars. Space must do nothing, including when a button has focus. Use the highlighted approach zone and watch the obstacle center cross your feet. After three dings, aim at another runner and stun them. Check that the shot cooldown and target protection feel fair.
-- Audio: select either lobby song, refresh and reopen in the same browser, then start a session. Confirm the song loops only in the lobby and stays silent through results. Check that only your inputs, dings and death make effects, and that effects mute is independent of music.
+- Dash & Duck: use Up/W to jump orange hurdles and Down/S to duck purple bars. Space must do nothing, including when a button has focus. Use the highlighted approach zone and watch the obstacle center cross your feet. Check that jumping and ducking keep the same arena dimensions. After three dings, aim at another runner and stun them. Check that the shot cooldown and target protection feel fair.
+- Listen through three consecutive rounds, choose a different song mid-round and mute on one device. Check that the other device keeps playing its own track.
 - Refresh or briefly disconnect in each game, including every post-elimination role. Identity, party/session points and elimination must persist. Try joystick movement with a second finger on the action button, then rotate the phone.
 
 Current automated phone checks use Chrome touch/viewport emulation. New-game balance, physical iPhone Safari, real network input latency and a family playtest remain human acceptance work.

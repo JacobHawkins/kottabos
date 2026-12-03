@@ -63,7 +63,7 @@ export function drawArcade(g, state, now, localId) {
   }
 }
 
-export function drawArcadePlayer(character, g, p, state, local, position, reducedMotion, now = state.roundElapsedMs) {
+export function drawArcadePlayer(character, g, p, state, local, position, now = state.roundElapsedMs) {
   const toy = state.gameId === 'windup', cursor = !p.alive && !toy;
   character.container.setVisible(p.participating);
   if (!p.participating) return;
@@ -71,11 +71,7 @@ export function drawArcadePlayer(character, g, p, state, local, position, reduce
   const x = ARCADE_PAD + position.x, y = ARCADE_PAD + (toy ? windTrackY(position.x, p.lane, count) : position.y);
   const paint = color(p.color);
   character.container.setRotation(0).setPosition(x, y).setDepth(10 + y).setAlpha(p.connected ? 1 : .5).setScale(.68 * scale);
-  character.ring.setVisible(local && !toy && !cursor);
-  character.sprite.setVisible(p.skin === 'sprite' && !cursor && !toy);
-  character.shape.setVisible(p.skin !== 'sprite' && !cursor && !toy);
-  character.marker.setVisible(!cursor && !toy);
-  character.shadow.setVisible(!cursor && !toy);
+  character.ring.setVisible(local);
   character.label.setVisible(local || toy);
   const metric = toy ? state.gameStage === 'winding' ? `${p.charge} winds` : `${p.distance} cm` : `${p.hits}/3`;
   character.label.setFontSize(18).setText(`${local ? 'YOU' : character.number} · ${metric}`).setPosition(toy && state.gameStage === 'winding' ? 45 : 0, -45);
@@ -90,9 +86,6 @@ export function drawArcadePlayer(character, g, p, state, local, position, reduce
     const slope = (windTrackY(position.x + 1, p.lane, count) - windTrackY(position.x - 1, p.lane, count)) / 2;
     const angle = Math.atan(slope), cos = Math.cos(angle), sin = Math.sin(angle);
     const point = (a, b) => ({ x: x + a * cos - b * sin, y: y + a * sin + b * cos });
-    const corners = [[-14,-20],[14,-20],[14,-5],[-14,-5]].map(([a,b]) => point(a,b));
-    g.fillStyle(paint).fillPoints(corners, true);
-    if (local) g.lineStyle(2, 0xffffff).strokePoints(corners, true);
     for (const offset of [-8, 8]) {
       const wheel = point(offset, -3);
       g.fillStyle(0x091922).fillCircle(wheel.x, wheel.y, 5);
@@ -102,10 +95,8 @@ export function drawArcadePlayer(character, g, p, state, local, position, reduce
     g.lineStyle(2, 0xffe6aa).lineBetween(base.x, base.y, key.x, key.y);
     g.strokeEllipse(key.x, key.y, p.charge % 2 ? 12 : 5, 5);
   } else {
-    if (reducedMotion) character.sprite.stop().setFrame(25 * 13);
-    else character.sprite.play('party-walk-right', true);
     character.container.setY(y - jumpArc(p.jumpedAtMs, now) * 25 * scale);
-    if (p.duckUntilMs > now) character.container.setScale(.68 * scale, .30 * scale);
+    if (p.duckUntilMs > now) character.container.setScale(.47 * scale);
     if (p.stunnedUntilMs > now) g.lineStyle(3, 0xfff099).strokeCircle(x, y - 20, 17);
     if (p.dingAtMs >= 0 && now - p.dingAtMs >= 0 && now - p.dingAtMs < 300) {
       g.lineStyle(3, 0xff775e, 1 - (now - p.dingAtMs) / 300).strokeCircle(x, y - 12, 21);

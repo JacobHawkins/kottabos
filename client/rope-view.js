@@ -1,94 +1,57 @@
-import { jumpHeight, STRIKES_OUT } from '../shared/rope.js';
+import { jumpHeight, STRIKES_OUT, WHEEL_POINTS } from '../shared/rope.js';
 
 export const COURT_WIDTH = 640;
 export const COURT_HEIGHT = 400;
-const FEET = 246;
-const LEFT = 35;
-const RIGHT = COURT_WIDTH - LEFT;
+const CX = 320, CY = 160, RADIUS = 129;
+const STEP = 2 * Math.PI / WHEEL_POINTS;
+const INKS = [0xffbb68, 0x86dfc9, 0xff859d, 0xa796ff];
 
-export function drawCourt(g, rope, state, now) {
-  const duration = state.ropeHitMs - state.ropeStartMs;
-  const phase = Math.max(0, Math.min(1, (now - state.ropeStartMs) / duration));
-  const turn = 2 * Math.PI * phase;
-  g.fillStyle(0x162e40).fillRect(0, 0, COURT_WIDTH, 145);
-  // The back rail and planked court give the feet a fixed reference.
-  for (let y = 34; y < 125; y += 34) {
-    g.fillStyle(0x294555).fillRect(0, y, COURT_WIDTH, 6);
-    g.fillStyle(0x0e2738).fillRect(0, y + 6, COURT_WIDTH, 10);
+function symbol(g, index, x, y) {
+  g.fillStyle(0x152631).fillCircle(x, y, 13).lineStyle(2, INKS[index % 4]).strokeCircle(x, y, 13);
+  g.fillStyle(INKS[index % 4]);
+  switch (index % 4) {
+    case 0: g.fillTriangle(x, y - 8, x - 7, y + 5, x + 7, y + 5); break;
+    case 1: g.fillRect(x - 6, y - 6, 12, 12); break;
+    case 2: g.fillCircle(x, y, 7); break;
+    case 3: g.fillRect(x - 2, y - 8, 4, 16).fillRect(x - 8, y - 2, 16, 4); break;
   }
-  g.fillStyle(0xb7774d).fillRect(0, 145, COURT_WIDTH, COURT_HEIGHT - 145);
-  for (let row = 0; row < 12; row++) {
-    const y = 145 + row * 24;
-    g.fillStyle(row % 2 ? 0xc58b60 : 0xbd8158).fillRect(0, y, COURT_WIDTH, 23);
-    g.lineStyle(1, 0x8c603f, .65);
-    for (let x = row % 3 * 54; x < COURT_WIDTH; x += 160) g.lineBetween(x, y, x, y + 22);
-  }
-  g.lineStyle(3, 0xffdcaa, .75).strokeRoundedRect(16, 162, COURT_WIDTH - 32, 210, 14);
-  g.lineStyle(2, 0xffdcaa, .55).strokeEllipse(COURT_WIDTH / 2, FEET, 165, 90);
-  for (const x of [LEFT, RIGHT]) {
-    g.fillStyle(0x664d40, .55).fillEllipse(x, FEET + 20, 30, 10);
-    g.fillStyle(0x253e4b).fillRoundedRect(x - 5, FEET - 12, 10, 34, 4);
-  }
-  // Once per revolution the whole rope is straight across the shoe line.
-  // The return arc goes behind the runners and the approach passes in front.
-  rope.clear().setDepth(phase < .5 ? 1 : 500);
-  const lift = 90 * (1 - Math.cos(turn));
-  const depth = Math.sin(turn);
-  let lastX = LEFT, lastY = FEET;
-  for (let i = 1; i <= 48; i++) {
-    const t = i / 48;
-    const x = LEFT + t * (RIGHT - LEFT);
-    const bow = Math.sin(Math.PI * t);
-    const y = FEET - lift * bow;
-    g.lineStyle(3, 0x574140, .22).lineBetween(lastX, FEET + 20 * depth * Math.sin(Math.PI * (i - 1) / 48),
-      x, FEET + 20 * depth * bow);
-    rope.lineStyle(6, 0x433631).lineBetween(lastX, lastY + 1, x, y + 1);
-    rope.lineStyle(3.5, i % 4 ? 0xffe7a1 : 0xe86f4d).lineBetween(lastX, lastY, x, y);
-    lastX = x;
-    lastY = y;
-  }
-  for (const x of [LEFT, RIGHT]) rope.fillStyle(0x264657).fillCircle(x, FEET, 7)
-    .fillStyle(0xffcc75).fillCircle(x, FEET, 3);
 }
 
-export function drawRopePlayer(character, marks, player, local, slots, now, controls, state, reducedMotion) {
-  const jumping = player.alive;
-  const group = jumping ? slots.jumpers : slots.pullers;
-  const spot = group.indexOf(player.id);
-  const spread = Math.min(76, 480 / Math.max(group.length - 1, 1));
-  const leftHandle = spot % 2 === 0;
-  const tier = Math.floor(spot / 2);
-  const x = jumping ? COURT_WIDTH / 2 + (spot - (group.length - 1) / 2) * spread
-    : leftHandle ? LEFT + 15 + (tier % 3) * 48 : RIGHT - 15 - (tier % 3) * 48;
-  const ground = jumping ? FEET : 177 - Math.floor(tier / 3) * 52;
-  const height = jumping ? jumpHeight(controls.visualJumpAt(player), now) * 70 : 0;
-  const playing = state.phase === 'playing';
-  const tug = !jumping && player.pulledSwing === state.ropeSwing;
-  const jog = jumping && playing && !reducedMotion ? 2 * Math.abs(Math.sin(now / 115 + spot)) : 0;
-  const y = ground - height - jog;
-  const recentlyHit = player.dingAtMs >= 0 && now - player.dingAtMs < 380;
-  marks.fillStyle(0x54391e, .4).fillEllipse(x, ground + 3, 36 - height / 6, 8);
-  for (let i = 0; i < STRIKES_OUT; i++) {
-    const dot = x + (i - 1) * 9;
-    marks.fillStyle(0x26383a).fillCircle(dot, ground + 28, 4);
-    if (i < player.ropeDings) marks.fillStyle(0xff9876).fillCircle(dot, ground + 28, 2.8);
+export function drawCourt(g, wheel, state, now) {
+  const progress = Math.max(0, Math.min(1, (now - state.ropeStartMs) / (state.ropeHitMs - state.ropeStartMs)));
+  const rotation = Math.PI / 2 + STEP * ((state.ropeSwing - 1) % WHEEL_POINTS + progress);
+  g.fillStyle(0x10212c).fillRect(0, 0, COURT_WIDTH, COURT_HEIGHT);
+  g.fillStyle(0x1c3943).fillCircle(CX, CY, RADIUS + 10);
+  g.lineStyle(2, 0x507278).strokeCircle(CX, CY, RADIUS + 17);
+  g.lineStyle(6, 0x3b6570).strokeCircle(CX, CY, RADIUS);
+  g.lineStyle(1, 0x537984).strokeCircle(CX, CY, RADIUS - 24);
+  for (let i = 0; i < WHEEL_POINTS; i++) {
+    const angle = rotation + i * STEP;
+    const x = CX + Math.cos(angle) * RADIUS, y = CY + Math.sin(angle) * RADIUS;
+    wheel.lineStyle(2, 0x658a90, .65).lineBetween(CX, CY, x, y);
+    symbol(wheel, i, x, y);
   }
-  character.container.setPosition(x, y).setScale(jumping ? 1 : .83)
-    .setRotation(!reducedMotion && tug ? (leftHandle ? -.16 : .16) : 0)
-    .setDepth(ground + (local ? 2 : 0)).setAlpha(player.connected ? 1 : .55);
+  wheel.fillStyle(0x9bbfb6).fillCircle(CX, CY, 8).fillStyle(0x203a44).fillCircle(CX, CY, 4);
+  // Every point is judged as its center crosses this fixed six-o'clock marker.
+  const near = progress > .78;
+  g.lineStyle(near ? 4 : 2, near ? 0xffe3a3 : 0x87afa6).lineBetween(CX, CY + RADIUS - 25, CX, CY + RADIUS + 21);
+  g.fillStyle(0xffdf94).fillTriangle(CX, 304, CX - 7, 316, CX + 7, 316);
+  g.lineStyle(2, 0x52757a).lineBetween(70, 352, 570, 352);
+}
+
+export function drawRopePlayer(character, marks, player, local, slots, now, controls) {
+  const group = player.alive ? slots.jumpers : slots.pullers;
+  const index = group.indexOf(player.id);
+  const spread = Math.min(45, 462 / Math.max(1, group.length - 1));
+  const x = CX + (index - (group.length - 1) / 2) * spread;
+  const ground = player.alive ? 352 : 386;
+  const lift = player.alive ? jumpHeight(controls.visualJumpAt(player), now) * 46 : 0;
+  marks.fillStyle(0x081820, .7).fillEllipse(x, ground + 1, 24 - lift / 5, 5);
+  character.container.setPosition(x, ground - lift).setRotation(0).setScale(player.alive ? 1 : .7)
+    .setDepth(ground + Number(local)).setAlpha(player.connected ? 1 : .5);
   character.ring.setVisible(local);
-  character.label.setVisible(local || recentlyHit);
-  character.label.setPosition(0, -49).setText(recentlyHit ? (jumping ? 'DING!' : 'PULL!') : 'YOU');
-  character.moving = playing && jumping;
-  character.facing = jumping ? 'down' : leftHandle ? 'right' : 'left';
-  if (reducedMotion || !playing || !player.connected) {
-    const idle = { down: 24, left: 23, right: 25 }[character.facing];
-    character.sprite.stop().setFrame(idle * 13);
-  } else {
-    character.sprite.play(`party-${jumping || tug ? 'walk' : 'idle'}-${character.facing}`, true);
+  character.label.setVisible(local).setPosition(0, -38).setText('YOU');
+  if (player.alive) for (let i = 0; i < STRIKES_OUT; i++) {
+    marks.fillStyle(i < player.ropeDings ? 0xff8b76 : 0x45656c).fillCircle(x + (i - 1) * 7, ground + 8, 2.5);
   }
-  character.phase = state.phase;
-  character.round = state.round;
-  character.previous = null;
-  character.wasAlive = player.alive;
 }

@@ -10,16 +10,6 @@ for (const [gameId, title] of Object.entries(games)) {
     page.on('pageerror', error => errors.push(error.message));
     let botLoop;
     try {
-      await page.addInitScript(() => {
-        window.__playedTones = [];
-        const create = AudioContext.prototype.createOscillator;
-        AudioContext.prototype.createOscillator = function () {
-          const oscillator = create.call(this);
-          const set = oscillator.frequency.setValueAtTime.bind(oscillator.frequency);
-          oscillator.frequency.setValueAtTime = (value, time) => { window.__playedTones.push(value); return set(value, time); };
-          return oscillator;
-        };
-      });
       await page.goto(baseURL);
       await page.locator('#nickname').fill('Phone');
       await page.locator('#create-party').tap();
@@ -44,20 +34,13 @@ for (const [gameId, title] of Object.entries(games)) {
 
         }
       }, 40);
-      await page.getByLabel(title, { exact: true }).check();
-      await page.getByLabel('Stay on the Platform', { exact: true }).uncheck();
-      await expect.poll(() => [...state().selectedGames]).toEqual([gameId]);
-      await expect(page.locator('#game-choices input')).toHaveCount(4);
       await page.locator('#start-button').tap();
-      await expect(page.locator('[data-choice]')).toHaveCount(3);
-      await expect(page.locator('[data-choice="10"]')).toBeVisible();
-      await expect(page.locator('[data-choice="1"]')).toHaveCount(0);
-      await page.locator('[data-choice="3"]').tap();
+      await expect(page.locator('[data-choice]')).toHaveCount(4);
+      await page.locator(`[data-choice="${gameId}"]`).tap();
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
       await expect.poll(() => state().gameId).toBe(gameId);
       await expect(page.locator('#game-container canvas')).toBeVisible();
       const action = page.locator('#rope-action');
-      await page.evaluate(() => { window.__playedTones = []; });
       if (gameId === 'windup') {
 
         await action.tap();
@@ -83,9 +66,22 @@ for (const [gameId, title] of Object.entries(games)) {
         const beforeBurst = me().charge;
         for (let i = 0; i < 6; i++) await page.keyboard.press('Space', { delay: 10 });
         await expect.poll(() => me().charge).toBe(beforeBurst + 6);
-        expect(await page.evaluate(() => window.__playedTones.filter(hz => hz === 620).length)).toBe(me().charge);
       } else {
         // Space must not activate a focused native game button either.
+        const canvas = page.locator('#game-container canvas');
+        const initialBounds = await canvas.boundingBox();
+        // Sample both the stage and the actual canvas across input and cue changes.
+        await page.evaluate(() => {
+          window.runnerBounds = new Set();
+          const sample = () => {
+            for (const selector of ['.stage', '#game-container canvas']) {
+              const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+              window.runnerBounds.add([selector, x, y, width, height].join(','));
+            }
+            window.runnerFrame = requestAnimationFrame(sample);
+          };
+          sample();
+        });
         await action.focus();
         await page.keyboard.press('Space');
         await page.waitForTimeout(100);
@@ -96,6 +92,7 @@ for (const [gameId, title] of Object.entries(games)) {
         await page.waitForTimeout(650);
         await page.keyboard.press('KeyS');
         await expect.poll(() => me().duckUntilMs).toBeGreaterThan(state().roundElapsedMs);
+        expect(await canvas.boundingBox()).toEqual(initialBounds);
         await page.waitForTimeout(700);
         const previousJump = me().jumpedAtMs;
         await page.keyboard.press('KeyW');
@@ -104,13 +101,13 @@ for (const [gameId, title] of Object.entries(games)) {
         await page.keyboard.press('ArrowDown');
         await expect.poll(() => me().duckUntilMs).toBeGreaterThan(state().roundElapsedMs);
         await expect(page.locator('#runner-cue')).toContainText('NOW!', { timeout: 5000 });
+        const bounds = await page.evaluate(() => {
+          cancelAnimationFrame(window.runnerFrame);
+          return [...window.runnerBounds];
+        });
+        expect(bounds).toHaveLength(2);
         await page.screenshot({ path: testInfo.outputPath('runner-timing-zone.png') });
         await expect(action).toHaveText('Stun', { timeout: 15000 });
-        const tones = await page.evaluate(() => window.__playedTones);
-        expect(tones.filter(hz => hz === 280)).toHaveLength(2); // Other runners keep jumping silently.
-        expect(tones.filter(hz => hz === 390)).toHaveLength(2);
-        expect(tones.filter(hz => hz === 1040)).toHaveLength(3);
-        expect(tones.filter(hz => hz === 310)).toHaveLength(1);
         const target = [...state().players.values()].find(p => p.alive);
         await page.locator('#game-container').focus();
         await page.keyboard.down('ArrowDown');
@@ -156,57 +153,3 @@ for (const [gameId, title] of Object.entries(games)) {
     }
   });
 }
-
-test('host selections stay checked across unrelated patches while acknowledgements are delayed', async ({ baseURL }) => {
-  const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
-  let observer, hold = false;
-  const queued = [];
-  try {
-    const page = await browser.newPage();
-    await page.routeWebSocket('**', socket => {
-      const server = socket.connectToServer();
-      socket.onMessage(message => { if (hold) queued.push(() => server.send(message)); else server.send(message); });
-    });
-    await page.addInitScript(() => {
-      const RoutedWebSocket = window.WebSocket;
-      window.WebSocket = class extends RoutedWebSocket {
-        constructor(url, protocols) {
-          if (protocols !== undefined && typeof protocols !== 'string' && !Array.isArray(protocols)) {
-            throw new DOMException('Invalid WebSocket protocols', 'SyntaxError');
-          }
-          super(url, protocols);
-        }
-      };
-    });
-    await page.goto(baseURL);
-    await page.locator('#nickname').fill('Selection host');
-    await page.locator('#create-party').click();
-    await expect(page.locator('#connection-status')).toHaveAttribute('data-state', 'connected');
-    observer = await new Client(baseURL).joinById(await page.locator('#party-code').innerText(), { name: 'Observer' });
-    for (const type of ['welcome', 'notice', 'pong']) observer.onMessage(type, () => {});
-    await expect.poll(() => [...(observer.state.selectedGames || [])]).toEqual(['platform']);
-    hold = true;
-    const windup = page.getByLabel('Wind-up Rally', { exact: true });
-    const runner = page.getByLabel('Dash & Duck', { exact: true });
-    await windup.check();
-    await page.waitForTimeout(250); // Five unrelated snapshots arrive without the selection acknowledgement.
-    await expect(windup).toBeChecked();
-    await runner.check();
-    await page.getByLabel('Stay on the Platform', { exact: true }).uncheck();
-    await page.waitForTimeout(250);
-    await expect(windup).toBeChecked(); await expect(runner).toBeChecked();
-    expect([...observer.state.selectedGames]).toEqual(['platform']);
-    hold = false;
-    for (const send of queued.splice(0)) send();
-    await expect.poll(() => [...observer.state.selectedGames]).toEqual(['windup', 'runner']);
-    await expect(windup).toBeChecked(); await expect(runner).toBeChecked();
-    await windup.uncheck();
-    await expect(runner).toBeDisabled();
-    await expect.poll(() => [...observer.state.selectedGames]).toEqual(['runner']);
-    await page.locator('#leave-button').click();
-  } finally {
-    hold = false;
-    await observer?.leave();
-    await browser.close();
-  }
-});

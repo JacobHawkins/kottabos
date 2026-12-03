@@ -1,7 +1,10 @@
 import waterTrack from './assets/DK-Water.mp3?url';
 import racingTrack from './assets/DK-Racing.mp3?url';
 
-const TRACKS = { water: waterTrack, racing: racingTrack };
+import castleTrack from './assets/Mario-Castle.mp3?url';
+
+const TRACKS = { water: waterTrack, racing: racingTrack, castle: castleTrack };
+const playlist = Object.keys(TRACKS);
 const SONG_COOKIE = 'kottabos.song';
 
 export function setupMusic(audio, mute, slider, status, select) {
@@ -16,7 +19,7 @@ export function setupMusic(audio, mute, slider, status, select) {
     if (Object.hasOwn(TRACKS, saved)) song = saved;
   } catch { /* Optional preference. */ }
   select.value = song;
-  let track = '', phase = '', generation = 0;
+  let track = '', active = false, round = 0, generation = 0;
   let context, gain;
   audio.loop = true;
   function apply() {
@@ -32,17 +35,17 @@ export function setupMusic(audio, mute, slider, status, select) {
     try { localStorage.setItem(key, JSON.stringify({ muted, volume })); } catch { /* Optional preference. */ }
   }
   function play() {
-    if (!track || muted || phase !== 'lobby' || document.hidden) return;
+    if (!track || muted || !active || document.hidden) return;
     const request = generation;
     audio.play().then(() => {
-      if (phase !== 'lobby' || muted || document.hidden) audio.pause();
+      if (!active || muted || document.hidden) audio.pause();
       if (request === generation) status.textContent = '';
     }).catch(() => {
       if (request === generation && track && !muted && audio.paused) status.textContent = 'Tap to play music';
     });
   }
   function activate() {
-    if (phase !== 'lobby' || muted) return;
+    if (!active || muted) return;
     // Gain supports volume on mobile browsers that delegate media volume to the device.
     try {
       if (!context && window.AudioContext) {
@@ -57,7 +60,9 @@ export function setupMusic(audio, mute, slider, status, select) {
     if (audio.paused) play();
   }
   function update() {
-    const next = phase === 'lobby' ? TRACKS[song] : '';
+    const current = playlist[(playlist.indexOf(song) + round) % playlist.length];
+    select.value = current;
+    const next = active ? TRACKS[current] : '';
     if (next === track) return;
     generation++;
     track = next;
@@ -79,12 +84,16 @@ export function setupMusic(audio, mute, slider, status, select) {
   slider.addEventListener('input', () => { volume = Number(slider.value) / 100; save(); });
   select.addEventListener('change', () => {
     if (!Object.hasOwn(TRACKS, select.value)) return;
-    song = select.value;
+    song = playlist[(playlist.indexOf(select.value) - round % playlist.length + playlist.length) % playlist.length];
     try {
       document.cookie = `${SONG_COOKIE}=${song}; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
     } catch { /* Optional preference. */ }
     update();
   });
   apply();
-  return function setPhase(value) { phase = value; update(); };
+  return function setRound(state) {
+    active = Boolean(state);
+    round = state?.round || 0;
+    update();
+  };
 }

@@ -1,10 +1,15 @@
-export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Rope',
+export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
   windup: 'Wind-up Rally', runner: 'Dash & Duck' });
-export const SKINS = ['sprite', 'circle', 'square', 'triangle'];
-export const SESSION_CHOICES = ['3', '5', '10'];
-export const MAP_CHOICES = ['small', 'large', 'shaped'];
+export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
+export const MAP_CHOICES = ['classic', 'small', 'large', 'shaped'];
+export const INTRO_MS = 8000;
+export const RESULTS_MS = 6000;
 export const VOTE_MS = 5000;
 export const KICK_CODE = 4011;
+
+export function canChooseColor(phase) {
+  return ['lobby', 'gameVote', 'mapVote', 'waiting'].includes(phase);
+}
 
 export function canMoveInParty(phase, player, gameId) {
   return Boolean(player?.connected && (phase === 'lobby' ||
