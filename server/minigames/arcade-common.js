@@ -46,8 +46,11 @@ export function rankedResult(state, round, field, unit, points = 3) {
   const high = Math.max(0, ...players.map(p => p[field]));
   const winners = players.filter(p => p[field] === high);
   const award = winners.length > 1 ? 1 : points;
+  const metricsByPlayer = Object.fromEntries(players.map(p => [p.id, {
+    value: p[field], label: unit === '% accuracy' ? p[field] + '%' : p[field] + ' ' + unit,
+  }]));
   const names = winners.length > 3 ? `${winners.length} players` : winners.map(p => p.name).join(' & ');
-  round.outcome = { winnerIds: winners.map(p => p.id), pointsByPlayer: Object.fromEntries(winners.map(p => [p.id, award])),
+  round.outcome = { metricsByPlayer, winnerIds: winners.map(p => p.id), pointsByPlayer: Object.fromEntries(winners.map(p => [p.id, award])),
     reason: 'ranked', resultText: winners.length ? `${names} ${winners.length > 1 ? 'tie' : 'wins'}! ${high} ${unit} · +${award} ${award === 1 ? 'point' : 'points'}${winners.length > 1 ? ' each' : ''}` : 'Round ended. No points awarded.' };
   return round.outcome;
 }

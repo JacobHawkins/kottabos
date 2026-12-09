@@ -1,10 +1,12 @@
 import { PartySession, claimBrowserTab } from './session.js';
 import { Controls } from './controls.js';
+import { renderPatternGallery } from './pattern-view.js';
 import { canChooseColor, MINIGAMES, MAP_CHOICES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
-import { inArcade, GAME_HELP, runnerCue } from '../shared/arcade.js';
+import { inArcade, GAME_HELP, nextFuelSide, runnerCue } from '../shared/arcade.js';
 import { setupMusic } from './music.js';
 import { inRopeArena, STRIKES_OUT } from '../shared/rope.js';
 import { MAX_PLAYERS, PLAYER_COLORS } from '../shared/constants.js';
+import { LARGE_BOARD, inFieldGame } from '../shared/arena.js';
 
 const $ = (id) => document.getElementById(id);
 const music = setupMusic($('party-audio'), $('music-mute'), $('music-volume'), $('music-status'), $('music-song'));
@@ -13,7 +15,8 @@ const selectionHelp = {
   sequential: 'Play every game in order, then repeat.',
   random: 'Every game has the same chance each round. Repeats are possible.',
 };
-const mapLabels = { classic: 'Classic · 49 tiles', small: 'Small · 25 tiles', large: 'Large · 98 tiles', shaped: 'Random shape' };
+const mapLabels = { classic: 'Classic · 49 tiles', small: 'Small · 25 tiles',
+  large: `Large · ${LARGE_BOARD.columns * LARGE_BOARD.rows} tiles`, shaped: 'Random shape' };
 $('player-count').textContent = `0 / ${MAX_PLAYERS}`;
 if (import.meta.env.DEV) {
   document.querySelector('.site-footer').insertAdjacentHTML('beforebegin', '<details id="diagnostics" hidden><summary>Local diagnostics <span id="diagnostic-summary"></span></summary><div class="diagnostic-content"><output id="diagnostic-values"></output><button id="simulate-drop" class="secondary">Test a 3-second connection drop</button><p>Development tools. Scores and floor hazards keep running while disconnected.</p></div></details>');
@@ -149,7 +152,7 @@ function renderRoster(state) {
     const table = final ? $('final-standings') : $('standings');
     table.replaceChildren(...state.standings.map(entry => {
       const row = document.createElement('tr');
-      row.dataset.winner = String(entry.place === 1);
+      row.dataset.winner = String(final ? entry.place === 1 : state.winnerIds.includes(entry.id));
       const values = final ? [entry.place, entry.name, entry.points] : [entry.place, entry.name, entry.outcome, '+' + entry.points];
       for (const value of values) {
         const cell = document.createElement('td');
@@ -232,13 +235,27 @@ function renderRope(state, me, online) {
     $('platform-guide').hidden = $('rope-guide').hidden = $('arcade-guide').hidden = true;
     $('rope-controls').hidden = true;
     $('rope-hud').hidden = false;
-    const shape = state.patterns[me?.traceIndex || 0];
-    $('rope-hud').textContent = !me?.participating ? 'Spectating' : me.traceDone ? 'All shapes submitted' :
-      'Shape ' + (me.traceIndex + 1) + ' of ' + state.patterns.length + ' · ' + shape;
+    const shape = 'Shape ' + (state.patternIndex + 1) + ' of ' + state.patterns.length + ' · ' + state.patterns[state.patternIndex];
+    const submitted = Object.values(state.players).filter(p => p.participating && p.traceDone).length;
+    const players = Object.values(state.players).filter(p => p.participating).length;
+    $('rope-hud').textContent = shape + (!me?.participating ? ' · Spectating' : me.traceDone
+      ? ' · Submitted (' + submitted + '/' + players + ')' : '');
     $('game-container').setAttribute('aria-label', 'Drawing board. ' + GAME_HELP.pattern);
     return;
   }
   $('arcade-guide').hidden = !arcade;
+  if (inFieldGame(state)) {
+    const id = state.gameId;
+    $('party').dataset.game = id;
+    $('platform-guide').hidden = $('rope-guide').hidden = $('rope-controls').hidden = true;
+    $('arcade-guide').hidden = false;
+    $('arcade-guide-title').textContent = MINIGAMES[id];
+    $('arcade-guide-text').textContent = GAME_HELP[id];
+    $('game-container').setAttribute('aria-label', MINIGAMES[id] + '. ' + GAME_HELP[id]);
+    $('rope-hud').hidden = false;
+    $('rope-hud').textContent = fieldStatus(state, me);
+    return;
+  }
   if (arcade) { renderArcade(state, me, online); return; }
   $('party').dataset.game = rope ? 'rope' : 'platform';
   $('platform-guide').hidden = rope;
@@ -261,6 +278,18 @@ function renderRope(state, me, online) {
     `${state.ropePulls} ${state.ropePulls === 1 ? 'boost' : 'boosts'}`].join(' · ');
 }
 
+function fieldStatus(state, me) {
+  if (!me?.participating) return 'Spectating';
+  if (state.gameId === 'maze') {
+    if (me.finishedAtMs >= 0) return `Finished in ${(me.finishedAtMs / 1000).toFixed(2)}s`;
+    if (me.stunnedUntilMs > state.roundElapsedMs) return 'Fell! Returning to the bridge…';
+    return `Best progress ${me.distance}% · Follow the bridges to the flag`;
+  }
+  const lead = Math.max(0, ...Object.values(state.players).filter(p => p.participating).map(p => p.fieldScore));
+  return state.gameId === 'territory' ? `Your tiles ${me.fieldScore} · Leader ${lead}`
+    : `Your bites ${me.fieldScore} pts · Leader ${lead} · Crumb 1 / Berry 3 / Firefly 7`;
+}
+
 function renderArcade(state, me, online) {
   const id = state.gameId;
   $('party').dataset.game = id;
@@ -271,12 +300,29 @@ function renderArcade(state, me, online) {
   $('game-container').setAttribute('aria-label', `${MINIGAMES[id]}. ${GAME_HELP[id]}`);
   const active = ['playing', 'countdown'].includes(state.phase);
   $('rope-controls').hidden = !active;
+  const button = $('rope-action');
+  const secondary = $('duck-action');
+  button.dataset.action = id;
+  secondary.textContent = id === 'rocket' ? 'Right · D' : 'Duck';
+  if (id === 'rocket') {
+    const fueling = state.gameStage === 'fueling';
+    const side = nextFuelSide(me?.charge || 0);
+    button.textContent = 'Left · A';
+    secondary.hidden = false;
+    button.disabled = secondary.disabled = !online || !me?.participating || state.phase !== 'playing' || !fueling;
+    button.dataset.next = String(!button.disabled && side === 'left');
+    secondary.dataset.next = String(!secondary.disabled && side === 'right');
+    $('rope-hint').textContent = !me?.participating ? 'You join on the next round.'
+      : fueling ? 'Alternate A / D or tap the two buttons.' : 'Watch your rocket fly.';
+    $('rope-hud').hidden = false;
+    $('rope-hud').textContent = !me?.participating ? 'Spectating' : fueling
+      ? me.charge + ' fuel · Next ' + side : me.distance + ' m · ' + me.charge + ' fuel';
+    return;
+  }
   $('duck-action').hidden = id !== 'runner' || !me?.alive;
   $('duck-action').disabled = !online || !me?.participating || state.phase !== 'playing';
   const labels = { windup: state.gameStage === 'winding' ? 'Wind!' : 'Racing…', runner: me?.alive ? 'Jump' : 'Stun' };
-  const button = $('rope-action');
   button.textContent = labels[id] || '';
-  button.dataset.action = id;
   button.disabled = !online || !me?.participating || state.phase !== 'playing' || id === 'windup' && state.gameStage !== 'winding';
   $('rope-hint').textContent = !me?.participating ? 'You join on the next round.'
     : id === 'windup' ? 'Tap repeatedly. Space works too.'
@@ -293,7 +339,9 @@ function render(state) {
   $('music-button').hidden = false;
   music(state);
   document.body.classList.toggle('in-session', state.phase !== 'lobby');
-  document.body.classList.toggle('is-playing', ['countdown', 'playing'].includes(state.phase));
+  const gallery = state.gameId === 'pattern' && state.phase === 'playing' && state.gameStage === 'gallery';
+  document.body.classList.toggle('is-playing', ['countdown', 'playing'].includes(state.phase) && !gallery);
+  $('party').classList.toggle('showing-gallery', gallery);
   ensureGame();
   const me = state.players[session.playerId];
   const host = me?.id === state.hostId;
@@ -310,6 +358,7 @@ function render(state) {
   $('phase-label').textContent = { lobby: 'The gathering place.', gameVote: 'Game vote', intro: 'How to play', mapVote: 'Map vote',
     waiting: 'Waiting for players', countdown: MINIGAMES[state.gameId], playing: MINIGAMES[state.gameId], results: 'Round results', final: 'Final leaderboard' }[state.phase];
   $('phase-label').dataset.phase = state.phase;
+  if (gallery) $('phase-label').textContent = 'Shape results';
   $('start-button').hidden = !host || state.phase !== 'lobby';
   const connected = players.filter((player) => player.connected);
   $('start-button').disabled = !online || connected.length < 2;
@@ -325,11 +374,12 @@ function render(state) {
     : state.phase === 'results' ? 'The next round starts shortly.'
       : state.phase === 'waiting' ? 'The session resumes when two players are connected.'
       : ['gameVote', 'mapVote'].includes(state.phase) ? 'Everyone can vote. Tied votes are decided at random.'
-      : inArcade(state) ? (state.phase === 'countdown' && state.resultText ? state.resultText : GAME_HELP[state.gameId])
+      : inArcade(state) || inFieldGame(state) ? (state.phase === 'countdown' && state.resultText ? state.resultText : GAME_HELP[state.gameId])
       : inRopeArena(state) ? (state.phase === 'countdown' && state.resultText ? state.resultText : $('rope-hint').textContent)
       : me?.participating && me.alive ? 'Make every tile count.' : 'You’re spectating. You can play in the next round.';
   $('results-panel').hidden = state.phase !== 'results';
   $('result-text').textContent = state.resultText;
+  renderPatternGallery(state);
   $('intro-panel').hidden = state.phase !== 'intro';
   if (state.phase === 'intro') {
     $('intro-title').textContent = MINIGAMES[state.gameId];
@@ -349,13 +399,16 @@ function renderClock() {
   if (!state) return;
   const seconds = Math.max(0, Math.ceil((state.phaseEndsAt - (Date.now() + clockOffset)) / 1000));
   const survivors = Object.values(state.players).filter((player) => player.participating && player.alive).length;
-  const timed = (inArcade(state) || state.gameId === 'pattern') && state.phase === 'playing';
+  const timed = (inArcade(state) || inFieldGame(state) || state.gameId === 'pattern') && state.phase === 'playing';
   $('timer-value').textContent = timed ? String(Math.max(0, Math.ceil((state.stageEndsMs - state.roundElapsedMs) / 1000))) : state.phase === 'playing' ? String(survivors).padStart(2, '0')
     : state.phaseEndsAt ? String(seconds).padStart(2, '0') : '—';
   $('timer-label').textContent = timed ? state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT' : state.phase === 'playing' ? 'STILL STANDING' : state.phase === 'countdown' ? 'STARTING IN'
     : state.phase === 'intro' ? 'COUNTDOWN IN' : state.phase === 'results' ? 'NEXT ROUND IN' : state.phaseEndsAt ? 'VOTE CLOSES IN' : state.phase === 'lobby' ? 'WAITING FOR HOST' : '';
   const me = state.players[session.playerId];
   const cue = $('runner-cue');
+  if (timed && state.gameId === 'pattern' && state.gameStage === 'gallery') {
+    $('timer-label').textContent = state.patternIndex + 1 === state.patterns.length ? 'WINNER IN' : 'NEXT SHAPE IN';
+  }
   cue.hidden = state.gameId !== 'runner' || state.phase !== 'playing' || !me?.alive || !me?.participating;
   if (!cue.hidden) {
     cue.textContent = runnerCue(state, controls.arcadeTime());

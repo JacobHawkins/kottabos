@@ -1,6 +1,6 @@
 # Kottabos
 
-A small browser party game for **two to twelve people**. Create a private party, share its code, and play five minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
+A small browser party game for **two to twelve people**. Create a private party, share its code, and play nine minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
 
 **Play:** [kottabos.onrender.com](https://kottabos.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -37,7 +37,7 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using the arrow next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Choose your circle color and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck and Draw the Pattern in that order. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
+4. Choose your circle color and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover and Bite Hunt. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
 5. In Stay on the Platform, move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on starts flashing amber for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when its center reaches a missing tile. The arena boundary is solid. Eliminated and late-arriving players spectate.
 7. A lone survivor gets **3 points**. Players who fall together in the final simulation step tie for **1 point each**; earlier eliminated players and spectators get none. There is no round deadline: keep moving until only one player remains or the last players fall together.
@@ -67,11 +67,25 @@ Both appear on every game ballot. All support 2–12 players, keyboard and phone
 
 Disconnecting never pauses the contest or protects a living character. Refresh restores your wind charge, hits, elimination and post-elimination role. The server chooses hits, movement, results and scores. Cooldowns keep every participant's actions bounded.
 
+## Rocket Relay
+
+Start with **A** and alternate **A** and **D** for ten seconds. The left and right arrow keys work too. On a phone, tap **Left** and **Right**. A highlight marks the next button, and each correct press adds ten meters of fuel. After launch, all the rockets fly in numbered lanes for eight seconds. The farthest rocket earns one party point, with one point each for tied leaders.
+
 ## Draw the Pattern
 
 Everyone gets the same three different outlines drawn from a circle, triangle, square and tree. Start at the gold dot at the top and trace with WASD, arrow keys or the phone joystick. Your circle leaves a trail in your color. Returning to the dot after tracing the outline submits it. Use **Finish shape** or **Enter** to submit early.
 
-The round ends when everyone submits or after 45 seconds. Partial drawings count. Accuracy rewards covering the outline and keeping your trail close to it. The highest average percentage earns three points. Tied leaders earn one each. A blank round awards no points.
+Everyone draws the same shape for up to 15 seconds. When everyone submits or time runs out, a six-second gallery shows each person's trail over the outline and its accuracy score. Partial drawings count. Accuracy rewards covering the outline and keeping your trail close to it. After three galleries, the results show the winners with their most recent drawings. The highest average percentage earns three points. Tied leaders earn one each. A blank round awards no points.
+
+## Field games
+
+Move with WASD, arrow keys or the phone joystick in all three games.
+
+| Game | How to play |
+| --- | --- |
+| **Lantern Run** | Race across branching wooden bridges to the checkered flag in 45 seconds. Falling costs a second and returns you to your last safe tile. Earlier finishes rank first. At the buzzer, unfinished racers rank by their best progress along the course. |
+| **Tile Takeover** | Paint the 16 × 10 court by walking across it. Fresh paint is protected for 0.8 seconds. An opponent can then take the tile by occupying it alone. Shared tiles keep their owner. The most tiles after 35 seconds wins. Stay on the Platform also uses this 160-tile board when the party picks **Large**. |
+| **Bite Hunt** | Gather crumbs (1 point), berries (3) and flying fireflies (7). Collected bites reappear around the meadow. The highest total after 35 seconds wins. |
 
 ## Player colors and music
 
@@ -178,6 +192,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has five minigames, keyboard/touch controls, colored circles and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has nine minigames, keyboard/touch controls, colored circles and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

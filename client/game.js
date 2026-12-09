@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ARENA, PLAYER_COLORS, TILE_WARNING, TILE_GONE, TILE_WARNING_MS } from '../shared/constants.js';
-import { arenaFor } from '../shared/arena.js';
+import { arenaFor, inFieldGame } from '../shared/arena.js';
+import { drawMeadow, drawTerritory } from './field-view.js';
+import { drawMaze } from './maze-view.js';
 
 import { drawPattern } from './pattern-view.js';
 import { inArcade } from '../shared/arcade.js';
@@ -117,6 +119,7 @@ export function createGame(session, controls) {
       const arena = arenaFor(state);
       const rope = inRopeArena(state);
       const arcade = inArcade(state);
+      const field = inFieldGame(state);
       const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
       const width = pattern ? arena.width : rope ? COURT_WIDTH : arena.width + (arcade ? ARCADE_PAD : PADDING) * 2;
       const height = pattern ? arena.height : rope ? COURT_HEIGHT : arena.height + (arcade ? ARCADE_PAD : PADDING) * 2;
@@ -133,6 +136,9 @@ export function createGame(session, controls) {
         drawPattern(graphics, state, subject, subject === me ? (controls.position() || me) : subject);
       } else if (arcade) { this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow)); drawArcade(graphics, state, arcadeNow, session.playerId); }
       else if (rope) drawCourt(graphics, this.ropeLayer, state, now);
+      else if (field && state.gameId === 'territory') drawTerritory(graphics, state, PADDING);
+      else if (field && state.gameId === 'bites') drawMeadow(graphics, state, PADDING, time);
+      else if (field) drawMaze(graphics, state, PADDING);
       else drawTiles(graphics, state, arena, time);
       const players = Object.values(state.players);
       const slots = rope ? {
@@ -185,10 +191,14 @@ export function createGame(session, controls) {
           Math.max(labelHalfWidth - PADDING - position.x, Math.min(0, this.scale.width - labelHalfWidth - PADDING - position.x)),
           position.y < 22 ? 33 : -49,
         );
-        character.container.setPosition(PADDING + position.x, PADDING + position.y);
+        const size = !lobby && !player.alive ? .7 : field && state.gameId === 'territory' ? 1.3 : 1;
+        // The marker's center is the contact point on bridges, paint and pickups.
+        const centerOffset = field ? 13 * size : 0;
+        character.container.setPosition(PADDING + position.x, PADDING + position.y + centerOffset);
         character.container.setDepth((local ? arena.height : 0) + position.y + 10);
-        character.container.setAlpha(!lobby && !player.alive ? .22 : player.connected ? 1 : .5);
-        character.container.setScale(!lobby && !player.alive ? .7 : 1);
+        const falling = field && state.gameId === 'maze' && player.stunnedUntilMs > state.roundElapsedMs;
+        character.container.setAlpha(!lobby && !player.alive ? .22 : !player.connected || falling ? .5 : 1);
+        character.container.setScale(size);
       });
     }
   }

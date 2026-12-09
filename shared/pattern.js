@@ -15,7 +15,8 @@ export const PATTERNS = Object.fromEntries(Object.entries(paths).map(([name, ver
   const points = [...vertices, vertices[0]].map(([x, y]) => ({ x, y }));
   return [name, points];
 }));
-export const TRACE_MS = 45_000;
+export const SHAPE_MS = 15_000;
+export const GALLERY_MS = 6_000;
 export const SHAPES_PER_ROUND = 3;
 export function packPoint(x, y) { return (Math.round(x) << 10) | Math.round(y); }
 export function unpackPoint(value) { return { x: value >> 10, y: value & 1023 }; }

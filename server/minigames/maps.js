@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { ARENA, TILE_SAFE, TILE_GONE } from '../../shared/constants.js';
-import { arenaFor } from '../../shared/arena.js';
+import { arenaFor, LARGE_BOARD } from '../../shared/arena.js';
 
 // Each silhouette fits the classic footprint and has one connected play area.
 export const SHAPES = {
@@ -12,8 +12,8 @@ export const SHAPES = {
 };
 
 export function prepareMap(state, choice = 'classic', pick = randomInt) {
-  state.columns = choice === 'large' ? 14 : choice === 'small' ? 5 : ARENA.columns;
-  state.rows = choice === 'small' ? 5 : ARENA.rows;
+  state.columns = choice === 'large' ? LARGE_BOARD.columns : choice === 'small' ? 5 : ARENA.columns;
+  state.rows = choice === 'large' ? LARGE_BOARD.rows : choice === 'small' ? 5 : ARENA.rows;
   const shapes = Object.keys(SHAPES);
   state.mapName = choice === 'shaped' ? shapes[pick(shapes.length)]
     : ({ classic: 'Classic', large: 'Large', small: 'Small' }[choice]);
@@ -36,8 +36,8 @@ export function mapSpawns(state, count) {
   const floor = [];
   for (let i = 0; i < state.tiles.length; i++) {
     if (state.tiles[i] === TILE_SAFE) floor.push({
-      x: (i % state.columns + .5) * ARENA.tileSize,
-      y: (Math.floor(i / state.columns) + .5) * ARENA.tileSize,
+      x: (i % state.columns + .5) * (state.cellSize || ARENA.tileSize),
+      y: (Math.floor(i / state.columns) + .5) * (state.cellSize || ARENA.tileSize),
     });
   }
   const chosen = [floor.shift()];

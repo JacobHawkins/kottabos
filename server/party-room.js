@@ -252,7 +252,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     acceptInput(client, data) {
       const player = this.playerFor(client);
-      if (!canMoveInParty(this.state.phase, player, this.state.gameId)) return;
+      if (!canMoveInParty(this.state.phase, player, this.state.gameId, this.state.roundElapsedMs)) return;
       if (!data || !Number.isSafeInteger(data.seq) || data.seq <= 0 ||
           !Number.isFinite(data.x) || !Number.isFinite(data.y) || Math.abs(data.x) > 1 || Math.abs(data.y) > 1) return;
       if (this.state.phase === 'playing' && this.state.gameId === 'pattern' &&
@@ -352,6 +352,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       }
       this.state.entities.clear();
       this.state.patterns.clear();
+      this.state.patternGallery.clear();
       this.state.gameStage = '';
       this.state.gameEndsMs = this.state.stageEndsMs = 0;
       this.state.cellSize = 64;
@@ -400,6 +401,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.resultText = '';
       this.state.entities.clear();
       this.state.patterns.clear();
+      this.state.patternGallery.clear();
       this.state.gameId = 'platform';
       this.state.phase = 'lobby';
       this.state.phaseEndsAt = 0;
@@ -417,16 +419,14 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     publishStandings(result) {
       const ranked = result.reason === 'ranked';
-      const drawing = this.state.gameId === 'pattern';
       const rows = [...this.roundGame.entries.values()].map(entry => {
         const winner = result.winnerIds.includes(entry.id);
         const survived = entry.outAt === null;
-        const p = this.state.players.get(entry.id);
-        const metric = (drawing ? p?.traceAccuracy : p?.distance) ?? 0;
-        const status = entry.left ? 'Left round' : ranked ? metric + (drawing ? '%' : ' cm') : survived ? 'Survived' : 'Out';
+        const metric = result.metricsByPlayer?.[entry.id];
+        const status = entry.left ? 'Left round' : ranked ? metric?.label ?? 'No score' : survived ? 'Survived' : 'Out';
         const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner') + (ranked ? ' · ' + status : '') : status;
         return { ...entry, outcome, tier: winner ? 2 : survived ? 1 : 0,
-          value: ranked && survived ? metric : entry.outAt ?? 0, points: result.pointsByPlayer[entry.id] ?? 0 };
+          value: ranked && survived ? metric?.value ?? 0 : entry.outAt ?? 0, points: result.pointsByPlayer[entry.id] ?? 0 };
       }).sort((a, b) => b.tier - a.tier || b.value - a.value);
       let place = 1;
       rows.forEach(({ id, name, color, outcome, points, tier, value }, i) => {

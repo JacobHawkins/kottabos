@@ -1,0 +1,111 @@
+import { chromium, expect, test } from '@playwright/test';
+import { Client } from '@colyseus/sdk';
+import { MINIGAMES } from '../../shared/party.js';
+import { PLAYER_COLORS } from '../../shared/constants.js';
+import { BITES } from '../../shared/bites.js';
+
+// Read the same room patches a second player sees. All host inputs go through the UI.
+async function walkTo(page, player, axis, target) {
+  const sign = Math.sign(target - player[axis]);
+  if (Math.abs(target - player[axis]) <= 8) return;
+  const key = axis === 'x' ? (sign > 0 ? 'ArrowRight' : 'ArrowLeft') : (sign > 0 ? 'ArrowDown' : 'ArrowUp');
+  await page.locator('#game-container').focus();
+  await page.keyboard.down(key);
+  try {
+    await expect.poll(() => sign * (target - player[axis]), { intervals: [20] }).toBeLessThanOrEqual(8);
+  } finally { await page.keyboard.up(key); }
+}
+
+async function nudgeRight(page, player, pixels) {
+  const start = player.x;
+  const stick = page.locator('#joystick');
+  await expect(stick).toBeInViewport();
+  const { x, y, width, height } = await stick.boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width * .92, y: y + height / 2 }] });
+  try { await expect.poll(() => player.x - start, { intervals: [20] }).toBeGreaterThan(pixels); }
+  finally {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+  }
+}
+
+async function maze(page, room, me) {
+  const hud = page.locator('#rope-hud');
+  await nudgeRight(page, me, 36);
+  await expect.poll(() => me.distance).toBeGreaterThan(0);
+  await page.locator('#game-container').focus();
+  await page.keyboard.down('ArrowUp');
+  try { await expect(hud).toContainText('Fell!'); }
+  finally { await page.keyboard.up('ArrowUp'); }
+  await expect(hud).toContainText('Best progress');
+  expect(me.alive).toBe(true);
+  await expect(page.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');
+}
+
+async function territory(page, room, me) {
+  const state = room.state;
+  const other = [...state.players.values()].find(p => p.id !== me.id);
+  const start = { x: other.x, y: other.y };
+  const index = Math.floor(start.y / state.cellSize) * state.columns + Math.floor(start.x / state.cellSize);
+  const ownerColor = p => PLAYER_COLORS.indexOf(p.color) + 1;
+  await expect.poll(() => state.tiles[index]).toBe(ownerColor(other));
+  // Leave a painted tile unoccupied so the phone can cross the field and steal it.
+  let seq = 0;
+  const bot = setInterval(() => room.send('input', { x: -1, y: 0, seq: ++seq }), 33);
+  try { await expect.poll(() => start.x - other.x, { intervals: [40] }).toBeGreaterThan(state.cellSize); }
+  finally { clearInterval(bot); }
+  const previous = other.fieldScore;
+  await nudgeRight(page, me, state.cellSize);
+  await expect(page.locator('#rope-hud')).toContainText(/Your tiles [2-9]/);
+  await walkTo(page, me, 'x', start.x);
+  await walkTo(page, me, 'y', start.y);
+  await expect.poll(() => state.tiles[index]).toBe(ownerColor(me));
+  expect(other.fieldScore).toBeLessThan(previous);
+  await expect(page.locator('#rope-hud')).toContainText('Your tiles ' + me.fieldScore);
+}
+
+async function bites(page, room, me) {
+  const hud = page.locator('#rope-hud');
+  await expect(hud).toContainText('Crumb 1 / Berry 3 / Firefly 7');
+  const targets = [...room.state.entities].filter(e => e.kind !== 'firefly');
+  targets.sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+  const target = targets[0];
+  const before = me.fieldScore;
+  await walkTo(page, me, 'x', target.x);
+  await walkTo(page, me, 'y', target.y);
+  await expect.poll(() => room.state.entities.some(e => e.id === target.id)).toBe(false);
+  expect(me.fieldScore).toBeGreaterThanOrEqual(before + BITES[target.kind].value);
+  await expect(hud).toContainText('Your bites ' + me.fieldScore + ' pts');
+}
+
+for (const [gameId, play] of Object.entries({ maze, territory, bites })) {
+  test(MINIGAMES[gameId] + ' starts by vote and responds to player movement', async ({ baseURL }) => {
+    const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
+    let room;
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await page.goto(baseURL);
+      await page.locator('#nickname').fill('Scout');
+      await page.locator('#create-party').tap();
+      await expect(page.locator('#start-button')).toBeVisible();
+      room = await new Client(baseURL).joinById(await page.locator('#party-code').innerText(), { name: 'Guide' });
+      for (const message of ['welcome', 'notice', 'pong']) room.onMessage(message, () => {});
+      await page.locator('#start-button').tap();
+      await page.locator('[data-choice="' + gameId + '"]').tap();
+      await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
+      await expect(page.locator('#phase-label')).toHaveText(MINIGAMES[gameId]);
+      await expect(page.locator('#game-container canvas')).toBeInViewport();
+      await expect(page.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');
+      await expect.poll(() => room.state.phase).toBe('playing');
+      const me = [...room.state.players.values()].find(p => p.name === 'Scout');
+      await play(page, room, me);
+      expect(errors).toEqual([]);
+    } finally {
+      if (room) await room.leave();
+      await browser.close();
+    }
+  });
+}
