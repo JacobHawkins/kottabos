@@ -141,6 +141,9 @@ export function createGame(session, controls) {
       else if (field) drawMaze(graphics, state, PADDING);
       else drawTiles(graphics, state, arena, time);
       const players = Object.values(state.players);
+      // Keep field markers identifiable when the entire course fits on a phone.
+      const displayRatio = this.scale.displaySize.width / width || 1;
+      const fieldScale = Math.max(state.gameId === 'territory' ? 1.3 : 1, Math.min(2.2, 17 / (26 * displayRatio)));
       const slots = rope ? {
         jumpers: players.filter(p => p.participating && p.alive).map(p => p.id),
         pullers: players.filter(p => p.participating && !p.alive).map(p => p.id),
@@ -168,7 +171,7 @@ export function createGame(session, controls) {
           drawArcadePlayer(character, this.courtMarks, visual, state, local, position, arcadeNow);
           return;
         }
-        character.label.setFontSize(10);
+        character.label.setFontSize(field ? Math.min(22, Math.max(10, Math.ceil(10 / (fieldScale * displayRatio)))) : 10);
         if (rope) {
           character.container.setVisible(player.participating);
           if (player.participating) drawRopePlayer(character, this.courtMarks, player, local, slots, now, controls, state);
@@ -186,12 +189,12 @@ export function createGame(session, controls) {
         if (!visible) return;
         const position = local ? (controls.position() || player) : this.remotePosition(player, performance.now());
         // Keep identity labels inside the canvas even against its top/side edges.
-        const labelHalfWidth = character.label.width / 2 + 3;
-        character.label.setPosition(
-          Math.max(labelHalfWidth - PADDING - position.x, Math.min(0, this.scale.width - labelHalfWidth - PADDING - position.x)),
-          position.y < 22 ? 33 : -49,
-        );
-        const size = !lobby && !player.alive ? .7 : field && state.gameId === 'territory' ? 1.3 : 1;
+        const size = !lobby && !player.alive ? .7 : field ? fieldScale : 1;
+        const labelHalfWidth = character.label.width * size / 2 + 3;
+        const labelX = Math.max(labelHalfWidth - PADDING - position.x,
+          Math.min(0, this.scale.width - labelHalfWidth - PADDING - position.x));
+        const labelBelow = field ? PADDING + position.y < 50 * size : position.y < 22;
+        character.label.setPosition(labelX / size, labelBelow ? 33 : -49);
         // The marker's center is the contact point on bridges, paint and pickups.
         const centerOffset = field ? 13 * size : 0;
         character.container.setPosition(PADDING + position.x, PADDING + position.y + centerOffset);
