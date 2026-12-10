@@ -7,7 +7,7 @@ import { mapSpawns, prepareMap, SHAPES } from '../server/minigames/maps.js';
 import { winningChoice } from '../server/voting.js';
 
 test('ballots resolve empty, plurality and tied choices, including the last tied option', () => {
-  assert.deepEqual(GAME_CHOICES, ['platform', 'rope', 'windup', 'runner', 'pattern']);
+  assert.deepEqual(GAME_CHOICES, ['platform', 'rope', 'windup', 'runner', 'pattern', 'rocket', 'maze', 'territory', 'bites']);
   const ballots = (...votes) => votes.map(vote => ({ vote }));
   assert.equal(winningChoice(ballots('', '9'), GAME_CHOICES, 'platform'), 'platform');
   assert.equal(winningChoice(ballots(), MAP_CHOICES, 'classic'), 'classic');
@@ -22,7 +22,7 @@ test('ballots resolve empty, plurality and tied choices, including the last tied
 
 test('all map sizes and five distinct connected silhouettes support twelve unique safe spawns', () => {
   const state = { tiles: [], tileGoneAtMs: [] };
-  for (const [choice, size] of [['large', 98], ['small', 25], ['classic', 49]]) {
+  for (const [choice, size] of [['large', 160], ['small', 25], ['classic', 49]]) {
     const arena = prepareMap(state, choice);
     assert.equal(state.tiles.length, size);
     assert.ok(state.tiles.every(tile => tile === TILE_SAFE));

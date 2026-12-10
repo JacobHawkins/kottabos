@@ -133,7 +133,7 @@ The owner authorized the public source repository and one approved Free Render p
 
 ## Arcade game rules and state
 
-Two independent modules in `server/minigames/` implement Wind-up Rally and Dash & Duck alongside the platform and rope games. `arcade-common.js` supplies action validation, round setup, reticle movement and immutable result construction. The three retired games and their grid rules, rendering and schema fields have been deleted. The explicit registry accepts only the five current games. Minigames return results to the existing party scorer; they never award party points themselves.
+The registry in `server/minigames/index.js` supplies rules for all nine games. `arcade-common.js` supplies action validation, round setup, reticle movement and ranked results. Games provide their own ranking values and display units. The party room awards the returned points once and freezes standings.
 
 Every action requires the current round, playing phase, connected identity and participating role. The public schema carries obstacle entities, cell size, game stage/deadlines, charge/distance, the frozen lane count, hits and action/status deadlines. Recovery includes that authoritative state. The lobby restores 64-pixel tiles.
 
@@ -141,7 +141,11 @@ Wind actions use a per-player token bucket owned by the round: eight available b
 
 Runner obstacles publish a contact deadline and type. Their visual center crosses the runner's foot position exactly at that deadline, and they remain visible for 240 ms afterward with each hit resolved once. A 420 ms approach zone, up/down obstacle arrows and a next-action/act-now heading explain timing without relying on color. Jump and duck presentation responds immediately to local controls and reconciles to the server; obstacle and player animation use the same bounded presentation clock. Server jump/duck checks and elimination remain authoritative. Reticles cannot repeatedly lock a runner in a stun because targets receive two seconds of immunity. Up/W jumps, Down/S ducks, Space has no game action, and Enter fires an eliminated player's aimed stun.
 
-`client/arcade-view.js` draws both games in the existing Phaser scene. `shared/arcade.js` has dependency-free presentation constants and geometry. No dependency changes, new service or hosting resources are required.
+`client/arcade-view.js` draws the lane games in the existing Phaser scene. Rocket Relay shares Wind-up's input budget, ten-second charge window and distance reveal. Its server accepts the next side based on charge parity and retains that sequence across reconnects.
+
+Lantern Run uses an original bridge layout in `shared/maze.js`. The server checks crossed tiles, records the last safe tile and freezes a racer for one second after a fall. Finish times take priority over course progress. A shortest-path distance map measures the best progress toward the flag on either branch.
+
+Tile Takeover and Bite Hunt share fixed-step movement and spaced starting positions. Tile Takeover publishes a palette index per tile and each player's live ownership count. It resolves simultaneous occupancy before transferring a tile and protects fresh paint for 800 milliseconds. Permanent departures release their tiles. Bite Hunt maintains a bounded pool of pickups, advances fireflies on the server and schedules a replacement 900 milliseconds after each collection. The closest eligible player gets the pickup. Exactly equidistant players share its value. Both games synchronize the score and board to recovering seats and spectators.
 
 ## Local music
 
@@ -149,4 +153,4 @@ One audio element plays the current track across party phases. The music picker 
 
 ### Draw the Pattern
 
-The server selects three distinct outlines for the party. Each participant has an independent cursor, current outline and color trail. The server moves the cursor from bounded directions and checks stroke identifiers before accepting movement or a submission. Returning near the start with at least 90% outline coverage closes a trace. Server scoring combines the coverage of equally spaced outline samples with distance-weighted accuracy of the ink. At 45 seconds the server includes any partial trace and ranks the rounded three-shape averages. The synchronized trail and outline index restore the player's drawing on reconnect.
+The server selects three distinct outlines and advances the whole party together. Each participant has an independent cursor and color trail. The server moves the cursor from bounded directions and checks stroke identifiers before accepting movement or a submission. Returning near the start with at least 90% outline coverage closes a trace. Server scoring combines coverage of equally spaced outline samples with distance-weighted accuracy of the ink. Once everyone submits or the 15-second drawing window expires, the server freezes every attempt, including partial or blank traces. It publishes each participant’s trail, name, color and shape score for a six-second gallery. Reconnecting restores either the drawing or the current gallery. After the third gallery the server ranks the three-shape averages and displays each winner’s latest nonblank attempt alongside the standings.

@@ -63,7 +63,7 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     await late.goto(invite);
     await late.locator('#nickname').fill('Iris');
     await host.locator('#start-button').click();
-    await expect(host.locator('[data-choice]')).toHaveCount(5);
+    await expect(host.locator('[data-choice]')).toHaveCount(9);
     await expect(guest.locator('#stop-button')).toBeHidden();
     await guest.locator('[data-choice="platform"]').click();
     await host.locator('[data-choice="classic"]').click();
@@ -166,14 +166,37 @@ test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obey
     await expect.poll(() => inkPixels(guest)).toBeGreaterThan(guestBefore + 60);
     await host.screenshot({ path: testInfo.outputPath('draw-pattern-phone.png') });
     for (let i = 1; i <= 3; i++) {
-      for (const page of [guest, host]) {
-        await expect(page.locator('#rope-hud')).toContainText('Shape ' + i);
-        await page.locator('#finish-shape').click();
+      await expect(guest.locator('#rope-hud')).toContainText('Shape ' + i);
+      if (i === 2) {
+        // A stroke along the first edge gives the final standings a visible winning trace.
+        const diagonally = /triangle|tree/.test(await guest.locator('#rope-hud').textContent());
+        await guest.locator('#game-container').focus();
+        if (diagonally) await guest.keyboard.down('ArrowDown');
+        await guest.keyboard.down('ArrowRight');
+        try { await expect.poll(() => inkPixels(guest)).toBeGreaterThan(guestBefore + 180); }
+        finally {
+          await guest.keyboard.up('ArrowRight');
+          if (diagonally) await guest.keyboard.up('ArrowDown');
+        }
       }
+      await guest.locator('#finish-shape').click();
+      await expect(guest.locator('#rope-hud')).toContainText('Submitted');
+      await host.locator('#finish-shape').click();
+      await expect(host.locator('#pattern-gallery h3')).toContainText('Shape ' + i);
+      const cards = host.locator('#pattern-gallery figure');
+      await expect(cards).toHaveCount(2);
+      await expect(host.locator('#pattern-gallery')).toContainText('Pencil');
+      await expect(host.locator('#pattern-gallery')).toContainText('Crayon');
+      await expect(host.locator('#pattern-gallery canvas')).toHaveCount(2);
+      if (i === 1) await guest.reload();
+      await expect(guest.locator('#pattern-gallery')).toHaveText(await host.locator('#pattern-gallery').textContent());
+      await expect(host.locator('#finish-shape')).toBeHidden();
     }
     await expect(host.locator('#results-panel')).toBeVisible();
     await expect(host.locator('#standings tr')).toHaveCount(2);
     await expect(host.locator('#standings')).toContainText('%');
+    await expect(host.locator('#pattern-winners canvas').first()).toBeVisible();
+    await expect(guest.locator('#pattern-winners')).toHaveText(await host.locator('#pattern-winners').textContent());
     await host.locator('[data-choice=pattern]').tap();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
     await host.locator('#stop-button').tap();

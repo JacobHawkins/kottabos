@@ -1,0 +1,44 @@
+import { PLAYER_COLORS, ARENA } from '../../shared/constants.js';
+import { LARGE_BOARD } from '../../shared/arena.js';
+import { tileIndexInArena } from '../../shared/movement.js';
+import { rankedResult } from './arcade-common.js';
+import { prepareField, advanceField } from './field.js';
+
+export const TILE_LOCK_MS = 800;
+
+export function createRound(state) {
+  const round = prepareField(state, { ...LARGE_BOARD, size: ARENA.tileSize, name: 'Mosaic court', duration: 35_000 });
+  round.unlockAt = new Float64Array(state.tiles.length);
+  round.owners = new Map(round.participantIds.map(id => [PLAYER_COLORS.indexOf(state.players.get(id).color) + 1, id]));
+  return round;
+}
+
+export function updateRound(state, round, { dtMs, inputs = new Map() }) {
+  if (round.outcome) return round.outcome;
+  const { active } = advanceField(state, round, inputs, dtMs);
+  for (const [color, id] of round.owners) {
+    if (state.players.has(id)) continue;
+    for (let i = 0; i < state.tiles.length; i++) {
+      if (state.tiles[i] === color) { state.tiles[i] = 0; round.unlockAt[i] = 0; }
+    }
+    round.owners.delete(color);
+  }
+  // Resolve the whole tick together. A contested tile keeps its current owner.
+  const occupants = new Map();
+  for (const player of active) {
+    const tile = tileIndexInArena(player, round.arena);
+    occupants.set(tile, occupants.has(tile) ? null : player);
+  }
+  for (const [tile, player] of occupants) {
+    if (!player || state.roundElapsedMs < round.unlockAt[tile]) continue;
+    const color = PLAYER_COLORS.indexOf(player.color) + 1;
+    const previousColor = state.tiles[tile];
+    if (previousColor === color) continue;
+    const previous = state.players.get(round.owners.get(previousColor));
+    if (previous) previous.fieldScore--;
+    state.tiles[tile] = color;
+    player.fieldScore++;
+    round.unlockAt[tile] = state.roundElapsedMs + TILE_LOCK_MS;
+  }
+  return state.roundElapsedMs >= state.gameEndsMs ? rankedResult(state, round, 'fieldScore', 'tiles') : null;
+}

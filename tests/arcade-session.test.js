@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@colyseus/sdk';
 import { createAppServer } from '../server/app.js';
+import { GAME_CHOICES } from '../shared/party.js';
 
 async function until(check, timeout = 4000) {
   const end = Date.now() + timeout;
@@ -89,7 +90,7 @@ test('only the lobby host sets game selection; sequential wraps, replays restart
   host.send('start');
   await until(() => state.phase === 'mapVote');
   host.send('gameSelection', 'random');
-  const order = ['platform', 'rope', 'windup', 'runner', 'pattern', 'platform'];
+  const order = [...GAME_CHOICES, GAME_CHOICES[0]];
   for (const [index, gameId] of order.entries()) {
     await until(() => state.phase === 'playing' && state.sessionRound === index + 1);
     assert.equal(state.gameSelection, 'sequential');

@@ -1,5 +1,6 @@
 export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
-  windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern' });
+  windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern',
+  rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt' });
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
 export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
 export const MAP_CHOICES = ['classic', 'small', 'large', 'shaped'];
@@ -13,8 +14,12 @@ export function canChooseColor(phase) {
   return ['lobby', 'gameVote', 'mapVote', 'waiting'].includes(phase);
 }
 
-export function canMoveInParty(phase, player, gameId) {
-  return Boolean(player?.connected && (phase === 'lobby' ||
-    (phase === 'playing' && !['rope', 'windup'].includes(gameId) && player.participating &&
-      (player.alive ? gameId !== 'runner' && !(gameId === 'pattern' && player.traceDone) : gameId === 'runner'))));
+export function canMoveInParty(phase, player, gameId, elapsedMs = 0) {
+  if (!player?.connected) return false;
+  if (phase === 'lobby') return true;
+  if (phase !== 'playing' || !player.participating) return false;
+  if (gameId === 'runner') return !player.alive;
+  if (!player.alive || ['rope', 'windup', 'rocket'].includes(gameId)) return false;
+  if (gameId === 'maze') return player.finishedAtMs < 0 && player.stunnedUntilMs <= elapsedMs;
+  return gameId !== 'pattern' || !player.traceDone;
 }

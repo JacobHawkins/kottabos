@@ -46,11 +46,20 @@ export class Controls {
     });
     actionButton?.addEventListener('pointerdown', press);
     actionButton?.addEventListener('click', event => { if (event.detail === 0) this.primaryAction(); });
-    secondaryButton?.addEventListener('pointerdown', event => { if (event.button === 0) this.arcadeAction('duck'); });
-    secondaryButton?.addEventListener('click', event => { if (event.detail === 0) this.arcadeAction('duck'); });
+    const secondaryAction = () => this.arcadeAction(this.session.state?.gameId === 'rocket' ? 'right' : 'duck');
+    secondaryButton?.addEventListener('pointerdown', event => { if (event.button === 0) secondaryAction(); });
+    secondaryButton?.addEventListener('click', event => { if (event.detail === 0) secondaryAction(); });
     window.addEventListener('keydown', (event) => {
       const runner = inArcade(this.session.state) && this.session.state.gameId === 'runner';
       const editing = event.target.closest?.('input,textarea,select,a,[contenteditable=true]');
+      if (this.session.state?.gameId === 'rocket' && this.session.state.phase === 'playing' && !editing) {
+        const side = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' }[event.code];
+        if (side) {
+          event.preventDefault();
+          if (!event.repeat) this.arcadeAction(side);
+          return;
+        }
+      }
       if (runner && !editing && event.code === 'Space') { event.preventDefault(); return; }
       if (runner && !editing && this.session.state.phase === 'playing') {
         const action = this.me?.alive ? ({ ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'duck', KeyS: 'duck' })[event.code]
@@ -73,7 +82,7 @@ export class Controls {
         if (event.target !== actionButton && event.target !== secondaryButton && event.target.closest?.('input,textarea,select,button,a,[contenteditable=true]')) return;
         event.preventDefault();
         if (!event.repeat) {
-          if (event.target === secondaryButton) this.arcadeAction('duck');
+          if (event.target === secondaryButton) secondaryAction();
           else this.primaryAction();
         }
         return;
@@ -172,7 +181,10 @@ export class Controls {
   }
 
   get me() { return this.session.state?.players[this.session.playerId]; }
-  canMove() { return this.session.connection === 'connected' && canMoveInParty(this.session.state?.phase, this.me, this.session.state?.gameId); }
+  canMove() {
+    const state = this.session.state;
+    return this.session.connection === 'connected' && canMoveInParty(state?.phase, this.me, state?.gameId, state?.roundElapsedMs);
+  }
 
   finishShape() {
     const state = this.session.state;
@@ -184,7 +196,7 @@ export class Controls {
   primaryAction() {
     if (inRopeArena(this.session.state)) this.ropeAction();
     else {
-      const action = { windup: 'wind', runner: this.me?.alive ? 'jump' : 'stun' }[this.session.state?.gameId];
+      const action = { windup: 'wind', rocket: 'left', runner: this.me?.alive ? 'jump' : 'stun' }[this.session.state?.gameId];
       if (action) this.arcadeAction(action);
     }
   }
@@ -195,6 +207,7 @@ export class Controls {
         !this.me?.connected || !this.me.participating) return;
     const now = this.arcadeTime(), me = this.visualRunner(this.me);
     if (state.gameId === 'windup' && (!me.alive || now >= WIND_MS || state.gameStage !== 'winding')) return;
+    if (state.gameId === 'rocket' && (!me.alive || now >= WIND_MS || state.gameStage !== 'fueling')) return;
     if (state.gameId === 'runner') {
       if (me.alive && (me.stunnedUntilMs > now || me.duckUntilMs > now ||
           me.jumpedAtMs >= 0 && now - me.jumpedAtMs < RUN_JUMP_MS)) return;

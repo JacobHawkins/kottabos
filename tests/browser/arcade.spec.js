@@ -1,7 +1,8 @@
 import { chromium, expect, test } from '@playwright/test';
 import { Client } from '@colyseus/sdk';
+import { GAME_CHOICES } from '../../shared/party.js';
 
-const games = { windup: 'Wind-up Rally', runner: 'Dash & Duck' };
+const games = { windup: 'Wind-up Rally', runner: 'Dash & Duck', rocket: 'Rocket Relay' };
 for (const [gameId, title] of Object.entries(games)) {
   test(`${title}: phone actions, shared game state, recovery and layout`, async ({ baseURL }, testInfo) => {
     const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
@@ -35,13 +36,29 @@ for (const [gameId, title] of Object.entries(games)) {
         }
       }, 40);
       await page.locator('#start-button').tap();
-      await expect(page.locator('[data-choice]')).toHaveCount(5);
+      await expect(page.locator('[data-choice]')).toHaveCount(GAME_CHOICES.length);
       await page.locator(`[data-choice="${gameId}"]`).tap();
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
       await expect.poll(() => state().gameId).toBe(gameId);
       await expect(page.locator('#game-container canvas')).toBeVisible();
       const action = page.locator('#rope-action');
-      if (gameId === 'windup') {
+      if (gameId === 'rocket') {
+        const right = page.locator('#duck-action');
+        await right.tap();
+        await action.tap();
+        await action.tap();
+        await right.tap();
+        await expect.poll(() => me().charge).toBe(2);
+        await page.locator('#game-container').focus();
+        await page.keyboard.down('KeyA');
+        await page.keyboard.press('KeyD');
+        await page.keyboard.down('KeyA'); // Holding Left through a Right press still counts once.
+        await page.keyboard.up('KeyA');
+        await expect.poll(() => me().charge).toBe(4);
+        await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => me().charge).toBe(6);
+      } else if (gameId === 'windup') {
 
         await action.tap();
         await expect.poll(() => me().charge).toBe(1);
@@ -139,8 +156,8 @@ for (const [gameId, title] of Object.entries(games)) {
         }
         await page.screenshot({ path: testInfo.outputPath(`${gameId}-${viewport.width}.png`) });
       }
-      if (gameId === 'windup') {
-        await expect.poll(() => state().gameStage, { timeout: 12000 }).toBe('racing');
+      if (gameId === 'windup' || gameId === 'rocket') {
+        await expect.poll(() => state().gameStage, { timeout: 12000 }).toBe(gameId === 'rocket' ? 'flight' : 'racing');
         await expect.poll(() => me().distance).toBeGreaterThan(0);
         await expect.poll(() => me().score, { timeout: 10000 }).toBe(1);
       }

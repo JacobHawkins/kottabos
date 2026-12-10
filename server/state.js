@@ -26,6 +26,8 @@ export const PlayerState = schema({
   lane: t.number().default(0),
   charge: t.number().default(0),
   distance: t.number().default(0),
+  fieldScore: t.uint16().default(0),
+  finishedAtMs: t.number().default(-1),
   hits: t.uint8().default(0),
   actionAtMs: t.number().default(-10000),
   duckUntilMs: t.number().default(0),
@@ -44,6 +46,11 @@ export const Standing = schema({
   outcome: t.string(), points: t.number(),
 }, 'Standing');
 
+export const PatternAttempt = schema({
+  id: t.string(), name: t.string(), color: t.string(), shape: t.string(),
+  accuracy: t.uint8(), trail: t.array('uint32'),
+}, 'PatternAttempt');
+
 export const PartyState = schema({
   code: t.string().default(''),
   hostId: t.string().default(''),
@@ -52,6 +59,8 @@ export const PartyState = schema({
   gameSelection: t.string().default('vote'),
   skipIntros: t.boolean().default(false),
   patterns: t.array('string'),
+  patternIndex: t.uint8().default(0),
+  patternGallery: t.array(PatternAttempt),
   sessionRound: t.number().default(0),
   gameId: t.string().default('platform'),
   mapName: t.string().default('Classic'),

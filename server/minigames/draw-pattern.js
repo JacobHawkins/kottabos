@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { prepare, rankedResult, validAction } from './arcade-common.js';
-import { PATTERNS, TRACE_MS, SHAPES_PER_ROUND, packPoint, unpackPoint } from '../../shared/pattern.js';
+import { PatternAttempt } from '../state.js';
+import { PATTERNS, SHAPE_MS, GALLERY_MS, SHAPES_PER_ROUND, packPoint, unpackPoint } from '../../shared/pattern.js';
 import { movePlayer } from '../../shared/movement.js';
 
 // Even spacing gives short and long edges equal weight per pixel of outline.
@@ -19,7 +20,9 @@ const samples = Object.fromEntries(Object.entries(PATTERNS).map(([id, outline]) 
 const quality = distance => Math.max(0, Math.min(1, (26 - distance) / 18));
 
 function startShape(state, p, drawing) {
-  const shape = state.patterns[p.traceIndex];
+  const shape = state.patterns[state.patternIndex];
+  p.traceIndex = state.patternIndex;
+  p.traceDone = false;
   Object.assign(p, PATTERNS[shape][0]);
   p.trail.clear();
   p.trail.push(packPoint(p.x, p.y));
@@ -30,15 +33,21 @@ function startShape(state, p, drawing) {
 }
 
 export function createRound(state) {
-  const round = prepare(state, { columns: 7, rows: 7, size: 64, name: 'Drawing board', duration: TRACE_MS });
+  const round = prepare(state, { columns: 7, rows: 7, size: 64, name: 'Drawing board',
+    duration: (SHAPE_MS + GALLERY_MS) * SHAPES_PER_ROUND });
+  state.patternIndex = 0;
+  state.gameStage = 'drawing';
+  state.stageEndsMs = SHAPE_MS;
+  state.patternGallery.clear();
   const pool = Object.keys(PATTERNS);
   state.patterns.clear();
   while (state.patterns.length < SHAPES_PER_ROUND) state.patterns.push(pool.splice(randomInt(pool.length), 1)[0]);
   round.drawings = new Map();
   for (const id of round.participantIds) {
     const p = state.players.get(id);
-    Object.assign(p, { traceIndex: 0, traceDone: false, traceAccuracy: 0 });
-    const drawing = { submitted: 0 };
+    p.traceAccuracy = 0;
+    // Retain the current pen through the gallery even if its owner leaves the room.
+    const drawing = { player: p, totalAccuracy: 0, latestAttempt: null };
     round.drawings.set(id, drawing);
     startShape(state, p, drawing);
   }
@@ -50,19 +59,9 @@ function currentAccuracy(drawing) {
   return drawing.coverage / drawing.best.length * drawing.goodInk / drawing.totalInk;
 }
 
-function finishShape(state, p, drawing) {
-  drawing.submitted += currentAccuracy(drawing);
-  p.traceAccuracy = Math.round(100 * drawing.submitted / state.patterns.length);
-  if (p.traceIndex + 1 === state.patterns.length) p.traceDone = true;
-  else {
-    p.traceIndex++;
-    startShape(state, p, drawing);
-  }
-}
-
-export function act(state, p, input, round) {
-  if (validAction(state, p, input, 'pattern') && !p.traceDone &&
-      input.action === 'finish' && input.stroke === p.traceIndex) finishShape(state, p, round.drawings.get(p.id));
+export function act(state, p, input) {
+  if (validAction(state, p, input, 'pattern') && state.gameStage === 'drawing' &&
+      input.action === 'finish' && input.stroke === p.traceIndex) p.traceDone = true;
 }
 
 // Preserve turns and reversals while keeping straight runs compact on reconnect.
@@ -106,24 +105,62 @@ function draw(state, p, drawing, input, dtMs) {
   Object.assign(p, next);
   recordTrail(p);
   const origin = marks[0];
-  if (drawing.coverage / marks.length >= .90 && Math.hypot(p.x - origin.x, p.y - origin.y) <= 13) finishShape(state, p, drawing);
+  if (drawing.coverage / marks.length >= .90 && Math.hypot(p.x - origin.x, p.y - origin.y) <= 13) p.traceDone = true;
+}
+
+function showGallery(state, round) {
+  state.gameStage = 'gallery';
+  state.stageEndsMs = state.roundElapsedMs + GALLERY_MS;
+  for (const drawing of round.drawings.values()) {
+    const p = drawing.player;
+    p.traceDone = true;
+    const accuracy = currentAccuracy(drawing);
+    drawing.totalAccuracy += accuracy;
+    p.traceAccuracy = Math.round(100 * drawing.totalAccuracy / (state.patternIndex + 1));
+    const attempt = new PatternAttempt({ id: p.id, name: p.name, color: p.color,
+      shape: state.patterns[state.patternIndex], accuracy: Math.round(100 * accuracy) });
+    if (drawing.totalInk > 0) {
+      attempt.trail.push(...p.trail);
+      const tip = packPoint(p.x, p.y);
+      if (attempt.trail.at(-1) !== tip) attempt.trail.push(tip);
+      drawing.latestAttempt = attempt;
+    }
+    state.patternGallery.push(attempt);
+  }
+}
+
+function finishRound(state, round) {
+  if ([...round.drawings.values()].some(({ player }) => state.players.has(player.id) && player.traceAccuracy > 0)) {
+    const result = rankedResult(state, round, 'traceAccuracy', '% accuracy');
+    for (const id of result.winnerIds) state.patternGallery.push(round.drawings.get(id).latestAttempt);
+    return result;
+  }
+  const metricsByPlayer = Object.fromEntries(round.participantIds.map(id => [id, { value: 0, label: '0%' }]));
+  round.outcome = { reason: 'ranked', winnerIds: [], pointsByPlayer: {}, metricsByPlayer, resultText: 'No scored traces this round.' };
+  return round.outcome;
 }
 
 export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   if (round.outcome) return round.outcome;
-  const step = Math.min(dtMs, TRACE_MS - state.roundElapsedMs);
+  const step = Math.min(dtMs, state.stageEndsMs - state.roundElapsedMs);
   state.roundElapsedMs += step;
-  const players = round.participantIds.map(id => state.players.get(id)).filter(Boolean);
-  for (const p of players) {
-    if (!p.traceDone) draw(state, p, round.drawings.get(p.id), inputs.get(p.id), step);
+  if (state.gameStage === 'gallery') {
+    if (state.roundElapsedMs < state.stageEndsMs) return null;
+    state.patternGallery.clear();
+    if (state.patternIndex + 1 === state.patterns.length) return finishRound(state, round);
+    state.patternIndex++;
+    state.gameStage = 'drawing';
+    state.stageEndsMs = state.roundElapsedMs + SHAPE_MS;
+    for (const drawing of round.drawings.values()) startShape(state, drawing.player, drawing);
+    return null;
   }
-  if (state.roundElapsedMs < TRACE_MS && players.some(p => !p.traceDone)) return null;
-  for (const p of players) {
-    if (p.traceDone) continue;
-    const drawing = round.drawings.get(p.id);
-    p.traceAccuracy = Math.round(100 * (drawing.submitted + currentAccuracy(drawing)) / state.patterns.length);
+  let waiting = false;
+  for (const drawing of round.drawings.values()) {
+    const p = drawing.player;
+    if (!state.players.has(p.id) || p.traceDone) continue;
+    draw(state, p, drawing, inputs.get(p.id), step);
+    if (!p.traceDone) waiting = true;
   }
-  if (players.some(p => p.traceAccuracy > 0)) return rankedResult(state, round, 'traceAccuracy', '% accuracy');
-  round.outcome = { reason: 'ranked', winnerIds: [], pointsByPlayer: {}, resultText: 'No scored traces this round.' };
-  return round.outcome;
+  if (!waiting || state.roundElapsedMs >= state.stageEndsMs) showGallery(state, round);
+  return null;
 }

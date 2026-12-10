@@ -1,4 +1,5 @@
 import { jumpArc, WIND_MS, windTrackY, RUNNER_X, RUNNER_CUE_MS, runnerObstacleX, runnerCue } from '../shared/arcade.js';
+import { drawLaunchRange, drawRocket } from './rocket-view.js';
 
 export const ARCADE_PAD = 20;
 const color = c => Number.parseInt(c.replace('#', ''), 16);
@@ -6,12 +7,18 @@ const runnerScale = count => count <= 6 ? 1.5 : 1;
 
 export function arcadeHeadline(state, now = state.roundElapsedMs) {
   const left = Math.max(0, Math.ceil((state.stageEndsMs - now) / 1000));
+  if (state.gameId === 'rocket') {
+    if (state.phase === 'countdown' || state.phase === 'intro') return 'LAUNCH RANGE · START ON LEFT';
+    if (state.phase === 'results') return 'FLIGHT DISTANCES';
+    return state.gameStage === 'fueling' ? 'FUEL YOUR ROCKET · ' + left + 's' : 'LIFTOFF · ' + left + 's';
+  }
   if (state.phase === 'countdown') return state.gameId === 'windup' ? 'GET READY TO WIND!' : 'GET READY · ↑ / W JUMPS · ↓ / S DUCKS';
   return state.gameId === 'windup' ? state.gameStage === 'winding' ? `WIND YOUR TOY · ${left}s` : `OVER THE HILLS! · ${left}s`
     : `${runnerCue(state, now)} · ${left}s`;
 }
 
 export function drawArcade(g, state, now, localId) {
+  if (state.gameId === 'rocket') return drawLaunchRange(g, state, now, localId, ARCADE_PAD);
   const pad = ARCADE_PAD, width = state.columns * state.cellSize, height = state.rows * state.cellSize;
   const players = Object.values(state.players).filter(p => p.participating);
   g.fillStyle(0x142b36).fillRoundedRect(pad, pad, width, height, 8);
@@ -64,6 +71,7 @@ export function drawArcade(g, state, now, localId) {
 }
 
 export function drawArcadePlayer(character, g, p, state, local, position, now = state.roundElapsedMs) {
+  if (state.gameId === 'rocket') return drawRocket(character, g, p, state, local, position, now, ARCADE_PAD);
   const toy = state.gameId === 'windup', cursor = !p.alive && !toy;
   character.container.setVisible(p.participating);
   if (!p.participating) return;

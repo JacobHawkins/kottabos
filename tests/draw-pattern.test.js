@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRound, updateRound, act } from '../server/minigames/draw-pattern.js';
 import { PartyState, PlayerState } from '../server/state.js';
-import { PATTERNS, TRACE_MS } from '../shared/pattern.js';
+import { PATTERNS, GALLERY_MS, SHAPE_MS, unpackPoint } from '../shared/pattern.js';
 import { PLAYER_SPEED, STEP_MS } from '../shared/constants.js';
 
 function setup() {
@@ -18,8 +18,9 @@ function setup() {
 test('closed traces in either direction score accurately and tied leaders share the win', () => {
   const { state, players: [a, b, c], step, submit } = setup();
   assert.equal(new Set(state.patterns).size, 3);
-  for (let i = 0; i < 3; i++) submit(c);
   for (let i = 0; i < state.patterns.length; i++) {
+    submit(c);
+    assert.equal(c.traceIndex, i);
     const outline = [...PATTERNS[state.patterns[i]]];
     if (i === 1) outline.reverse();
     assert.deepEqual([a.x, a.y], [outline[0].x, outline[0].y]);
@@ -35,17 +36,27 @@ test('closed traces in either direction score accurately and tied leaders share 
         step(new Map([[a.id, direction], [b.id, direction]]));
       }
     }
-    assert.ok(a.traceIndex > i || a.traceDone);
+    assert.equal(a.traceDone, true);
+    assert.equal(state.gameStage, 'gallery');
+    assert.equal(state.patternGallery.length, 3);
+    const [first, second, blank] = state.patternGallery;
+    assert.equal(first.shape, state.patterns[i]);
+    assert.ok(first.accuracy >= 96);
+    assert.equal(first.accuracy, second.accuracy);
+    assert.ok(first.trail.length > 2);
+    assert.equal(blank.accuracy, 0);
+    assert.equal(blank.trail.length, 0);
+    step(new Map(), GALLERY_MS);
   }
   assert.ok(a.traceAccuracy >= 96);
   assert.equal(a.traceAccuracy, b.traceAccuracy);
   assert.equal(c.traceAccuracy, 0);
-  assert.ok(state.roundElapsedMs < TRACE_MS);
   assert.deepEqual(step().pointsByPlayer, { A: 1, B: 1 });
+  assert.deepEqual(Array.from(state.patternGallery, p => [p.id, p.shape]), [['A', state.patterns[2]], ['B', state.patterns[2]]]);
 });
 
-test('time limit counts partial traces, rejects stale submissions and gives a sole leader three points', () => {
-  const { state, players: [a, b], step, submit } = setup();
+test('partial traces and blank entries survive the deadline; latest ink follows the winner through later blank shapes', () => {
+  const { state, players: [a, b, c], step, submit } = setup();
   const target = PATTERNS[state.patterns[0]][1];
   const dx = target.x - a.x, dy = target.y - a.y, length = Math.hypot(dx, dy);
   const move = { x: dx / length, y: dy / length, stroke: 0 };
@@ -58,19 +69,54 @@ test('time limit counts partial traces, rejects stale submissions and gives a so
   assert.ok(a.trail.length >= 2);
   b.connected = false;
   submit(b);
-  assert.equal(b.traceIndex, 0);
-  const result = step(new Map(), TRACE_MS);
+  assert.equal(b.traceDone, false);
+  state.players.delete(c.id);
+  step(new Map(), SHAPE_MS);
+  const tip = { x: Math.round(a.x), y: Math.round(a.y) };
+  const gallery = state.patternGallery.toJSON();
+  assert.deepEqual(gallery.map(entry => entry.id), ['A', 'B', 'C']);
+  assert.deepEqual(unpackPoint(gallery[0].trail.at(-1)), tip);
+  assert.equal(gallery[1].accuracy, 0);
+  assert.deepEqual(gallery[2].trail, []);
+  submit(a);
+  step(new Map([[a.id, move]]), GALLERY_MS - 100);
+  assert.deepEqual(state.patternGallery.toJSON(), gallery);
+  step(new Map(), 100);
+  assert.equal(a.traceIndex, 1);
+  assert.equal(state.gameStage, 'drawing');
+  assert.equal(state.patternGallery.length, 0);
+  const newOrigin = { x: a.x, y: a.y };
+  step(new Map([[a.id, move]]));
+  submit(a, { stroke: 0 });
+  assert.equal(a.traceDone, false);
+  assert.deepEqual({ x: a.x, y: a.y }, newOrigin);
+  b.connected = true;
+  for (let i = 1; i < 3; i++) {
+    submit(a); submit(b);
+    step();
+    assert.equal(state.gameStage, 'gallery');
+    step(new Map(), GALLERY_MS);
+  }
+  const result = step();
   assert.deepEqual(result.pointsByPlayer, { A: 3 });
-  assert.ok(a.traceAccuracy > 0 && a.traceAccuracy < 34);
+  assert.equal(a.traceAccuracy, Math.round(gallery[0].accuracy / 3));
+  assert.deepEqual(state.patternGallery.toJSON(), [gallery[0]]);
   assert.equal(step(), result);
 });
 
-test('blank submissions end the round without awarding points', () => {
-  const { players, step, submit } = setup();
-  for (const p of players) {
-    submit(p); submit(p, { stroke: 0 });
-    assert.equal(p.traceIndex, 1);
-    submit(p); submit(p);
+test('early submissions wait for the party, duplicate finishes are harmless, and three blank galleries award no points', () => {
+  const { state, players: [a, b, c], step, submit } = setup();
+  for (let i = 0; i < 3; i++) {
+    submit(a); submit(a);
+    step(new Map([[a.id, { x: 1, y: 0, stroke: i }]]));
+    assert.equal(a.trail.length, 1);
+    assert.equal(state.gameStage, 'drawing');
+    assert.equal(a.traceIndex, i);
+    submit(b); submit(c);
+    step();
+    assert.deepEqual(state.patternGallery.toJSON().map(entry => entry.accuracy), [0, 0, 0]);
+    step(new Map(), GALLERY_MS);
   }
   assert.deepEqual(step().winnerIds, []);
+  assert.equal(state.patternGallery.length, 0);
 });
