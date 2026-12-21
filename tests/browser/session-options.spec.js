@@ -95,6 +95,7 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await late.locator('#nickname').fill('Iris');
     await host.locator('#start-button').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
+    await expect(audio(host)).toHaveAttribute('src', /samurai-x/);
     await expect(host.locator('[data-choice]')).toHaveCount(Object.keys(MINIGAMES).length);
     await expect(guest.locator('#stop-button')).toBeHidden();
     await guest.locator('[data-choice="platform"]').click();
@@ -112,11 +113,12 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await late.locator('#join-party').click();
     await expect(late.locator('.local-player')).toContainText('SPECTATING');
     await expect(host.locator('#standings tr')).toHaveCount(2);
-    await expect(audio(host)).toHaveAttribute('src', /brink.*wav/);
-    await expect(host.locator('#music-song option:checked')).toHaveText('Auto · Last Light');
+    await expect(audio(host)).toHaveAttribute('src', /ghost-fighter/);
+    await expect(host.locator('#music-song option:checked')).toHaveText('Auto · Ghost Fighter');
     await expect(host.locator('#standings tr').first()).toContainText('Tied winner');
     await expect.poll(() => late.locator('#standings').innerText()).toBe(await host.locator('#standings').innerText());
     await late.locator('[data-choice="rope"]').click({ timeout: 12000 });
+    await expect(audio(late)).toHaveAttribute('src', /ghost-fighter/);
     await expect(late.locator('#intro-title')).toHaveText('Jump Wheel');
     await expect(host.locator('#round-label')).toContainText('Round 2');
     await expect(audio(host)).toHaveAttribute('src', /Mario-Castle/);

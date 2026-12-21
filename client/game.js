@@ -9,7 +9,7 @@ import { drawPattern } from './pattern-view.js';
 import { inArcade, runnerCue } from '../shared/arcade.js';
 import { ARCADE_PAD, arcadeHeadline, drawArcade, drawArcadePlayer } from './arcade-view.js';
 import { inRopeArena } from '../shared/rope.js';
-import { COURT_WIDTH, COURT_HEIGHT, drawCourt, drawRopePlayer } from './rope-view.js';
+import { COURT_WIDTH, COURT_HEIGHT, createJumpGuide, drawCourt, drawRopePlayer } from './rope-view.js';
 
 import { drawRocks, rockControls } from './rock-view.js';
 import { drawBrink } from './brink-view.js';
@@ -37,7 +37,7 @@ function createCharacter(scene, seat) {
   return { container, label, ring, base, sprite, seat };
 }
 
-export function createGame(session, controls, cue) {
+export function createGame(session, controls, cue, jumpButton, playJumpCue) {
   let scene;
   // When the board is wider than the viewport proportionally, free up both
   // sides. Use the logical game size so moving the controls cannot flip this.
@@ -62,6 +62,7 @@ export function createGame(session, controls, cue) {
       this.events.once('shutdown', () => this.aim.destroy());
       this.projectiles = this.add.graphics().setDepth(2000);
       this.ropeLayer = this.add.graphics();
+      this.jumpGuide = createJumpGuide(this, jumpButton, playJumpCue);
       this.courtMarks = this.add.graphics().setDepth(2);
       this.arcadeTitle = this.add.text(340, 16, '', {
         fontFamily: 'system-ui', fontSize: '18px', fontStyle: 'bold', color: '#ffefc6',
@@ -122,6 +123,7 @@ export function createGame(session, controls, cue) {
       this.ropeLayer.clear();
       this.courtMarks.clear();
       const now = rope ? controls.ropeTime() : 0;
+      const prompt = this.jumpGuide(rope ? state : null, session, controls, now);
       const arcadeNow = arcade ? controls.arcadeTime() : 0;
       this.arcadeTitle.setVisible(arcade);
       if (village) drawVillage(graphics, state, PADDING, time);
@@ -140,7 +142,7 @@ export function createGame(session, controls, cue) {
         }
         this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow));
         drawArcade(graphics, state, arcadeNow, session.playerId);
-      } else if (rope) drawCourt(graphics, this.ropeLayer, state, now);
+      } else if (rope) drawCourt(graphics, this.ropeLayer, state, now, prompt);
       else if (field && state.gameId === 'territory') drawTerritory(graphics, state, PADDING);
       else if (field && state.gameId === 'bites') drawMeadow(graphics, state, PADDING, time);
       else if (field) drawMaze(graphics, state, PADDING);
