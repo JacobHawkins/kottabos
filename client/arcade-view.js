@@ -17,97 +17,177 @@ export function arcadeHeadline(state, now = state.roundElapsedMs) {
     : `${runnerCue(state, now)} · ${left}s`;
 }
 
-export function drawArcade(g, state, now, localId) {
-  if (state.gameId === 'rocket') return drawLaunchRange(g, state, now, localId, ARCADE_PAD);
-  const pad = ARCADE_PAD, width = state.columns * state.cellSize, height = state.rows * state.cellSize;
-  const players = Object.values(state.players).filter(p => p.participating);
-  g.fillStyle(0x142b36).fillRoundedRect(pad, pad, width, height, 8);
-  const next = state.entities.filter(e => e.due > now).sort((a, b) => a.due - b.due)[0];
-  const spacing = 448 / Math.max(1, state.laneCount), scale = runnerScale(state.laneCount);
-  for (const p of players) {
-    const y = pad + p.lane, paint = color(p.color), local = p.id === localId;
-    if (state.gameId === 'windup') {
-      const track = x => pad + windTrackY(x, p.lane, state.laneCount);
-      g.lineStyle(local ? 4 : 2, paint, local ? .85 : .45);
-      g.beginPath().moveTo(pad + 40, track(40));
-      for (let x = 44; x <= 600; x += 4) g.lineTo(pad + x, track(x));
-      g.strokePath();
-      // Start and distance markers follow the same hills as the wheels.
-      for (let x = 40; x <= 600; x += 140) g.lineStyle(2, 0xe8e7cf, .4).lineBetween(pad + x, track(x) - 4, pad + x, track(x) + 4);
-    } else {
-      g.fillStyle(paint, local ? .17 : .045).fillRect(pad + 8, y - Math.min(34 * scale, spacing - 5), width - 16, Math.min(40 * scale, spacing - 1));
-      g.lineStyle(local ? 2 : 1, local ? 0xf3f6dc : paint, local ? .8 : .4).lineBetween(pad + 8, y, pad + width - 8, y);
-      if (p.alive && next) {
-        const cueWidth = RUNNER_CUE_MS / next.power * 510;
-        const ready = next.due - now <= RUNNER_CUE_MS;
-        const cueColor = next.kind === 'hurdle' ? 0xffbd69 : 0xc5a0ff;
-        g.fillStyle(cueColor, ready ? .25 : .08).fillRect(pad + RUNNER_X, y - 30 * scale, cueWidth, 30 * scale);
-        g.lineStyle(2, cueColor, .8).lineBetween(pad + RUNNER_X + cueWidth, y - 30 * scale, pad + RUNNER_X + cueWidth, y);
-      }
-      // The collision line is exactly the runner's feet, not an obstacle's leading edge.
-      g.lineStyle(2, 0xffffff, .5).lineBetween(pad + RUNNER_X, y - 33 * scale, pad + RUNNER_X, y + 4);
-      for (const e of state.entities) {
-        if (!p.alive) continue;
-        const x = pad + runnerObstacleX(e, now);
-        const alpha = now > e.due ? .35 : 1;
-        if (e.kind === 'hurdle') {
-          g.fillStyle(0xf5aa57, alpha).fillRoundedRect(x - 8 * scale, y - 11 * scale, 16 * scale, 11 * scale, 2);
-          g.lineStyle(2, 0xfff0c6, alpha).lineBetween(x - 8 * scale, y - 11 * scale, x + 8 * scale, y - 11 * scale);
-          // Up arrow makes the action legible without relying on color.
-          g.lineBetween(x, y - 17 * scale, x, y - 26 * scale).lineBetween(x, y - 26 * scale, x - 4 * scale, y - 22 * scale).lineBetween(x, y - 26 * scale, x + 4 * scale, y - 22 * scale);
-        } else {
-          g.fillStyle(0xba94ef, alpha).fillRoundedRect(x - 13 * scale, y - 31 * scale, 26 * scale, 17 * scale, 3);
-          g.lineStyle(2, 0xf6e7ff, alpha).lineBetween(x, y - 27 * scale, x, y - 19 * scale)
-            .lineBetween(x, y - 19 * scale, x - 4 * scale, y - 23 * scale).lineBetween(x, y - 19 * scale, x + 4 * scale, y - 23 * scale);
-          // A visible gap under the overhead bar shows where a duck fits.
-          g.lineStyle(1, 0xd9c7f8, .4 * alpha).lineBetween(x, y - 12 * scale, x, y);
-        }
-      }
-    }
+function drawTrack(g, lane, count, paint, local) {
+  // The rails follow the same slope as the wheels.
+  const track = x => ARCADE_PAD + windTrackY(x, lane, count);
+  const points = [];
+  for (let x = 40; x <= 600; x += 5) points.push({ x: ARCADE_PAD + x, y: track(x) + 5 });
+  g.lineStyle(14, 0x281d34).strokePoints(points);
+  g.lineStyle(10, local ? 0xac6146 : 0x70505a).strokePoints(points);
+  g.lineStyle(3, paint, local ? 1 : .55).strokePoints(points);
+  for (let i = 0; i < points.length; i += 4) {
+    const { x, y } = points[i];
+    g.fillStyle(0xffdd99, .6).fillRect(x - 1, y - 4, 2, 2);
+    g.fillStyle(0x1a142f, .55).fillRect(x - 1, y + 2, 2, 3);
   }
-  if (state.gameId === 'windup' && state.gameStage === 'winding') {
-    g.fillStyle(0xa7edc6).fillRect(pad + 10, pad + height - 15, (width - 20) * Math.min(1, now / WIND_MS), 4);
+  for (let x = 40; x <= 600; x += 140) {
+    const u = ARCADE_PAD + x, y = track(x);
+    g.fillStyle(0x3d233a).fillRect(u - 4, y - 3, 8, 15);
+    g.fillStyle(0xecac6a).fillRect(u - 3, y - 1, 6, 3).fillRect(u - 2, y + 2, 4, 6);
+    if (x === 600) {
+      g.fillStyle(0xffd389).fillRect(u - 1, y - 23, 2, 23);
+      g.fillStyle(0xf9e6c4).fillRect(u + 1, y - 23, 16, 8);
+      for (let i = 0; i < 4; i++) g.fillStyle(0x1e1834).fillRect(u + 1 + i * 4, y - 23 + i % 2 * 4, 4, 4);
+    }
   }
 }
 
+function obstacle(g, entity, now, y, scale) {
+  const x = ARCADE_PAD + runnerObstacleX(entity, now);
+  const alpha = now > entity.due ? .35 : 1;
+  const s = scale;
+  if (entity.kind === 'hurdle') {
+    g.fillStyle(0x52253b, alpha).fillRect(x - 11 * s, y - 12 * s, 22 * s, 12 * s);
+    g.fillStyle(0xff8437, alpha).fillRect(x - 9 * s, y - 11 * s, 18 * s, 10 * s);
+    g.fillStyle(0xffcd6a, alpha).fillRect(x - 11 * s, y - 12 * s, 22 * s, 3 * s);
+    g.fillStyle(0xad402c, alpha).fillRect(x - 6 * s, y - 8 * s, 3 * s, 6 * s).fillRect(x + 3 * s, y - 8 * s, 3 * s, 6 * s);
+    // Up/down arrows keep both actions readable without color.
+    g.fillStyle(0xfff2be, alpha).fillTriangle(x, y - 30 * s, x - 7 * s, y - 22 * s, x + 7 * s, y - 22 * s)
+      .fillRect(x - 2 * s, y - 22 * s, 4 * s, 6 * s);
+  } else {
+    g.fillStyle(0x412160, alpha).fillRect(x - 15 * s, y - 32 * s, 30 * s, 18 * s);
+    g.fillStyle(0x9452ed, alpha).fillRect(x - 13 * s, y - 31 * s, 26 * s, 14 * s);
+    g.fillStyle(0xd5b3ff, alpha).fillRect(x - 15 * s, y - 17 * s, 30 * s, 3 * s);
+    g.fillStyle(0xfbf1ff, alpha).fillTriangle(x, y - 17 * s, x - 6 * s, y - 24 * s, x + 6 * s, y - 24 * s)
+      .fillRect(x - 2 * s, y - 30 * s, 4 * s, 7 * s);
+  }
+}
+
+function drawSprint(g, state, now, localId) {
+  const next = state.entities.filter(e => e.due > now).sort((a, b) => a.due - b.due)[0];
+  const scale = runnerScale(state.laneCount);
+  const pad = ARCADE_PAD, width = state.columns * state.cellSize, contact = pad + RUNNER_X;
+  for (const p of Object.values(state.players)) {
+    if (!p.participating || !p.alive) continue;
+    const y = pad + p.lane, paint = color(p.color), local = p.id === localId;
+    g.fillStyle(0x151934, .72).fillRect(pad, y - 32 * scale, width, 32 * scale);
+    g.fillStyle(paint, local ? .21 : .055).fillRect(pad, y - 32 * scale, width, 32 * scale);
+    g.fillStyle(0x452940).fillRect(pad, y, width, 5);
+    g.fillStyle(local ? 0xffdf96 : 0xb27e67).fillRect(pad, y, width, 2);
+    for (let i = 0; i < 16; i++) {
+      const x = pad + (i * 40 + 40 - now / 8 % 40);
+      g.fillStyle(0x1b1834).fillRect(x - 2, y, 2, 5);
+    }
+    if (next) {
+      const cueWidth = RUNNER_CUE_MS / next.power * 510;
+      const ready = next.due - now <= RUNNER_CUE_MS;
+      const cueColor = next.kind === 'hurdle' ? 0xffa145 : 0xbb84ff;
+      g.fillStyle(cueColor, ready ? .42 : .15).fillRect(contact, y - 30 * scale, cueWidth, 30 * scale);
+      g.lineStyle(ready ? 4 : 2, cueColor).lineBetween(contact + cueWidth, y - 30 * scale, contact + cueWidth, y);
+    }
+    // The contact line passes precisely through the runner's feet.
+    g.lineStyle(2, 0xffffff, .8).lineBetween(contact, y - 33 * scale, contact, y + 4);
+    for (const e of state.entities) obstacle(g, e, now, y, scale);
+  }
+}
+
+export function drawArcade(g, state, now, localId) {
+  const pad = ARCADE_PAD, width = state.columns * state.cellSize, height = state.rows * state.cellSize;
+  if (state.gameId === 'rocket') drawLaunchRange(g, state, now, localId, pad);
+  else {
+    g.fillStyle(0x101632, .49).fillRect(0, 0, width + 2 * pad, height + 2 * pad);
+    if (state.gameId === 'windup') {
+      for (const p of Object.values(state.players)) {
+        if (p.participating) drawTrack(g, p.lane, state.laneCount, color(p.color), p.id === localId);
+      }
+    } else drawSprint(g, state, now, localId);
+  }
+  g.fillStyle(0x12142b, .91).fillRect(0, 0, width + 2 * pad, 32);
+  g.fillStyle(0xd49153).fillRect(0, 31, width + 2 * pad, 1);
+  for (const x of [pad, pad + width]) {
+    g.fillStyle(0xf9d28c).fillTriangle(x - 8, 16, x + 8, 16, x, 8).fillTriangle(x - 8, 16, x + 8, 16, x, 24);
+  }
+  if (state.gameStage === 'winding' || state.gameStage === 'fueling') {
+    const progress = Math.max(0, Math.min(1, now / WIND_MS));
+    const y = pad + height - 6;
+    g.fillStyle(0x21172a).fillRect(pad, y, width, 10);
+    g.lineStyle(1, 0xf6c082).strokeRect(pad, y, width, 10);
+    g.fillStyle(0xf5ba70).fillRect(pad + 3, y + 3, (width - 6) * progress, 4);
+  }
+}
+
+function chariot(g, x, y, p, count, paint) {
+  const trackX = x - ARCADE_PAD;
+  const slope = (windTrackY(trackX + 1, p.lane, count) - windTrackY(trackX - 1, p.lane, count)) / 2;
+  // Bronze wind-up key turns with each accepted press.
+  const back = y - slope * 16;
+  g.lineStyle(3, 0xffdc89).lineBetween(x - 14, back - 6, x - 19, back - 22);
+  g.strokeEllipse(x - 19, back - 22, p.charge % 2 ? 12 : 5, 6);
+  g.lineStyle(10, 0x3d2136).lineBetween(x - 17, back - 8, x + 17, y + slope * 17 - 8);
+  g.lineStyle(6, paint).lineBetween(x - 17, back - 8, x + 17, y + slope * 17 - 8);
+  for (const offset of [-10, 10]) {
+    const ax = x + offset, ay = y - 4 + slope * offset;
+    g.fillStyle(0x24152b).fillCircle(ax, ay, 7);
+    g.lineStyle(2, 0xe7a250).strokeCircle(ax, ay, 5);
+    g.fillStyle(0xffffc4).fillCircle(ax, ay, 2);
+  }
+}
+
+function drawDriver(character, g, p, state, local, position, now) {
+  const rocket = state.gameId === 'rocket', count = state.laneCount;
+  const x = ARCADE_PAD + position.x;
+  const y = ARCADE_PAD + (rocket ? position.y - 9 : windTrackY(position.x, p.lane, count));
+  const scale = rocket ? .44 : Math.min(.8, 5.6 / count);
+  const feet = y + (rocket ? 8 : -8);
+  const paint = color(p.color);
+  if (rocket) drawRocket(g, p, state, x, y, paint, now);
+  else chariot(g, x, y, p, count, paint);
+  character.container.setPosition(x, feet).setDepth(10 + y).setScale(scale);
+  character.ring.setVisible(false);
+  character.base.setVisible(false);
+  character.badge.setVisible(false);
+  const charging = state.gameStage === 'winding' || state.gameStage === 'fueling';
+  const metric = charging ? p.charge + (rocket ? ' fuel' : ' winds') : p.distance + (rocket ? ' m' : ' cm');
+  // Adjacent hills can bring the cars close. Put each readout beside its driver
+  // and keep it on the lane's center line through the whole race.
+  const label = character.label.setVisible(true).setFontSize(Math.round((count > 8 ? 15 : 18) / scale));
+  label.setText((local ? 'YOU' : character.number) + ' · ' + metric);
+  const offset = (x < 340 ? 1 : -1) * (label.width / 2 + (rocket && x >= 340 ? 52 : 34) / scale);
+  label.setPosition(offset, (ARCADE_PAD + p.lane - 12 - feet) / scale);
+}
+
 export function drawArcadePlayer(character, g, p, state, local, position, now = state.roundElapsedMs) {
-  if (state.gameId === 'rocket') return drawRocket(character, g, p, state, local, position, now, ARCADE_PAD);
-  const toy = state.gameId === 'windup', cursor = !p.alive && !toy;
   character.container.setVisible(p.participating);
   if (!p.participating) return;
-  const count = state.laneCount, scale = toy ? 1 : runnerScale(count);
-  const x = ARCADE_PAD + position.x, y = ARCADE_PAD + (toy ? windTrackY(position.x, p.lane, count) : position.y);
-  const paint = color(p.color);
-  character.container.setRotation(0).setPosition(x, y).setDepth(10 + y).setAlpha(p.connected ? 1 : .5).setScale(.68 * scale);
-  character.ring.setVisible(local);
-  character.label.setVisible(local || toy);
-  const metric = toy ? state.gameStage === 'winding' ? `${p.charge} winds` : `${p.distance} cm` : `${p.hits}/3`;
-  character.label.setFontSize(18).setText(`${local ? 'YOU' : character.number} · ${metric}`).setPosition(toy && state.gameStage === 'winding' ? 45 : 0, -45);
-  if (cursor) {
-    g.lineStyle(2, paint, .9).strokeCircle(x, y, 28);
-    g.lineBetween(x - 34, y, x + 34, y).lineBetween(x, y - 34, x, y + 34);
+  character.container.setRotation(0).setAlpha(p.connected ? 1 : .5);
+  if (state.gameId !== 'runner') return drawDriver(character, g, p, state, local, position, now);
+  const x = ARCADE_PAD + position.x, y = ARCADE_PAD + position.y, paint = color(p.color);
+  const scale = runnerScale(state.laneCount);
+  character.container.setPosition(x, y).setDepth(10 + y);
+  character.ring.setVisible(p.alive && local);
+  character.label.setVisible(local);
+  if (!p.alive) {
+    character.sprite.setVisible(false);
+    character.base.setVisible(false);
+    character.badge.setVisible(false);
+    character.container.setScale(1);
+    if (local) g.lineStyle(6, 0x18182f, .9).strokeCircle(x, y, 28);
+    g.lineStyle(local ? 3 : 2, paint, local ? 1 : .55).strokeCircle(x, y, 28);
+    for (const side of [-1, 1]) {
+      g.lineBetween(x + side * 18, y, x + side * 36, y).lineBetween(x, y + side * 18, x, y + side * 36);
+    }
     if (now - p.actionAtMs < 250) g.fillStyle(paint, .2).fillCircle(x, y, 28);
-    character.label.setText(local ? 'YOUR RETICLE' : character.number);
+    const label = character.label.setFontSize(14).setText('YOU');
+    // Keep the label behind the contact line when aiming at a runner.
+    label.setPosition((x < 90 ? 1 : -1) * (42 + label.width / 2), Math.max(0, 46 - y));
     return;
   }
-  if (toy) {
-    const slope = (windTrackY(position.x + 1, p.lane, count) - windTrackY(position.x - 1, p.lane, count)) / 2;
-    const angle = Math.atan(slope), cos = Math.cos(angle), sin = Math.sin(angle);
-    const point = (a, b) => ({ x: x + a * cos - b * sin, y: y + a * sin + b * cos });
-    for (const offset of [-8, 8]) {
-      const wheel = point(offset, -3);
-      g.fillStyle(0x091922).fillCircle(wheel.x, wheel.y, 5);
-      g.fillStyle(0xaac5ce).fillCircle(wheel.x, wheel.y, 2);
-    }
-    const key = point(0, -26), base = point(0, -19);
-    g.lineStyle(2, 0xffe6aa).lineBetween(base.x, base.y, key.x, key.y);
-    g.strokeEllipse(key.x, key.y, p.charge % 2 ? 12 : 5, 5);
-  } else {
-    character.container.setY(y - jumpArc(p.jumpedAtMs, now) * 25 * scale);
-    if (p.duckUntilMs > now) character.container.setScale(.47 * scale);
-    if (p.stunnedUntilMs > now) g.lineStyle(3, 0xfff099).strokeCircle(x, y - 20, 17);
-    if (p.dingAtMs >= 0 && now - p.dingAtMs >= 0 && now - p.dingAtMs < 300) {
-      g.lineStyle(3, 0xff775e, 1 - (now - p.dingAtMs) / 300).strokeCircle(x, y - 12, 21);
-    }
+  const lift = jumpArc(p.jumpedAtMs, now) * 25 * scale;
+  const size = (p.duckUntilMs > now ? .34 : .68) * scale;
+  character.container.setY(y - lift).setScale(size);
+  character.label.setFontSize(Math.round(15 / size)).setText('YOU · ' + p.hits + '/3').setPosition(-69 / size, (lift - 16) / size);
+  if (p.stunnedUntilMs > now) g.lineStyle(3, 0xfff099).strokeCircle(x, y - 20, 17);
+  if (p.dingAtMs >= 0 && now - p.dingAtMs >= 0 && now - p.dingAtMs < 300) {
+    g.lineStyle(3, 0xff775e, 1 - (now - p.dingAtMs) / 300).strokeCircle(x, y - 12, 21);
   }
 }

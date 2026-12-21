@@ -25,8 +25,42 @@ let session, controls, game, loadingGame;
 let lastRoster = '';
 let clockOffset = 0;
 const invitationCode = new URL(location.href).searchParams.get('room')?.toUpperCase() || '';
-if (/^[A-Z]{6}$/.test(invitationCode)) $('room-code').value = invitationCode;
+if (/^[A-Z]{6}$/.test(invitationCode)) {
+  $('room-code').value = invitationCode;
+  // Put the invited action first visually and in the keyboard tab order.
+  $('join-form').append($('join-divider'), $('create-party'));
+  $('join-divider').textContent = 'or start a new party';
+  $('join-party').className = 'primary';
+  $('create-party').className = 'secondary full';
+}
 try { $('nickname').value = localStorage.getItem('kottabos.nickname') || ''; } catch { /* Optional convenience. */ }
+
+function gameIcon(id) {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(icon.namespaceURI, 'use');
+  icon.setAttribute('class', 'icon');
+  icon.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', '#icon-' + id);
+  icon.append(use);
+  return icon;
+}
+
+for (const id of GAME_CHOICES) {
+  const entry = document.createElement('details');
+  const title = document.createElement('summary');
+  title.append(gameIcon(id), MINIGAMES[id]);
+  const body = document.createElement('p');
+  body.textContent = GAME_HELP[id];
+  entry.append(title, body);
+  $('game-list').append(entry);
+}
+
+// Each color maps to a single cell of the four-by-four character sheet.
+function setCharacter(target, color) {
+  const seat = PLAYER_COLORS.indexOf(color);
+  target.style.setProperty('--player-color', color);
+  target.style.setProperty('--portrait', (seat % 4) * 100 / 3 + '% ' + Math.floor(seat / 4) * 100 / 3 + '%');
+}
 
 function notice(message) {
   $('notice').textContent = message;
@@ -60,8 +94,13 @@ async function ensureGame() {
 }
 
 function reset({ clearInvite }) {
+  $('invitation-feedback').textContent = '';
   if (clearInvite) {
     $('room-code').value = '';
+    $('join-form').append($('create-party'), $('join-divider'), document.querySelector('.join-row'));
+    $('join-divider').textContent = 'or join with a code';
+    $('join-party').className = 'secondary';
+    $('create-party').className = 'primary full';
     const url = new URL(location.href);
     if (url.searchParams.has('room')) {
       url.searchParams.delete('room');
@@ -81,6 +120,7 @@ function reset({ clearInvite }) {
   game = null;
   $('home').hidden = false;
   $('party').hidden = true;
+  delete $('party').dataset.phase;
   $('results-panel').hidden = true;
   $('leave-button').hidden = true;
   document.body.classList.remove('is-playing', 'in-session');
@@ -102,7 +142,7 @@ function renderRoster(state) {
     row.classList.toggle('local-player', player.id === session.playerId);
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
-    avatar.style.setProperty('--player-color', player.color);
+    setCharacter(avatar, player.color);
     avatar.textContent = String(PLAYER_COLORS.indexOf(player.color) + 1).padStart(2, '0');
     avatar.setAttribute('aria-label', `Player ${Number(avatar.textContent)}`);
     const info = document.createElement('div');
@@ -157,6 +197,10 @@ function renderRoster(state) {
       for (const value of values) {
         const cell = document.createElement('td');
         cell.textContent = value;
+        if (row.cells.length === 1 && state.players[entry.id]) {
+          cell.dataset.portrait = '';
+          setCharacter(cell, state.players[entry.id].color);
+        }
         row.append(cell);
       }
       return row;
@@ -180,7 +224,7 @@ function renderOptions(state, me, host, online) {
     if (select.dataset.locked !== me.color || taken.has(select.value)) select.value = me.color;
     select.dataset.locked = me.color;
     select.disabled = !online;
-    $('color-preview').style.background = select.value;
+    setCharacter($('color-preview'), select.value);
     const locked = select.value === me.color;
     $('lock-color').disabled = locked || !online;
     $('lock-color').textContent = locked ? 'Locked in' : 'Lock in';
@@ -206,7 +250,10 @@ function renderOptions(state, me, host, online) {
       const button = document.createElement('button');
       button.className = 'secondary';
       button.dataset.choice = choice;
-      button.append(document.createElement('span'), document.createElement('small'));
+      if (gameVote) button.append(gameIcon(choice));
+      const label = document.createElement('span');
+      label.textContent = gameVote ? MINIGAMES[choice] : mapLabels[choice];
+      button.append(label, document.createElement('small'));
       button.onclick = () => session.send('vote', { phase: session.state.phase, round: session.state.round, choice });
       return button;
     }));
@@ -214,9 +261,7 @@ function renderOptions(state, me, host, online) {
   for (const button of $('vote-options').children) {
     const choice = button.dataset.choice;
     const count = Object.values(state.players).filter(p => p.vote === choice).length;
-    const label = gameVote ? MINIGAMES[choice] : mapLabels[choice];
     const total = count === 1 ? '1 vote' : count + ' votes';
-    if (button.firstElementChild.textContent !== label) button.firstElementChild.textContent = label;
     if (button.lastElementChild.textContent !== total) button.lastElementChild.textContent = total;
     button.setAttribute('aria-pressed', String(me?.vote === choice));
     button.disabled = !online;
@@ -232,7 +277,6 @@ function renderRope(state, me, online) {
   $('duck-action').hidden = true;
   if (pattern) {
     $('party').dataset.game = 'pattern';
-    $('platform-guide').hidden = $('rope-guide').hidden = $('arcade-guide').hidden = true;
     $('rope-controls').hidden = true;
     $('rope-hud').hidden = false;
     const shape = 'Shape ' + (state.patternIndex + 1) + ' of ' + state.patterns.length + ' · ' + state.patterns[state.patternIndex];
@@ -243,14 +287,10 @@ function renderRope(state, me, online) {
     $('game-container').setAttribute('aria-label', 'Drawing board. ' + GAME_HELP.pattern);
     return;
   }
-  $('arcade-guide').hidden = !arcade;
   if (inFieldGame(state)) {
     const id = state.gameId;
     $('party').dataset.game = id;
-    $('platform-guide').hidden = $('rope-guide').hidden = $('rope-controls').hidden = true;
-    $('arcade-guide').hidden = false;
-    $('arcade-guide-title').textContent = MINIGAMES[id];
-    $('arcade-guide-text').textContent = GAME_HELP[id];
+    $('rope-controls').hidden = true;
     $('game-container').setAttribute('aria-label', MINIGAMES[id] + '. ' + GAME_HELP[id]);
     $('rope-hud').hidden = false;
     $('rope-hud').textContent = fieldStatus(state, me);
@@ -258,8 +298,6 @@ function renderRope(state, me, online) {
   }
   if (arcade) { renderArcade(state, me, online); return; }
   $('party').dataset.game = rope ? 'rope' : 'platform';
-  $('platform-guide').hidden = rope;
-  $('rope-guide').hidden = !rope;
   $('rope-controls').hidden = !rope || !['countdown', 'playing'].includes(state.phase);
   $('rope-hud').hidden = !rope;
   $('game-container').setAttribute('aria-label', rope ? 'Jump Wheel. Press Space or tap to jump or boost.'
@@ -293,10 +331,6 @@ function fieldStatus(state, me) {
 function renderArcade(state, me, online) {
   const id = state.gameId;
   $('party').dataset.game = id;
-  $('platform-guide').hidden = true;
-  $('rope-guide').hidden = true;
-  $('arcade-guide-title').textContent = MINIGAMES[id];
-  $('arcade-guide-text').textContent = GAME_HELP[id];
   $('game-container').setAttribute('aria-label', `${MINIGAMES[id]}. ${GAME_HELP[id]}`);
   const active = ['playing', 'countdown'].includes(state.phase);
   $('rope-controls').hidden = !active;
@@ -333,6 +367,7 @@ function renderArcade(state, me, online) {
 }
 
 function render(state) {
+  const changedPhase = $('party').dataset.phase !== state.phase;
   $('home').hidden = true;
   $('party').hidden = false;
   $('leave-button').hidden = false;
@@ -354,8 +389,8 @@ function render(state) {
   renderOptions(state, me, host, online);
   renderRope(state, me, online);
   const active = state.sessionRound && !['lobby', 'final'].includes(state.phase);
-  $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : state.phase === 'lobby' ? 'Party lobby' : 'Party session';
-  $('phase-label').textContent = { lobby: 'The gathering place.', gameVote: 'Game vote', intro: 'How to play', mapVote: 'Map vote',
+  $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : state.phase === 'lobby' ? 'Free play' : 'Party session';
+  $('phase-label').textContent = { lobby: 'Party lobby', gameVote: 'Game vote', intro: 'How to play', mapVote: 'Map vote',
     waiting: 'Waiting for players', countdown: MINIGAMES[state.gameId], playing: MINIGAMES[state.gameId], results: 'Round results', final: 'Final leaderboard' }[state.phase];
   $('phase-label').dataset.phase = state.phase;
   if (gallery) $('phase-label').textContent = 'Shape results';
@@ -369,29 +404,24 @@ function render(state) {
   $('return-lobby').disabled = $('disband').disabled = !online;
   if (!final || !host || !online) $('disband-confirm').close();
   $('stop-button').disabled = !online;
-  $('lobby-hint').textContent = !online ? 'Reconnecting automatically. The round keeps running.' : state.phase === 'lobby'
-    ? connected.length < 2 ? 'Explore the lobby and invite another player.' : host ? 'Choose how games are picked, then begin.' : 'Explore the lobby while the host gets started.'
-    : state.phase === 'results' ? 'The next round starts shortly.'
-      : state.phase === 'waiting' ? 'The session resumes when two players are connected.'
-      : ['gameVote', 'mapVote'].includes(state.phase) ? 'Everyone can vote. Tied votes are decided at random.'
-      : inArcade(state) || inFieldGame(state) ? (state.phase === 'countdown' && state.resultText ? state.resultText : GAME_HELP[state.gameId])
-      : inRopeArena(state) ? (state.phase === 'countdown' && state.resultText ? state.resultText : $('rope-hint').textContent)
-      : me?.participating && me.alive ? 'Make every tile count.' : 'You’re spectating. You can play in the next round.';
+  $('lobby-hint').textContent = !online ? 'Reconnecting automatically.' : connected.length < 2
+    ? 'Share the link or code with at least one friend.' : host ? '' : 'The host starts the session.';
   $('results-panel').hidden = state.phase !== 'results';
   $('result-text').textContent = state.resultText;
   renderPatternGallery(state);
   $('intro-panel').hidden = state.phase !== 'intro';
   if (state.phase === 'intro') {
-    $('intro-title').textContent = MINIGAMES[state.gameId];
+    if (changedPhase) $('intro-title').replaceChildren(gameIcon(state.gameId), MINIGAMES[state.gameId]);
     $('intro-help').textContent = GAME_HELP[state.gameId];
     const votes = connected.filter(p => p.vote === 'skip').length;
     $('skip-intro').textContent = (me?.vote === 'skip' ? 'Voted to skip' : 'Vote to skip') + ' (' + votes + '/' + (Math.floor(connected.length / 2) + 1) + ')';
     $('skip-intro').disabled = !online || me?.vote === 'skip';
   }
-  $('player-mode').textContent = me?.participating && !me.alive ? 'SPECTATING' : state.phase === 'playing' && !me?.participating ? 'NEXT ROUND IS YOURS' : 'YOU’VE GOT THIS';
+  $('player-mode').textContent = me?.participating && !me.alive ? 'Spectating' : state.phase === 'playing' && !me?.participating ? 'Playing next round' : 'Keep moving';
   if (import.meta.env.DEV) $('simulate-drop').disabled = !online;
   renderRoster(state);
   renderClock();
+  if (changedPhase) window.scrollTo(0, 0);
 }
 
 function renderClock() {
@@ -460,6 +490,12 @@ if (tabClaim === 'claimed') {
   session.status('idle', 'Ready when you are');
   $('create-party').addEventListener('click', () => join(true));
   $('join-form').addEventListener('submit', (event) => { event.preventDefault(); join(false); });
+  $('nickname').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing && !$('room-code').value.trim()) {
+      event.preventDefault();
+      $('create-party').click();
+    }
+  });
   for (const [value, label] of Object.entries(GAME_SELECTION)) $('game-selection').add(new Option(label, value));
   $('game-selection').onchange = () => session.send('gameSelection', $('game-selection').value);
   $('skip-setting').onchange = () => session.send('skipIntros', $('skip-setting').checked);
@@ -482,7 +518,7 @@ if (tabClaim === 'claimed') {
       $('invitation-feedback').textContent = 'Invitation copied. Send it to your friends.';
     } catch {
       $('invite-link').select();
-      $('invitation-feedback').textContent = 'Select and copy the invitation link below.';
+      $('invitation-feedback').textContent = 'Copy the selected link above.';
     }
   });
   setInterval(() => {

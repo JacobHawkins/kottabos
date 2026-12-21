@@ -95,10 +95,11 @@ async function startRound(host, others) {
   for (const page of [host, ...others]) await expect(page.locator('#ready-button')).toHaveCount(0);
   await expect(host.locator('#start-button')).toBeEnabled();
   await host.locator('#start-button').click();
-  for (const page of [host, ...others]) {
-    await expect.poll(async () => (await snapshot(page))?.phase).toBe('playing');
+  // Synchronize all clients promptly. The first tiles expire after 1.8 s.
+  await Promise.all([host, ...others].map(async page => {
+    await expect.poll(async () => (await snapshot(page))?.phase, { intervals: [100] }).toBe('playing');
     await expect(page.locator('#game-container canvas')).toBeVisible();
-  }
+  }));
 }
 
 function followVisibleSafeFloor(page) {
@@ -248,7 +249,6 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
       expect(stage.y + stage.height).toBeLessThanOrEqual(1000);
       const canvas = await host.locator('#game-container canvas').boundingBox();
       expect(Math.abs(canvas.width - Math.min(stage.width, stage.height))).toBeLessThan(4);
-      await host.screenshot({ path: testInfo.outputPath('focused-round.png'), fullPage: true });
     });
 
     await test.step('Moving arms new tiles and disconnecting leaves a vulnerable character', async () => {
@@ -260,6 +260,8 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
       await expect.poll(async () => (await snapshot(host)).players.find(player => player.id === guestId).connected).toBe(false);
       const dropped = (await snapshot(host)).players.find(player => player.id === guestId);
       await guest.keyboard.up('ArrowLeft');
+      // Avoid spending the guest's movement window encoding a full-page PNG.
+      await host.screenshot({ path: testInfo.outputPath('focused-round.png'), fullPage: true });
       await expect.poll(async () => (await snapshot(host)).players.find(player => player.id === guestId).alive).toBe(false);
       const fallen = (await snapshot(host)).players.find(player => player.id === guestId);
       expect(fallen.x).toBe(dropped.x);

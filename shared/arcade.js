@@ -13,7 +13,7 @@ export const GAME_HELP = {
   maze: 'Race across the lantern bridges to the checkered flag. Use WASD, arrows or the joystick. A fall sends you back to safe ground after one second. Finish in 45 seconds, or get as close as you can.',
   territory: 'Paint tiles by walking on them with WASD, arrows or the joystick. Fresh paint holds for a moment. Steal tiles by crossing them after they dry. Own the most tiles when 35 seconds are up.',
   bites: 'Use WASD, arrows or the joystick to collect bites for 35 seconds. Crumbs score 1, berries score 3 and flying fireflies score 7. The highest total wins.',
-  platform: 'Keep moving. Each tile falls shortly after you step on it. Use WASD, the arrow keys, or the phone joystick. Last circle standing wins.',
+  platform: 'Keep moving. Each tile falls shortly after you step on it. Use WASD, the arrow keys, or the phone joystick. Last player standing wins.',
   rope: 'Jump just before a symbol reaches the bottom marker. Press Space or tap Jump. After three misses, press Space or tap Boost to speed up the wheel.',
   windup: 'Press Space or tap Wind as many times as you can in 10 seconds. Then watch the race. The toy that goes farthest wins.',
   rocket: 'Start on Left, then alternate Left and Right to fuel your rocket for 10 seconds. Use A and D, the left and right arrows, or the two buttons. Each good press adds 10 meters of flight. Farthest wins.',

@@ -34,12 +34,14 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 
 ## Play in Chrome and Edge
 
+Open **How to play** for the basics or **Minigames** for the nine control guides. Invitations put **Join party** first with the code filled in. The [illustrations and prompts](docs/art.md) cover the harbor, characters and arenas.
+
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
-2. Copy the invitation link using the arrow next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
+2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Choose your circle color and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover and Bite Hunt. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
+4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover and Bite Hunt. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
 5. In Stay on the Platform, move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
-6. Every tile a living player stands on starts flashing amber for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when its center reaches a missing tile. The arena boundary is solid. Eliminated and late-arriving players spectate.
+6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated and late-arriving players spectate.
 7. A lone survivor gets **3 points**. Players who fall together in the final simulation step tie for **1 point each**; earlier eliminated players and spectators get none. There is no round deadline: keep moving until only one player remains or the last players fall together.
 8. Whenever the platform is selected, vote on Classic, Small, Large or Random shape. The default is Classic. Every round opens with eight seconds of instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
 9. Round standings appear for six seconds, with winners and survivors first. The next round follows the lobby setting automatically. Returning to the lobby lets the host change it. The host can select **End game** from the top bar during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
@@ -89,7 +91,7 @@ Move with WASD, arrow keys or the phone joystick in all three games.
 
 ## Player colors and music
 
-Players appear as numbered circles. Your circle has a white ring. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
+Each color has a distinct adventurer and number. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
 Open **Music** to choose from 13 songs, set your volume, or mute. Each round advances one track, wrapping from GoldenEye back to DK Water. Choosing a song changes your own place in the rotation. Music continues through play, voting and standings, and pauses when the tab is hidden. The browser remembers your music preferences.
 
@@ -192,6 +194,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has nine minigames, keyboard/touch controls, colored circles and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has nine minigames, keyboard/touch controls, numbered adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.
