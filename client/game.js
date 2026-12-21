@@ -23,26 +23,28 @@ import tiles from './assets/pixel/tiles.png';
 const PADDING = 48;
 const toColor = (color) => Number.parseInt(color.replace('#', ''), 16);
 
-function createCharacter(scene, color, number, seat) {
-  const base = scene.add.ellipse(0, 0, 31, 12, color).setStrokeStyle(2, 0x261c30);
-  const ring = scene.add.ellipse(0, 0, 36, 17).setStrokeStyle(2, 0xfff6cc);
+function createCharacter(scene, seat) {
+  const base = scene.add.ellipse(0, 0, 32, 14, toColor(PLAYER_COLORS[seat])).setStrokeStyle(2, 0x261c30);
+  const ring = scene.add.ellipse(0, 0, 38, 20).setStrokeStyle(2, 0xfff6cc);
   const sprite = scene.textures.exists('heroes')
     ? scene.add.image(0, 0, 'heroes', seat).setOrigin(.5, 22 / 24).setDisplaySize(48, 48)
     : scene.add.image(0, 0, '__WHITE').setDisplaySize(0, 0);
-  const badge = scene.add.text(12, -8, number, {
-    fontFamily: 'monospace', fontSize: '12px', fontStyle: 'bold', color: '#191b31',
-    backgroundColor: PLAYER_COLORS[seat], padding: { x: 2, y: 1 },
-  }).setOrigin(.5);
   const label = scene.add.text(0, -55, '', {
     fontFamily: 'system-ui', fontSize: '11px', fontStyle: 'bold', color: '#fff1c8',
     backgroundColor: '#211a30ed', padding: { x: 4, y: 2 },
   }).setOrigin(.5);
-  const container = scene.add.container(0, 0, [ring, base, sprite, badge, label]);
-  return { container, label, ring, base, badge, sprite, number };
+  const container = scene.add.container(0, 0, [ring, base, sprite, label]);
+  return { container, label, ring, base, sprite, seat };
 }
 
 export function createGame(session, controls, cue) {
   let scene;
+  // When the board is wider than the viewport proportionally, free up both
+  // sides. Use the logical game size so moving the controls cannot flip this.
+  const party = document.getElementById('party');
+  function fitControls(width, height) {
+    party.classList.toggle('controls-below', width / height >= window.innerWidth / window.innerHeight);
+  }
   class PlatformScene extends Phaser.Scene {
     constructor() { super('platform'); }
     preload() {
@@ -108,7 +110,10 @@ export function createGame(session, controls, cue) {
       const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
       const width = pattern ? arena.width : rope ? COURT_WIDTH : arena.width + (arcade ? ARCADE_PAD : PADDING) * 2;
       const height = pattern ? arena.height : rope ? COURT_HEIGHT : arena.height + (arcade ? ARCADE_PAD : PADDING) * 2;
-      if (this.scale.width !== width || this.scale.height !== height) this.scale.setGameSize(width, height);
+      if (this.scale.width !== width || this.scale.height !== height) {
+        fitControls(width, height);
+        this.scale.setGameSize(width, height);
+      }
       const village = state.mapName === 'Village';
       this.village.setVisible(village);
       graphics.clear();
@@ -166,10 +171,9 @@ export function createGame(session, controls, cue) {
         }
         const local = player.id === session.playerId;
         const seat = Math.max(0, PLAYER_COLORS.indexOf(player.color));
-        const number = String(seat + 1).padStart(2, '0');
-        if (!character || character.number !== number) {
+        if (!character || character.seat !== seat) {
           character?.container.destroy();
-          character = createCharacter(this, toColor(player.color), number, seat);
+          character = createCharacter(this, seat);
           this.characters.set(player.id, character);
         }
         character.sprite.setVisible(true).setPosition(0, 0).setFlipX(false);
@@ -179,7 +183,6 @@ export function createGame(session, controls, cue) {
         const footprint = field && state.gameId === 'maze' ? Math.min(1, .9 / fieldScale) : 1;
         character.base.setVisible(true).setScale(footprint, 1);
         character.ring.setScale(footprint, 1);
-        character.badge.setVisible(true);
         if (arcade) {
           character.lastGame = state.gameId;
           const position = local ? player : this.remotePosition(player, performance.now());
@@ -187,12 +190,11 @@ export function createGame(session, controls, cue) {
           drawArcadePlayer(character, this.courtMarks, visual, state, local, position, arcadeNow);
           return;
         }
-        const textSize = Math.min(20, Math.max(12, Math.ceil(10 / (walkScale * displayRatio))));
+        const textSize = Math.min(22, Math.max(13, Math.ceil(11 / (walkScale * displayRatio))));
         if (character.textSize !== textSize || character.lastGame !== state.gameId) {
           character.textSize = textSize;
           character.lastGame = state.gameId;
           character.label.setFontSize(textSize);
-          character.badge.setFontSize(rope ? 12 : textSize).setPosition(textSize, -8);
         }
         if (rope) {
           character.container.setVisible(player.participating);
@@ -200,32 +202,41 @@ export function createGame(session, controls, cue) {
           return;
         }
         character.container.setRotation(0);
-        const shortName = [...player.name].length > 8 ? [...player.name].slice(0, 7).join('') + '…' : player.name;
-        character.label.setText(local ? 'YOU' : shortName);
-        // Numbers remain visible without twelve overlapping name plates during play.
-        character.label.setVisible(local || (village && players.length <= 4));
+        // Keep the local label clear of other nameplates on crowded boards.
+        const showName = !local && village && players.length <= 4;
+        character.label.setVisible(local || showName);
+        if (local) character.label.setText('YOU');
+        else if (showName) {
+          const name = [...player.name];
+          character.label.setText(name.length > 8 ? name.slice(0, 7).join('') + '…' : player.name);
+        }
         character.ring.setVisible(local);
         const visible = village || player.participating;
         character.container.setVisible(visible);
         if (!visible) return;
         const position = local ? (controls.position() || player) : this.remotePosition(player, performance.now());
-        // Keep identity labels inside the canvas even against its top/side edges.
-        const action = animateWalker(character, player, state, position, time, village, field);
+        const action = animateWalker(character, player, state, position, time, village, field,
+          village && local ? controls.direction() : null);
         const fall = action === 'fall' && !field ? Math.min(1, (time - character.fell) / 450) : 0;
         const size = action === 'out' ? .7 : walkScale * (1 - fall * .5);
         if (village) animateVillagePlayer(character, player, state, time);
         if (fall) character.sprite.setY(35 * fall);
-        const labelHalfWidth = character.label.width * size / 2 + 3;
-        const labelX = Math.max(labelHalfWidth - PADDING - position.x,
-          Math.min(0, this.scale.width - labelHalfWidth - PADDING - position.x));
+        const x = PADDING + position.x;
         const y = PADDING + position.y;
         if (size > 1 && character.sprite.texture.key === 'heroes') {
           const height = Math.min(48, (y - 2) / size);
           character.sprite.setDisplaySize(height, height);
         }
-        character.label.setPosition(labelX / size, y < 70 * size ? 22 : -58);
+        if (character.label.visible) {
+          // Follow the sprite over springs. Only tuck the label under the feet
+          // when there is no room above the head at the top of the board.
+          const { label, sprite } = character;
+          const halfWidth = label.width * size / 2 + 3;
+          const dx = Math.max(halfWidth - x, Math.min(0, this.scale.width - halfWidth - x));
+          const above = Math.min(0, sprite.y) - sprite.displayHeight * sprite.originY - label.height / 2 - 4;
+          label.setPosition(dx / size, y + (above - label.height / 2) * size >= 2 ? above : 13 + label.height / 2);
+        }
         // The colored base tracks the precise contact point, including on narrow bridges.
-        const x = PADDING + position.x;
         character.container.setPosition(Math.round(x), Math.round(y));
         character.container.setDepth((local ? arena.height : 0) + position.y + 10);
         const falling = field && state.gameId === 'maze' && player.stunnedUntilMs > state.roundElapsedMs;
@@ -260,6 +271,7 @@ export function createGame(session, controls, cue) {
   // Phase changes resize the parent without necessarily resizing the window.
   const resizeObserver = new ResizeObserver(() => {
     if (!game.scale.canvas) return;
+    fitControls(game.scale.width, game.scale.height);
     game.scale.getParentBounds();
     game.scale.refresh();
   });
@@ -270,7 +282,9 @@ export function createGame(session, controls, cue) {
     get fps() { return scene?.fps || 0; },
     get sceneCount() { return game.scene.scenes.length; },
     get renderedCharacters() { return scene ? Object.fromEntries([...scene.characters].map(([id, value]) => [id, {
-      shape: value.sprite.texture.key === 'heroes' ? 'adventurer' : 'marker', frame: value.sprite.frame.name, visible: value.container.visible, alpha: value.container.alpha, number: value.number,
+      shape: value.sprite.texture.key === 'heroes' ? 'adventurer' : 'marker', frame: value.sprite.frame.name,
+      visible: value.container.visible, alpha: value.container.alpha,
+      label: value.container.visible && value.label.visible ? value.label.text : '',
     }])) : {}; },
     get renderedPositions() { return scene ? Object.fromEntries([...scene.characters].map(([id, value]) => [id, { x: value.container.x - PADDING, y: value.container.y - PADDING }])) : {}; },
   };

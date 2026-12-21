@@ -51,7 +51,7 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     const debug = await host.evaluate(() => Boolean(window.__partyDebug));
     if (debug) {
       await expect.poll(() => host.evaluate(() => Object.values(window.__partyDebug.renderedCharacters)
-        .some(p => p.shape === 'adventurer' && Number(p.frame) % 16 === 4 && p.number === '05'))).toBe(true);
+        .some(p => p.shape === 'adventurer' && Number(p.frame) % 16 === 4 && p.label === 'Apollo'))).toBe(true);
       const guestX = () => host.evaluate(() => window.__partyDebug.players.find(p => p.name === 'Apollo').x);
       const original = await guestX();
       await guest.locator('#game-container').focus();
@@ -112,7 +112,8 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await late.locator('#join-party').click();
     await expect(late.locator('.local-player')).toContainText('SPECTATING');
     await expect(host.locator('#standings tr')).toHaveCount(2);
-    await expect(audio(host)).toHaveAttribute('src', /ghost-fighter/);
+    await expect(audio(host)).toHaveAttribute('src', /brink.*wav/);
+    await expect(host.locator('#music-song option:checked')).toHaveText('Auto · Last Light');
     await expect(host.locator('#standings tr').first()).toContainText('Tied winner');
     await expect.poll(() => late.locator('#standings').innerText()).toBe(await host.locator('#standings').innerText());
     await late.locator('[data-choice="rope"]').click({ timeout: 12000 });
@@ -135,6 +136,8 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await host.locator('#manage-party').click();
     await host.locator('#stop-button').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await expect(audio(host)).toHaveAttribute('src', /brink.*wav/);
+    await expect(guest.locator('#music-song option:checked')).toHaveText('Auto · Last Light');
     await host.locator('#return-lobby').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     await expect(audio(host)).toHaveAttribute('src', /samurai-x/);

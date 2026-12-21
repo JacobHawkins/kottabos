@@ -54,7 +54,7 @@ The first player keeps host controls when others join. A refresh/drop/leave tran
 
 ## Village playground
 
-The title screen shares the village's moving leaves, bees, lamps, flowers and waterfall. On desktop, the lobby gives the village most of the window and moves the player list below the party controls when space is tight. The same map and movement rules apply on every screen.
+The title screen shares the village's moving leaves, bees, lamps, flowers and waterfall. On desktop, the lobby gives the village most of the window and moves the player list below the party controls when space is tight. In minigames the desktop controls sit beside or below the board to give the full map room to scale. Map dimensions, controls and movement rules stay the same. When you stop walking in the lobby, your adventurer turns to face you, blinks and breathes. Enable reduced motion on your device for a still idle pose.
 
 Use WASD, arrows or the joystick to explore the island while the party gathers. Walk into the striped ball to kick it. The ball rebounds off houses and returns to the square if it gets stuck. The red spring pads launch you north. Stand on the two gold switches together, or leave the ball on one and step on the other. The gate to the little shrine opens for at least six seconds and stays open while someone is inside. Everyone sees the same playground, including a friend arriving late.
 
@@ -83,7 +83,7 @@ Disconnecting never pauses the contest or protects a living character. Refresh r
 
 ## Rocket Relay
 
-Start with **A** and alternate **A** and **D** for ten seconds. The left and right arrow keys work too. On a phone, tap **Left** and **Right**. A highlight marks the next button, and each correct press adds ten meters of fuel. After launch, all the rockets fly in numbered lanes for eight seconds. The farthest rocket earns one party point, with one point each for tied leaders.
+Start with **A** and alternate **A** and **D** for ten seconds. The left and right arrow keys work too. On a phone, tap **Left** and **Right**. A highlight marks the next button, and each correct press adds ten meters of fuel. After launch, all the rockets fly in separate lanes for eight seconds. The farthest rocket earns one party point, with one point each for tied leaders.
 
 ## Draw the Pattern
 
@@ -98,18 +98,19 @@ Move with WASD, arrow keys or the phone joystick in all three games.
 | Game | How to play |
 | --- | --- |
 | **Lantern Run** | The server draws one of four branching courses each round. Race across wooden bridges to the checkered flag in 45 seconds. Falling costs a second and returns you to your last safe tile. Earlier finishes rank first. At the buzzer, unfinished racers rank by their best progress along the course. |
-| **Tile Takeover** | Sprint across the fixed 16 × 10 court at 220 units per second, up from the normal 150. Each painted tile shows its owner’s number. Fresh paint is protected for 0.8 seconds. An opponent can then take the tile by occupying it alone. Shared tiles keep their owner. The most tiles after 35 seconds wins. |
+| **Tile Takeover** | Sprint across the fixed 16 × 10 court at 220 units per second, up from the normal 150. Each painted tile shows its owner’s color. Fresh paint is protected for 0.8 seconds. An opponent can then take the tile by occupying it alone. Shared tiles keep their owner. The most tiles after 35 seconds wins. |
 | **Bite Hunt** | Gather crumbs (1 point), berries (3) and flying fireflies (7). Collected bites reappear around the meadow. The highest total after 35 seconds wins. |
 
 ## Player colors and music
 
-Each color has a distinct adventurer and number. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
+Each color has a distinct adventurer. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-Open **Music** to set the volume, mute or choose a song. **Auto** loops the theme for each game, from instructions through round results. Voting and final standings use the lobby theme. Pick any of the 12 songs, including the bonus chiptune **Last Light**, to change the music for the current game or lobby. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
+Open **Music** to set the volume, mute or choose a song. **Auto** loops the game theme from instructions through play. Voting uses the lobby theme. Our original 16-second chiptune **Last Light** plays over both round results and the final leaderboard. Pick any of the 12 songs to change the music for the current game, lobby or leaderboard. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
 
 | Game | Theme |
 | --- | --- |
-| Party lobby | Samurai X Theme |
+| Party lobby and voting | Samurai X Theme |
+| Round results and final leaderboard | Last Light |
 | Stay on the Platform | Ghost Fighter |
 | Jump Wheel | Mario Castle |
 | Wind-up Rally | Full Metal |
@@ -157,7 +158,7 @@ One Free Render service is described in [render.yaml](render.yaml). Its connecte
 | Return after the reservation expires | Explains that the seat or party is unavailable and lets you join by code as a new player, if there is room, or create a new party. |
 | Stop and restart `npm start` | Existing in-memory parties and scores are gone. Clients explain that the previous session ended and offer a new party. |
 
-Unexpected disconnects reserve seats for **two minutes**, counted from server-side detection. Reserved players count toward the twelve-player limit. Each occupied seat has a distinct color and stable number (01–12), preserved through recovery. Nicknames and room codes are not recovery credentials. Recovery uses a separate rotating secret saved only in that browser profile; it never appears in invitation links or routine logs. Clearing site data or using a different browser loses that identity.
+Unexpected disconnects reserve seats for **two minutes**, counted from server-side detection. Reserved players count toward the twelve-player limit. Each player keeps their identity and chosen color through recovery. Nicknames and room codes are not recovery credentials. Recovery uses a separate rotating secret saved only in that browser profile; it never appears in invitation links or routine logs. Clearing site data or using a different browser loses that identity.
 
 Startup waits up to 90 seconds for a slow/waking host, using short health attempts. You can cancel joining or rejoining immediately. This wait does not extend an existing seat reservation or resurrect a party after restart. Render can show its own loading screen before our page loads; app feedback begins only afterward.
 
@@ -220,6 +221,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has ten minigames, keyboard/touch controls, numbered adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has ten minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

@@ -98,6 +98,13 @@ for (const [gameId, play] of Object.entries({ maze, territory, bites })) {
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
       await expect(page.locator('#phase-label')).toHaveText(MINIGAMES[gameId]);
       await expect(page.locator('#game-container canvas')).toBeInViewport();
+      if (await page.evaluate(() => Boolean(window.__partyDebug))) {
+        await expect.poll(() => page.evaluate(() => {
+          const { playerId, renderedCharacters } = window.__partyDebug;
+          return [renderedCharacters[playerId]?.label, ...Object.entries(renderedCharacters)
+            .filter(([id]) => id !== playerId).map(([, character]) => character.label)];
+        })).toEqual(['YOU', '']);
+      }
       await expect(page.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');
       await expect.poll(() => room.state.phase).toBe('playing');
       const me = [...room.state.players.values()].find(p => p.name === 'Scout');

@@ -18,6 +18,7 @@ const TRACKS = {
 };
 const DEFAULTS = {
   lobby: 'samurai-x',
+  leaderboard: 'last-light',
   platform: 'ghost-fighter',
   rope: 'castle',
   windup: 'full-metal',
@@ -29,6 +30,16 @@ const DEFAULTS = {
   bites: 'dk-walrus',
   brink: 'smash-yoshi',
 };
+
+function musicScene(state) {
+  if (!state) return null;
+  if (state.phase === 'results' || state.phase === 'final') return 'leaderboard';
+  // A previous game ID can linger while the party votes.
+  if (['intro', 'countdown', 'playing'].includes(state.phase) && Object.hasOwn(DEFAULTS, state.gameId)) {
+    return state.gameId;
+  }
+  return 'lobby';
+}
 
 export function setupMusic(audio, mute, slider, status, select) {
   const key = 'kottabos.music';
@@ -135,9 +146,7 @@ export function setupMusic(audio, mute, slider, status, select) {
   }
   apply();
   return function setRound(state, playerId) {
-    // The previous game ID can linger during voting and the final leaderboard.
-    const inRound = state && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
-    const next = !state ? null : inRound && Object.hasOwn(DEFAULTS, state.gameId) ? state.gameId : 'lobby';
+    const next = musicScene(state);
     if (scene !== next) {
       scene = next;
       apply();

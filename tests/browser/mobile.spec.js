@@ -79,8 +79,8 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     };
     const cdp = await phone.newCDPSession(host);
     const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    // The wide courtyard enlarges badges on phones, shifting the center of
-    // their colored pixels. Compare travel from each screen's starting point.
+    // The colored footprints scale with the sprites on phones. Compare
+    // travel from each screen's starting point.
     const startingPositions = async () => Promise.all([host, guest].map(async page => {
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
       await expect.poll(() => characterPosition(page, 'Phone'), { intervals: [30] }).not.toBeNull();

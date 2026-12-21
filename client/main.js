@@ -11,6 +11,7 @@ import { inFieldGame } from '../shared/arena.js';
 import { brinkBounds } from '../shared/brink.js';
 
 const $ = (id) => document.getElementById(id);
+const colorNames = ['Cyan', 'Gold', 'Rose', 'Lavender', 'Lime', 'Emerald', 'Orange', 'Blue', 'Orchid', 'Pearl', 'Teal', 'Coral', 'Sage', 'Copper', 'Pink', 'Steel'];
 const showTitle = setupTitle($('home'), $('home-village'), $('glints'));
 const music = setupMusic($('party-audio'), $('music-mute'), $('music-volume'), $('music-status'), $('music-song'));
 const selectionHelp = {
@@ -151,8 +152,8 @@ function renderRoster(state) {
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
     setCharacter(avatar, player.color);
-    avatar.textContent = String(PLAYER_COLORS.indexOf(player.color) + 1).padStart(2, '0');
-    avatar.setAttribute('aria-label', `Player ${Number(avatar.textContent)}`);
+    avatar.setAttribute('role', 'img');
+    avatar.setAttribute('aria-label', `${colorNames[PLAYER_COLORS.indexOf(player.color)]} adventurer`);
     const info = document.createElement('div');
     info.className = 'player-info';
     const name = document.createElement('div');
@@ -501,7 +502,6 @@ if (tabClaim === 'claimed') {
   });
   controls = new Controls(session, { joystick: $('joystick'), toggle: $('touch-toggle'), panel: $('touch-controls'), hint: $('touch-hint'),
     arena: $('game-container'), actionButton: $('rope-action'), secondaryButton: $('duck-action') });
-  const colorNames = ['Cyan', 'Gold', 'Rose', 'Lavender', 'Lime', 'Emerald', 'Orange', 'Blue', 'Orchid', 'Pearl', 'Teal', 'Coral', 'Sage', 'Copper', 'Pink', 'Steel'];
   PLAYER_COLORS.forEach((color, i) => $('color-choice').add(new Option(colorNames[i], color)));
   $('color-choice').onchange = () => render(session.state);
   $('lock-color').onclick = () => session.send('color', $('color-choice').value);
