@@ -12,11 +12,17 @@ test('built app: Chrome/Edge invitation, host stability, round, recovery, result
       page.on('websocket', socket => socketProtocols.push(new URL(socket.url()).protocol));
     }
     await host.goto(baseURL);
+    await expect(host).toHaveTitle(/^PlayBlast · /);
+    await expect(host.getByRole('heading', { name: 'PlayBlast', exact: true })).toBeVisible();
+    await expect.poll(() => host.locator('.title-art').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
     await host.locator('#nickname').fill('Production Host');
     await host.locator('#create-party').click();
     await expect(host.locator('#connection-status')).toContainText('Connected');
     const code = await host.locator('#party-code').innerText();
-    await guest.goto(`${baseURL}/?room=${code}`);
+    await expect(host.getByRole('link', { name: 'PlayBlast home' })).toBeVisible();
+    const invitation = await host.locator('#invite-link').inputValue();
+    expect(invitation).toBe(`${new URL(baseURL).origin}/?room=${code}`);
+    await guest.goto(invitation);
     await guest.locator('#nickname').fill('Production Guest');
     await guest.locator('#join-party').click();
     await expect(guest.locator('#connection-status')).toContainText('Connected');

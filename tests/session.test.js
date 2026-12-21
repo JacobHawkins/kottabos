@@ -326,6 +326,9 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
 
   await t.test('fixed-step inputs cannot move twice for duplicate sequence or unbounded commands', async () => {
     second.send('start');
+    await until(() => authoritative.state.phase === 'gameVote', 'game selection opens');
+    await until(() => authoritative.state.phase !== 'gameVote', 'game selection completes');
+    assert.equal(authoritative.state.phase, 'intro', 'default platform selection needs only one ballot');
     await until(() => authoritative.state.phase === 'playing' && authoritative.state.sessionRound === 1, 'default session starts on the platform', 10000);
     assert.equal(authoritative.state.phaseEndsAt, 0, 'playing has no global round deadline');
     const player = authoritative.state.players.get(firstId);
@@ -346,6 +349,9 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
     first = track(await new Client(endpoint).reconnect(token));
     await until(() => first.state.phase === 'playing' && first.state.players?.get(firstId)?.connected, 'round reload receives playing state');
     assert.equal(first.state.players.get(firstId).alive, true);
+    assert.deepEqual([first.state.columns, first.state.rows, first.state.cellSize], [16, 10, 64]);
+    assert.equal(first.state.tiles.length, 160);
+    assert.equal(first.state.tileGoneAtMs.length, 160);
     // The survivor walks off its spawn, while the dropped player stays on its
     // naturally armed tile. No private hazard state is injected.
     const survivor = authoritative.state.players.get(secondId);

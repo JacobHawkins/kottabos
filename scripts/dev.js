@@ -7,6 +7,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT m
 const server = await createAppServer({
   port,
   host: '127.0.0.1',
+  // Playwright creates fresh parties for isolated cases. Shorter rounds can
+  // put more than twelve creates in one minute on the same loopback address.
+  requestLimits: process.argv.includes('--browser-test') ? { create: 24 } : undefined,
   reconnectionSeconds: Number(process.env.RECONNECT_SECONDS || 120),
   introMs: process.env.INTRO_MS ? Number(process.env.INTRO_MS) : undefined,
   voteMs: process.env.VOTE_MS ? Number(process.env.VOTE_MS) : undefined,
@@ -34,7 +37,7 @@ process.on('SIGINT', () => stop().then(() => process.exit(0)));
 process.on('SIGTERM', () => stop().then(() => process.exit(0)));
 try {
   await server.listen();
-  console.info(`\nKottabos is ready: http://127.0.0.1:${port}\nOpen the same URL in Chrome and Edge. Press Ctrl+C to stop.\n`);
+  console.info(`\nPlayBlast is ready: http://127.0.0.1:${port}\nOpen the same URL in Chrome and Edge. Press Ctrl+C to stop.\n`);
 } catch (error) {
   console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Stop the other server or set PORT.` : error.message);
   await stop();

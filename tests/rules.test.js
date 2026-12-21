@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENA, PLAYER_SPEED, STEP_MS, TILE_GONE, TILE_SAFE, TILE_WARNING, TILE_WARNING_MS } from '../shared/constants.js';
+import { ARENA, MAX_PLAYERS, PLAYER_SPEED, STEP_MS, TILE_GONE, TILE_SAFE, TILE_WARNING, TILE_WARNING_MS } from '../shared/constants.js';
+import { arenaFor } from '../shared/arena.js';
 import { movePlayer, normalizeInput, tileIndexAt } from '../shared/movement.js';
 import { createRound, finishRound, updateRound } from '../server/minigames/stay-on-platform.js';
 
@@ -43,15 +44,31 @@ test('shared movement normalizes diagonal speed, ignores invalid input, and clam
   const edge = movePlayer({ x: 1, y: ARENA.height - 1 }, { x: -1, y: 1 }, 10);
   assert.equal(edge.x, 0.01);
   assert.equal(edge.y, ARENA.height - 0.01);
-  assert.equal(tileIndexAt(edge), 42);
+  assert.equal(tileIndexAt(edge), (ARENA.rows - 1) * ARENA.columns);
   assert.equal(tileIndexAt({ x: NaN, y: 1 }), -1);
+});
+
+test('every party gets one intact 16 × 10 platform regardless of the previous game', () => {
+  for (let count = 2; count <= MAX_PLAYERS; count++) {
+    const state = fixture(count);
+    Object.assign(state, { columns: 12, rows: 8, cellSize: 48, mapName: 'Firefly meadow' });
+    const round = createRound(state);
+    assert.deepEqual([state.columns, state.rows, state.cellSize], [16, 10, 64]);
+    assert.equal(state.mapName, 'Courtyard');
+    assert.deepEqual(round.arena, arenaFor(state));
+    assert.equal(state.tiles.length, 160);
+    assert.equal(state.tileGoneAtMs.length, 160);
+    assert.ok(state.tiles.every(tile => tile === TILE_SAFE));
+    const edge = movePlayer({ x: round.arena.width - 1, y: round.arena.height - 1 }, { x: 1, y: 1 }, 1);
+    assert.equal(tileIndexAt(edge), 159);
+  }
 });
 
 test('countdown captures connected participants and resets floor timers without starting them or changing scores', () => {
   const state = fixture(3);
   state.players.get('2').connected = false;
-  state.tiles = Array(49).fill(TILE_GONE);
-  state.tileGoneAtMs = Array(49).fill(1234);
+  state.tiles = Array(160).fill(TILE_GONE);
+  state.tileGoneAtMs = Array(160).fill(1234);
   const round = createRound(state);
   assert.deepEqual(round.participantIds, ['0', '1']);
   assert.ok(state.tiles.every((tile) => tile === TILE_SAFE));
@@ -78,8 +95,9 @@ test('the first playing step warns spawn tiles before movement and starts each e
   assert.equal(state.tileGoneAtMs[enteredTile], TILE_WARNING_MS + STEP_MS);
   assert.equal(state.tileGoneAtMs[tileIndexAt(state.players.get('1'))], TILE_WARNING_MS);
   assert.equal(state.tiles.filter((tile) => tile === TILE_WARNING).length, 3);
-  assert.equal(state.tiles[24], TILE_SAFE, 'untouched central floor has no special schedule');
-  assert.equal(state.tileGoneAtMs[24], 0);
+  const center = tileIndexAt({ x: ARENA.width / 2, y: ARENA.height / 2 });
+  assert.equal(state.tiles[center], TILE_SAFE, 'untouched central floor has no special schedule');
+  assert.equal(state.tileGoneAtMs[center], 0);
 });
 
 test('leaving, revisiting and sharing a warning tile never reset its countdown', () => {
@@ -190,8 +208,8 @@ test('player-driven paths continue beyond the old deadline and untouched floor s
   assert.ok(state.roundElapsedMs > 45_000);
   assert.ok([...state.players.values()].every((player) => player.alive));
   assert.equal(round.outcome, null);
-  assert.equal(state.tiles[48], TILE_SAFE);
-  assert.equal(state.tileGoneAtMs[48], 0);
+  assert.equal(state.tiles.at(-1), TILE_SAFE);
+  assert.equal(state.tileGoneAtMs.at(-1), 0);
   assert.ok(state.tiles.filter((tile) => tile === TILE_GONE).length > 25, 'old footprints continue falling');
 });
 
@@ -201,6 +219,7 @@ test('eliminated players and late spectators cannot move or start floor countdow
   const eliminated = state.players.get('2');
   eliminated.alive = false;
   placeOnTile(eliminated, 24);
+  const startX = eliminated.x;
   state.players.set('late', { name: 'Late', connected: true, participating: false, alive: false, x: 32, y: 32 });
   assert.equal(updateRound(state, round, { dtMs: 100, inputs: new Map([
     ['2', { x: 1, y: 0 }], ['late', { x: 1, y: 0 }],
@@ -208,7 +227,7 @@ test('eliminated players and late spectators cannot move or start floor countdow
   assert.equal(state.tiles[24], TILE_SAFE);
   assert.equal(state.tileGoneAtMs[24], 0);
   assert.equal(state.tiles[0], TILE_SAFE);
-  assert.equal(eliminated.x, 224);
+  assert.equal(eliminated.x, startX);
   assert.equal(state.players.get('late').x, 32);
   const outcome = updateRound(state, round, { dtMs: TILE_WARNING_MS });
   assert.deepEqual(outcome.pointsByPlayer, { 0: 1, 1: 1 });
@@ -219,10 +238,11 @@ test('disconnected participants start timers, remain vulnerable, and cannot revi
   const round = createRound(state);
   const player = state.players.get('0');
   player.connected = false;
+  const spawn = tileIndexAt(player);
   assert.equal(updateRound(state, round, { dtMs: 1, inputs: new Map([['0', { x: 1, y: 0 }]]) }), null);
   assert.equal(player.x, 96);
-  assert.equal(state.tiles[8], TILE_WARNING);
-  assert.equal(state.tileGoneAtMs[8], TILE_WARNING_MS);
+  assert.equal(state.tiles[spawn], TILE_WARNING);
+  assert.equal(state.tileGoneAtMs[spawn], TILE_WARNING_MS);
   // Let connected opponents move to later-started tiles before this player falls.
   assert.equal(advance(state, round, 500, new Map([
     ['1', { x: -1, y: 0 }], ['2', { x: -1, y: 0 }],
@@ -250,12 +270,12 @@ test('twelve participants start on distinct, separated safe tiles around a symme
     assert.equal(state.tiles[tileIndexAt(player)], TILE_SAFE);
     assert.ok(player.x >= ARENA.tileSize && player.x <= ARENA.width - ARENA.tileSize);
     assert.ok(player.y >= ARENA.tileSize && player.y <= ARENA.height - ARENA.tileSize);
-    assert.ok(positions.has(`${ARENA.width - player.y},${player.x}`), 'the layout has quarter-turn symmetry');
+    assert.ok(positions.has(`${ARENA.width - player.x},${ARENA.height - player.y}`), 'the layout has half-turn symmetry');
   }
   for (let first = 0; first < players.length; first += 1) {
     for (let second = first + 1; second < players.length; second += 1) {
-      assert.ok(Math.hypot(players[first].x - players[second].x, players[first].y - players[second].y) >= ARENA.tileSize,
-        'every pair starts at least one tile apart');
+      assert.ok(Math.hypot(players[first].x - players[second].x, players[first].y - players[second].y) >= 2 * ARENA.tileSize,
+        'every pair starts at least two tiles apart');
     }
   }
 });

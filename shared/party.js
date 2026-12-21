@@ -3,7 +3,6 @@ export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope:
   rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt', brink: 'Brink' });
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
 export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
-export const MAP_CHOICES = ['classic', 'small', 'large', 'shaped'];
 export const INTRO_MS = 8000;
 export const RESULTS_MS = 6000;
 export const VOTE_MS = 5000;
@@ -11,7 +10,7 @@ export const DISBAND_CODE = 4012;
 export const KICK_CODE = 4011;
 
 export function canChooseColor(phase) {
-  return ['lobby', 'gameVote', 'mapVote', 'waiting'].includes(phase);
+  return ['lobby', 'gameVote', 'waiting'].includes(phase);
 }
 
 export function canMoveInParty(phase, player, gameId, elapsedMs = 0) {

@@ -3,6 +3,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { ARENA, TILE_SAFE, TILE_GONE } from '../../shared/constants.js';
+import { tileIndexAt } from '../../shared/movement.js';
 
 // These launch different installed browser applications, not two Chromium tabs.
 // Override a channel only when recording the resulting limitation in test reports.
@@ -103,6 +105,7 @@ async function startRound(host, others) {
 }
 
 function followVisibleSafeFloor(page) {
+  const { columns, rows, tileSize } = ARENA;
   let stopping = false;
   let failure;
   const held = new Set();
@@ -111,27 +114,27 @@ function followVisibleSafeFloor(page) {
       const state = await snapshot(page);
       const player = state?.players.find((entry) => entry.id === state.playerId);
       if (state?.phase !== 'playing' || !player?.alive) break;
-      const tile = Math.floor(player.y / 64) * 7 + Math.floor(player.x / 64);
+      const tile = tileIndexAt(player);
       const previous = new Map([[tile, null]]);
       const queue = [tile];
       let target = tile;
       // React to the same tile colors/countdown bars players can see.
       for (const current of queue) {
-        if (state.tiles[current] === 0) { target = current; break; }
-        const column = current % 7;
-        const row = Math.floor(current / 7);
-        const neighbors = [column > 0 ? current - 1 : -1, column < 6 ? current + 1 : -1,
-          row > 0 ? current - 7 : -1, row < 6 ? current + 7 : -1];
+        if (state.tiles[current] === TILE_SAFE) { target = current; break; }
+        const column = current % columns;
+        const row = Math.floor(current / columns);
+        const neighbors = [column > 0 ? current - 1 : -1, column + 1 < columns ? current + 1 : -1,
+          row > 0 ? current - columns : -1, row + 1 < rows ? current + columns : -1];
         for (const next of neighbors) {
-          if (next >= 0 && state.tiles[next] !== 2 && !previous.has(next)) {
+          if (next >= 0 && state.tiles[next] !== TILE_GONE && !previous.has(next)) {
             previous.set(next, current);
             queue.push(next);
           }
         }
       }
       while (previous.get(target) !== null && previous.get(target) !== tile) target = previous.get(target);
-      const dx = target % 7 * 64 + 32 - player.x;
-      const dy = Math.floor(target / 7) * 64 + 32 - player.y;
+      const dx = (target % columns + .5) * tileSize - player.x;
+      const dy = (Math.floor(target / columns) + .5) * tileSize - player.y;
       const wanted = new Set();
       const remaining = state.tileGoneAtMs[tile] - state.roundElapsedMs;
       if (remaining < 950) {
@@ -248,7 +251,9 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
       expect(stage.width).toBeGreaterThan(lobbySize.width + 50);
       expect(stage.y + stage.height).toBeLessThanOrEqual(1000);
       const canvas = await host.locator('#game-container canvas').boundingBox();
-      expect(Math.abs(canvas.width - Math.min(stage.width, stage.height))).toBeLessThan(4);
+      expect((await snapshot(host)).tiles).toHaveLength(160);
+      expect(Math.abs(canvas.width - stage.width)).toBeLessThan(4);
+      expect(canvas.height).toBeLessThanOrEqual(stage.height);
     });
 
     await test.step('Moving arms new tiles and disconnecting leaves a vulnerable character', async () => {

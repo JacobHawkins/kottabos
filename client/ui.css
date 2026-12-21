@@ -1,5 +1,5 @@
 @font-face {
-  font-family: Kottabos;
+  font-family: PlayBlast;
   src: url('/client/assets/pixel/kottabos.ttf') format('truetype');
   font-weight: 700;
   font-display: swap;
@@ -13,7 +13,7 @@
   --navy: #181831;
   --panel: #292b53;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
-  --display: Kottabos, var(--mono);
+  --display: PlayBlast, var(--mono);
   --inlay: inset 0 0 0 3px #212041, inset 0 0 0 5px #626c9f;
   --frame: 0 0 0 3px var(--navy), 0 5px 0 3px #100f24a6;
   --sun: inset 0 3px #fff2b0, inset 0 -4px #d47838, 0 2px #151429;
@@ -154,6 +154,7 @@ select:disabled { opacity: .9; }
   font: bold 1.3rem var(--display);
   text-transform: uppercase;
 }
+.wordmark span span { color: #6aede1; }
 
 .session-actions { margin-left: auto; justify-content: end; }
 #music-button .icon, #copy-invite .icon { margin-right: .45em; }
@@ -199,7 +200,7 @@ select:disabled { opacity: .9; }
 .diagnostic-content output { white-space: pre-line; }
 .diagnostic-content p { flex: 1; }
 
-/* Give the village and the winged cup the full title screen. */
+/* Give the village and the PlayBlast logo the full title screen. */
 .shell:has(#home:not([hidden])) {
   min-height: 100svh;
   display: flex;
@@ -608,7 +609,6 @@ select:disabled { opacity: .9; }
 }
 @media(max-width: 560px) {
   .vote-options { gap: 5px; }
-  #party[data-phase=mapVote] .vote-options { grid-template-columns: 1fr; }
   #party[data-phase=gameVote] .vote-options button { flex-wrap: wrap; justify-content: center; padding: 6px; font-size: 13px; line-height: 1.2; gap: 4px; }
   #party[data-phase=gameVote] .vote-options span:not(.icon) { flex: 1; }
   #party[data-phase=gameVote] small { text-align: center; width: 100%; }

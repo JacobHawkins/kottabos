@@ -1,6 +1,6 @@
-# Kottabos pixel art
+# PlayBlast pixel art
 
-The island uses a 16-pixel terrain grid, stepped indigo outlines, olive leaves, red clay and warm cream highlights. [Village proportions](https://zeldauniverse.net/2024/05/14/medlis-melodies-the-perfect-simplicity-of-kakariko-village/) and [movement timing](https://www.zsr.gg/alttp/tech/movement) in the original SNES *A Link to the Past* informed the style. The maps, characters, icons, display type, artwork and new audio were created for Kottabos. No reference sprites or game files are used in these assets.
+The island uses a 16-pixel terrain grid, stepped indigo outlines, olive leaves, red clay and warm cream highlights. [Village proportions](https://zeldauniverse.net/2024/05/14/medlis-melodies-the-perfect-simplicity-of-kakariko-village/) and [movement timing](https://www.zsr.gg/alttp/tech/movement) in the original SNES *A Link to the Past* informed the style. The maps, characters, icons, display type, artwork and new audio were created for PlayBlast. No reference sprites or game files are used in these assets.
 
 ## Edit and export
 
@@ -29,7 +29,7 @@ Run `npm start` and refresh the browser. Review the selector, walking and foot c
 | village | 288 × 192 | 16 × 10 playable tiles plus one tile of padding on all sides. The runtime scale is 3. Switches, springs, gate, ball and water overlays use [village coordinates](../shared/lobby.js). |
 | tiles | 128 × 80 | Four 16 × 16 sandstone variants, three fractures and ice on the top row. Below are two 64 × 64 water patterns. |
 | icons | 80 × 48 | Five columns of 16 × 16 icons in game order followed by book, gamepad, music, copy and arrow. |
-| title, cup | 148 × 48, 20 × 20 | The winged cup title and compact brand mark. |
+| title, cup | 148 × 48, 20 × 20 | The PlayBlast title and its matching starburst for the favicon and header. |
 
 ## Motion
 

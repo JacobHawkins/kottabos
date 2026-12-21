@@ -8,7 +8,7 @@ import {
   MAZE_COURSES, bridgeAt, bridgeCenter, mazeProgress,
 } from '../../shared/maze.js';
 
-export function createRound(state, _map, pick = randomInt) {
+export function createRound(state, pick = randomInt) {
   const course = MAZE_COURSES[pick(MAZE_COURSES.length)];
   const round = prepare(state, {
     columns: MAZE_COLUMNS, rows: MAZE_ROWS, size: MAZE_SIZE, name: course.name, duration: MAZE_MS,

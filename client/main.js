@@ -1,12 +1,12 @@
 import { PartySession, claimBrowserTab } from './session.js';
 import { Controls } from './controls.js';
 import { renderPatternGallery } from './pattern-view.js';
-import { canChooseColor, MINIGAMES, MAP_CHOICES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
+import { canChooseColor, MINIGAMES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
 import { inArcade, GAME_HELP, nextFuelSide } from '../shared/arcade.js';
 import { setupMusic } from './music.js';
 import { inRopeArena, STRIKES_OUT } from '../shared/rope.js';
 import { MAX_PLAYERS, PLAYER_COLORS } from '../shared/constants.js';
-import { LARGE_BOARD, inFieldGame } from '../shared/arena.js';
+import { inFieldGame } from '../shared/arena.js';
 import { brinkBounds } from '../shared/brink.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,8 +16,6 @@ const selectionHelp = {
   sequential: 'Play every game in order, then repeat.',
   random: 'Every game has the same chance each round. Repeats are possible.',
 };
-const mapLabels = { classic: 'Classic · 49 tiles', small: 'Small · 25 tiles',
-  large: `Large · ${LARGE_BOARD.columns * LARGE_BOARD.rows} tiles`, shaped: 'Random shape' };
 $('player-count').textContent = `0 / ${MAX_PLAYERS}`;
 $('game-count').textContent = `${GAME_CHOICES.length} minigames`;
 if (import.meta.env.DEV) {
@@ -52,6 +50,15 @@ for (const id of GAME_CHOICES) {
   body.textContent = GAME_HELP[id];
   entry.append(title, body);
   $('game-list').append(entry);
+
+  const button = document.createElement('button');
+  button.className = 'secondary';
+  button.dataset.choice = id;
+  const label = document.createElement('span');
+  label.textContent = MINIGAMES[id];
+  button.append(gameIcon(id), label, document.createElement('small'));
+  button.onclick = () => session.send('vote', { phase: 'gameVote', round: session.state.round, choice: id });
+  $('vote-options').append(button);
 }
 
 // Each color has its own column. CSS selects a pose by changing rows.
@@ -236,28 +243,9 @@ function renderOptions(state, me, host, online) {
   $('manage-party').hidden = !host;
   $('manage-party').disabled = !online;
   if (!online || !host) $('manage-panel').hidePopover();
-  const vote = state.phase === 'gameVote' || state.phase === 'mapVote';
+  const vote = state.phase === 'gameVote';
   $('vote-panel').hidden = !vote;
   if (!vote) return;
-  const gameVote = state.phase === 'gameVote';
-  const choices = gameVote ? GAME_CHOICES : MAP_CHOICES;
-  $('vote-title').textContent = gameVote ? 'Pick the next game' : 'Pick the next map';
-  $('vote-hint').textContent = gameVote ? 'Change your vote until the timer ends. No votes? The next game in rotation wins.'
-    : 'Change your vote until the timer ends. No votes? You play the classic board.';
-  if ($('vote-options').dataset.phase !== state.phase) {
-    $('vote-options').dataset.phase = state.phase;
-    $('vote-options').replaceChildren(...choices.map(choice => {
-      const button = document.createElement('button');
-      button.className = 'secondary';
-      button.dataset.choice = choice;
-      if (gameVote) button.append(gameIcon(choice));
-      const label = document.createElement('span');
-      label.textContent = gameVote ? MINIGAMES[choice] : mapLabels[choice];
-      button.append(label, document.createElement('small'));
-      button.onclick = () => session.send('vote', { phase: session.state.phase, round: session.state.round, choice });
-      return button;
-    }));
-  }
   for (const button of $('vote-options').children) {
     const choice = button.dataset.choice;
     const count = Object.values(state.players).filter(p => p.vote === choice).length;
@@ -412,7 +400,7 @@ function render(state) {
   renderControls(state, me, online);
   const active = state.sessionRound && !['lobby', 'final'].includes(state.phase);
   $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : state.phase === 'lobby' ? 'Free play' : 'Party session';
-  $('phase-label').textContent = { lobby: 'Party lobby', gameVote: 'Game vote', intro: 'How to play', mapVote: 'Map vote',
+  $('phase-label').textContent = { lobby: 'Party lobby', gameVote: 'Game vote', intro: 'How to play',
     waiting: 'Waiting for players', countdown: MINIGAMES[state.gameId], playing: MINIGAMES[state.gameId], results: 'Round results', final: 'Final leaderboard' }[state.phase];
   $('phase-label').dataset.phase = state.phase;
   if (gallery) $('phase-label').textContent = 'Shape results';
@@ -476,7 +464,7 @@ function renderClock() {
   cue.hidden = state.gameId !== 'runner' || state.phase !== 'playing' || !me?.alive || !me?.participating;
   const banner = $('stage-banner');
   banner.classList.toggle('countdown', state.phase === 'countdown' && session.connection === 'connected');
-  banner.hidden = session.connection === 'connected' && (['lobby', 'gameVote', 'mapVote', 'results'].includes(state.phase) ||
+  banner.hidden = session.connection === 'connected' && (['lobby', 'gameVote', 'results'].includes(state.phase) ||
     throwingRocks(state, me) || state.phase === 'playing' && (me?.alive || (inRopeArena(state) || inArcade(state) && state.gameId === 'runner') && me?.participating));
   banner.firstElementChild.textContent = session.connection !== 'connected' ? 'Reconnecting… your spot is reserved'
     : state.phase === 'waiting' ? 'Waiting for two connected players'
