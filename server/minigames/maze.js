@@ -1,41 +1,44 @@
+import { randomInt } from 'node:crypto';
 import { prepare } from './arcade-common.js';
 import { movePlayer } from '../../shared/movement.js';
 import { STEP_MS } from '../../shared/constants.js';
 import { arenaFor } from '../../shared/arena.js';
 import {
   MAZE_SIZE, MAZE_COLUMNS, MAZE_ROWS, MAZE_MS, FALL_MS, RETURN_MS,
-  MAZE_START, MAZE_FINISH, bridgeAt, bridgeCenter, mazeProgress,
+  MAZE_COURSES, bridgeAt, bridgeCenter, mazeProgress,
 } from '../../shared/maze.js';
 
-export function createRound(state) {
+export function createRound(state, _map, pick = randomInt) {
+  const course = MAZE_COURSES[pick(MAZE_COURSES.length)];
   const round = prepare(state, {
-    columns: MAZE_COLUMNS, rows: MAZE_ROWS, size: MAZE_SIZE, name: 'Lantern bridges', duration: MAZE_MS,
+    columns: MAZE_COLUMNS, rows: MAZE_ROWS, size: MAZE_SIZE, name: course.name, duration: MAZE_MS,
   });
+  round.course = course;
   round.arena = arenaFor(state);
   round.safeTiles = new Map();
-  const start = bridgeCenter(MAZE_START);
+  const start = bridgeCenter(course.start);
   round.participantIds.forEach((id, i) => {
     const p = state.players.get(id);
     // One starting line. Every player can run straight to the fork.
     const offset = (i - (round.participantIds.length - 1) / 2) * (MAZE_SIZE * .8 / round.participantIds.length);
     Object.assign(p, { x: start.x, y: start.y + offset, finishedAtMs: -1 });
-    round.safeTiles.set(id, MAZE_START);
+    round.safeTiles.set(id, course.start);
   });
   return round;
 }
 
 // Each substep is shorter than one tile. For diagonal motion across a corner,
 // check the tile crossed between the horizontal and vertical grid lines too.
-function crossesGap(from, to) {
+function crossesGap(from, to, course) {
   const x0 = Math.floor(from.x / MAZE_SIZE), x1 = Math.floor(to.x / MAZE_SIZE);
   const y0 = Math.floor(from.y / MAZE_SIZE), y1 = Math.floor(to.y / MAZE_SIZE);
-  if (bridgeAt(x1, y1) < 0) return true;
+  if (bridgeAt(x1, y1, course) < 0) return true;
   if (x0 === x1 || y0 === y1) return false;
   const tx = (Math.max(x0, x1) * MAZE_SIZE - from.x) / (to.x - from.x);
   const ty = (Math.max(y0, y1) * MAZE_SIZE - from.y) / (to.y - from.y);
-  if (tx < ty) return bridgeAt(x1, y0) < 0;
-  if (ty < tx) return bridgeAt(x0, y1) < 0;
-  return bridgeAt(x0, y1) < 0 && bridgeAt(x1, y0) < 0;
+  if (tx < ty) return bridgeAt(x1, y0, course) < 0;
+  if (ty < tx) return bridgeAt(x0, y1, course) < 0;
+  return bridgeAt(x0, y1, course) < 0 && bridgeAt(x1, y0, course) < 0;
 }
 
 function moveRacer(p, round, input, fromMs, endMs) {
@@ -48,16 +51,16 @@ function moveRacer(p, round, input, fromMs, endMs) {
   while (fromMs < endMs) {
     const nextMs = Math.min(fromMs + STEP_MS, endMs);
     const next = movePlayer(p, input, (nextMs - fromMs) / 1000, round.arena);
-    const fell = crossesGap(p, next);
+    const fell = crossesGap(p, next, round.course);
     Object.assign(p, next);
     if (fell) {
       p.stunnedUntilMs = nextMs + FALL_MS;
       return;
     }
-    const tile = bridgeAt(Math.floor(p.x / MAZE_SIZE), Math.floor(p.y / MAZE_SIZE));
+    const tile = bridgeAt(Math.floor(p.x / MAZE_SIZE), Math.floor(p.y / MAZE_SIZE), round.course);
     round.safeTiles.set(p.id, tile);
-    p.distance = Math.max(p.distance, mazeProgress(tile));
-    if (tile === MAZE_FINISH) {
+    p.distance = Math.max(p.distance, mazeProgress(tile, round.course));
+    if (tile === round.course.finish) {
       p.finishedAtMs = Math.round(nextMs);
       return;
     }

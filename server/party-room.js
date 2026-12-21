@@ -346,6 +346,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         this.clearInputs(entry.id);
       }
       this.state.entities.clear();
+      this.state.rocks.clear();
       this.state.patterns.clear();
       this.state.patternGallery.clear();
       this.state.gameStage = '';
@@ -395,6 +396,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.winnerIds.clear();
       this.state.resultText = '';
       this.state.entities.clear();
+      this.state.rocks.clear();
       this.state.patterns.clear();
       this.state.patternGallery.clear();
       this.state.gameId = 'platform';

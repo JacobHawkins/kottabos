@@ -40,8 +40,13 @@ export function animateWalker(c, player, state, position, time, village, field) 
   c.alive = player.alive;
   let action = c.movingUntil > time ? state.gameId === 'territory' && field ? 'run' : 'walk' : 'idle';
   if (!village && !player.alive) action = time - c.fell < 450 ? 'fall' : 'out';
+  if (!field && !village && state.phase === 'playing') {
+    if (player.alive && now - player.hitAtMs < 280) action = 'hit';
+    else if (player.alive && state.gameId === 'brink' && Math.hypot(player.vx, player.vy) > 170) action = 'run';
+    if (!player.alive && now - player.actionAtMs < 320) action = 'throw';
+  }
   if (field && player.stunnedUntilMs > now) action = player.stunnedUntilMs - now > 600 ? 'fall' : 'stun';
   if (state.phase === 'results' && state.winnerIds.includes(player.id)) action = 'cheer';
-  pose(c, action, time, c.facing);
+  pose(c, action, action === 'throw' ? now - player.actionAtMs : time, c.facing);
   return action;
 }

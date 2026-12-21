@@ -1,14 +1,16 @@
 import { PLAYER_COLORS, ARENA } from '../../shared/constants.js';
-import { LARGE_BOARD } from '../../shared/arena.js';
+import { LARGE_BOARD, PAINT_SPEED, TILE_LOCK_MS } from '../../shared/arena.js';
 import { tileIndexInArena } from '../../shared/movement.js';
 import { rankedResult } from './arcade-common.js';
 import { prepareField, advanceField } from './field.js';
 
-export const TILE_LOCK_MS = 800;
+export { TILE_LOCK_MS };
 
 export function createRound(state) {
   const round = prepareField(state, { ...LARGE_BOARD, size: ARENA.tileSize, name: 'Mosaic court', duration: 35_000 });
-  round.unlockAt = new Float64Array(state.tiles.length);
+  round.speed = PAINT_SPEED;
+  // Reuse the board's per-cell deadline array to restore wet paint on rejoin.
+  for (let i = 0; i < state.tiles.length; i++) state.tileGoneAtMs.push(0);
   round.owners = new Map(round.participantIds.map(id => [PLAYER_COLORS.indexOf(state.players.get(id).color) + 1, id]));
   return round;
 }
@@ -19,7 +21,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   for (const [color, id] of round.owners) {
     if (state.players.has(id)) continue;
     for (let i = 0; i < state.tiles.length; i++) {
-      if (state.tiles[i] === color) { state.tiles[i] = 0; round.unlockAt[i] = 0; }
+      if (state.tiles[i] === color) { state.tiles[i] = 0; state.tileGoneAtMs[i] = 0; }
     }
     round.owners.delete(color);
   }
@@ -30,7 +32,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     occupants.set(tile, occupants.has(tile) ? null : player);
   }
   for (const [tile, player] of occupants) {
-    if (!player || state.roundElapsedMs < round.unlockAt[tile]) continue;
+    if (!player || state.roundElapsedMs < state.tileGoneAtMs[tile]) continue;
     const color = PLAYER_COLORS.indexOf(player.color) + 1;
     const previousColor = state.tiles[tile];
     if (previousColor === color) continue;
@@ -38,7 +40,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     if (previous) previous.fieldScore--;
     state.tiles[tile] = color;
     player.fieldScore++;
-    round.unlockAt[tile] = state.roundElapsedMs + TILE_LOCK_MS;
+    state.tileGoneAtMs[tile] = state.roundElapsedMs + TILE_LOCK_MS;
   }
   return state.roundElapsedMs >= state.gameEndsMs ? rankedResult(state, round, 'fieldScore', 'tiles') : null;
 }

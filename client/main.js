@@ -2,11 +2,12 @@ import { PartySession, claimBrowserTab } from './session.js';
 import { Controls } from './controls.js';
 import { renderPatternGallery } from './pattern-view.js';
 import { canChooseColor, MINIGAMES, MAP_CHOICES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
-import { inArcade, GAME_HELP, nextFuelSide, runnerCue } from '../shared/arcade.js';
+import { inArcade, GAME_HELP, nextFuelSide } from '../shared/arcade.js';
 import { setupMusic } from './music.js';
 import { inRopeArena, STRIKES_OUT } from '../shared/rope.js';
 import { MAX_PLAYERS, PLAYER_COLORS } from '../shared/constants.js';
 import { LARGE_BOARD, inFieldGame } from '../shared/arena.js';
+import { brinkBounds } from '../shared/brink.js';
 
 const $ = (id) => document.getElementById(id);
 const music = setupMusic($('party-audio'), $('music-mute'), $('music-volume'), $('music-status'), $('music-song'));
@@ -81,7 +82,7 @@ async function ensureGame() {
   if (game || loadingGame) return;
   const loadingRoom = session.room;
   loadingGame = import('./game.js').then(({ createGame }) => {
-    if (session.state) game = createGame(session, controls);
+    if (session.state) game = createGame(session, controls, $('runner-cue'));
   }).catch(() => {
     // A late import failure must not replace a leave, ended-session or recovery notice.
     if (session.room === loadingRoom && session.state && session.connection === 'connected') {
@@ -152,6 +153,7 @@ function renderRoster(state) {
     status.className = 'player-state';
     status.textContent = !player.connected ? 'RECONNECTING · SEAT HELD' : ['lobby', 'gameVote'].includes(state.phase) ? 'IN THE PARTY'
       : !player.participating ? 'SPECTATING · NEXT ROUND' : player.alive ? 'STILL STANDING' : 'ELIMINATED · SPECTATING';
+    if (player.connected && throwingRocks(state, player)) status.textContent = 'ELIMINATED · THROWING ROCKS';
     if (inRopeArena(state) && player.connected && player.participating) {
       status.textContent = player.alive ? `JUMPING · ${player.ropeDings}/${STRIKES_OUT} DINGS` : 'BOOSTING THE WHEEL';
     }
@@ -266,9 +268,24 @@ function renderOptions(state, me, host, online) {
   }
 }
 
-function renderRope(state, me, online) {
+function throwingRocks(state, player) {
+  return state.phase === 'playing' && (state.gameId === 'platform' || state.gameId === 'brink')
+    && player?.participating && !player.alive;
+}
+
+function renderControls(state, me, online) {
   const rope = inRopeArena(state);
   const arcade = inArcade(state);
+  const aiming = throwingRocks(state, me);
+  $('party').classList.toggle('aiming', Boolean(aiming));
+  $('rock-hud').hidden = !aiming;
+  if (aiming) {
+    const wait = me.rockReadyMs - state.roundElapsedMs;
+    const text = wait > 0 ? `Rock in ${(Math.ceil(wait / 100) / 10).toFixed(1)}s` : 'Rock ready';
+    if ($('rock-status').textContent !== text) $('rock-status').textContent = text;
+    const status = wait > 0 ? 'Rock recharging' : 'Rock ready';
+    if ($('rock-availability').textContent !== status) $('rock-availability').textContent = status;
+  }
   const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
   $('finish-shape').hidden = !pattern || state.phase !== 'playing' || !me?.participating || me.traceDone;
   $('finish-shape').disabled = !online;
@@ -295,11 +312,18 @@ function renderRope(state, me, online) {
     return;
   }
   if (arcade) { renderArcade(state, me, online); return; }
-  $('party').dataset.game = rope ? 'rope' : 'platform';
+  const brink = state.gameId === 'brink' && state.phase !== 'lobby';
+  $('party').dataset.game = rope ? 'rope' : brink ? 'brink' : 'platform';
   $('rope-controls').hidden = !rope || !['countdown', 'playing'].includes(state.phase);
-  $('rope-hud').hidden = !rope;
-  $('game-container').setAttribute('aria-label', rope ? 'Jump Wheel. Press Space or tap to jump or boost.'
-    : 'Game arena. Move with the touch joystick, W A S D, or arrow keys.');
+  $('rope-hud').hidden = !rope && (!brink || aiming);
+  if (brink && !aiming) {
+    const survivors = Object.values(state.players).filter(player => player.participating && player.alive).length;
+    $('rope-hud').textContent = `${survivors} still standing · Bump rivals over the edge`;
+  }
+  $('game-container').setAttribute('aria-label', state.phase === 'lobby'
+    ? 'Village. Move with the joystick, WASD or arrow keys. Run into the ball to kick it.'
+    : aiming ? 'Tap the board to throw a rock, or aim with WASD or arrows and press Enter.'
+      : MINIGAMES[state.gameId] + '. ' + GAME_HELP[state.gameId]);
   if (!rope) return;
   const pulling = me?.participating && !me.alive;
   const pulled = pulling && me.pulledSwing === state.ropeSwing;
@@ -370,7 +394,7 @@ function render(state) {
   $('party').hidden = false;
   $('leave-button').hidden = false;
   $('music-button').hidden = false;
-  music(state);
+  music(state, session.playerId);
   document.body.classList.toggle('in-session', state.phase !== 'lobby');
   const gallery = state.gameId === 'pattern' && state.phase === 'playing' && state.gameStage === 'gallery';
   document.body.classList.toggle('is-playing', ['countdown', 'playing'].includes(state.phase) && !gallery);
@@ -385,7 +409,7 @@ function render(state) {
   $('invite-link').value = `${location.origin}/?room=${state.code}`;
   $('room-code').value = state.code;
   renderOptions(state, me, host, online);
-  renderRope(state, me, online);
+  renderControls(state, me, online);
   const active = state.sessionRound && !['lobby', 'final'].includes(state.phase);
   $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : state.phase === 'lobby' ? 'Free play' : 'Party session';
   $('phase-label').textContent = { lobby: 'Party lobby', gameVote: 'Game vote', intro: 'How to play', mapVote: 'Map vote',
@@ -428,24 +452,32 @@ function renderClock() {
   const seconds = Math.max(0, Math.ceil((state.phaseEndsAt - (Date.now() + clockOffset)) / 1000));
   const survivors = Object.values(state.players).filter((player) => player.participating && player.alive).length;
   const timed = (inArcade(state) || inFieldGame(state) || state.gameId === 'pattern') && state.phase === 'playing';
-  $('timer-value').textContent = timed ? String(Math.max(0, Math.ceil((state.stageEndsMs - state.roundElapsedMs) / 1000))) : state.phase === 'playing' ? String(survivors).padStart(2, '0')
-    : state.phaseEndsAt ? String(seconds).padStart(2, '0') : '—';
-  $('timer-label').textContent = timed ? state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT' : state.phase === 'playing' ? 'STILL STANDING' : state.phase === 'countdown' ? 'STARTING IN'
-    : state.phase === 'intro' ? 'COUNTDOWN IN' : state.phase === 'results' ? 'NEXT ROUND IN' : state.phaseEndsAt ? 'VOTE CLOSES IN' : state.phase === 'lobby' ? 'WAITING FOR HOST' : '';
   const me = state.players[session.playerId];
   const cue = $('runner-cue');
+  const brink = state.gameId === 'brink' && state.phase === 'playing' ? brinkBounds(state.roundElapsedMs) : null;
+  $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing));
+  if (brink) {
+    $('timer-value').textContent = brink.closing ? '→ ←' : Math.ceil(brink.remainingMs / 1000) + 's';
+    $('timer-label').textContent = brink.closing ? 'CLOSING' : 'EDGE MOVES IN';
+  } else if (timed) {
+    $('timer-value').textContent = String(Math.max(0, Math.ceil((state.stageEndsMs - state.roundElapsedMs) / 1000)));
+    $('timer-label').textContent = state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT';
+  } else if (state.phase === 'playing') {
+    $('timer-value').textContent = String(survivors).padStart(2, '0');
+    $('timer-label').textContent = 'STILL STANDING';
+  } else {
+    $('timer-value').textContent = state.phaseEndsAt ? String(seconds).padStart(2, '0') : '—';
+    const labels = { countdown: 'STARTING IN', intro: 'COUNTDOWN IN', results: 'NEXT ROUND IN', lobby: 'WAITING FOR HOST' };
+    $('timer-label').textContent = labels[state.phase] || (state.phaseEndsAt ? 'VOTE CLOSES IN' : '');
+  }
   if (timed && state.gameId === 'pattern' && state.gameStage === 'gallery') {
     $('timer-label').textContent = state.patternIndex + 1 === state.patterns.length ? 'WINNER IN' : 'NEXT SHAPE IN';
   }
   cue.hidden = state.gameId !== 'runner' || state.phase !== 'playing' || !me?.alive || !me?.participating;
-  if (!cue.hidden) {
-    cue.textContent = runnerCue(state, controls.arcadeTime());
-    cue.dataset.ready = String(cue.textContent.includes('NOW!'));
-  }
   const banner = $('stage-banner');
   banner.classList.toggle('countdown', state.phase === 'countdown' && session.connection === 'connected');
   banner.hidden = session.connection === 'connected' && (['lobby', 'gameVote', 'mapVote', 'results'].includes(state.phase) ||
-    state.phase === 'playing' && (me?.alive || (inRopeArena(state) || inArcade(state) && state.gameId === 'runner') && me?.participating));
+    throwingRocks(state, me) || state.phase === 'playing' && (me?.alive || (inRopeArena(state) || inArcade(state) && state.gameId === 'runner') && me?.participating));
   banner.firstElementChild.textContent = session.connection !== 'connected' ? 'Reconnecting… your spot is reserved'
     : state.phase === 'waiting' ? 'Waiting for two connected players'
       : state.phase === 'countdown' ? Math.max(1, seconds)

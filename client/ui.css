@@ -1,3 +1,9 @@
+@font-face {
+  font-family: Kottabos;
+  src: url('/client/assets/pixel/kottabos.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
   --ink: #fff5d4;
@@ -7,7 +13,7 @@
   --navy: #181831;
   --panel: #292b53;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
-  --display: var(--mono);
+  --display: Kottabos, var(--mono);
   --inlay: inset 0 0 0 3px #212041, inset 0 0 0 5px #626c9f;
   --frame: 0 0 0 3px var(--navy), 0 5px 0 3px #100f24a6;
   --sun: inset 0 3px #fff2b0, inset 0 -4px #d47838, 0 2px #151429;
@@ -29,7 +35,7 @@ body::before {
 body:has(#home:not([hidden]))::before {
   background-image: radial-gradient(ellipse at center, #201c3888, #201c381c 58%, #201c3850), url("/client/assets/pixel/village.png");
 }
-body.is-playing::before {
+body.is-playing::before, body:has(#party[data-phase=lobby]:not([hidden]))::before {
   background: conic-gradient(from 90deg, #1b1c37 25%, #1d1e3b 25% 50%, #1b1c37 50% 75%, #1d1e3b 75%) 0 0 / 40px 40px;
 }
 [hidden], .site-footer { display: none !important; }
@@ -256,7 +262,7 @@ select:disabled { opacity: .9; }
 .corners i:nth-child(4) { bottom: 0; right: 0; }
 #join-form { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
 #join-form input, #join-form button { min-height: 50px; }
-#join-form button { font: bold 18px var(--display); }
+#join-form button { font: bold 20px var(--display); }
 #join-form .icon { position: absolute; right: 16px; top: calc(50% - 12px); }
 #join-form label { font-size: 15px; }
 #create-party { position: relative; }
@@ -342,15 +348,30 @@ select:disabled { opacity: .9; }
 #color-choice { flex: 1; padding: 8px 3px; }
 #lock-color { padding: 8px; white-space: nowrap; }
 /* The same 24px cells and poses as the arena sprites. One seat per column. */
-#color-preview, .avatar::before, .intermission td[data-portrait]::before {
+.join-panel::before, .join-panel::after, #color-preview, .avatar::before, .intermission td[data-portrait]::before {
   width: 48px; height: 48px; flex: none;
   image-rendering: pixelated;
   background: url('/client/assets/pixel/crew.png') var(--portrait) 0 / 1600% 4800% no-repeat;
+}
+@media (min-width: 860px) and (min-height: 640px) {
+  .join-panel::before, .join-panel::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    top: 18%;
+    width: 96px;
+    height: 96px;
+    filter: drop-shadow(0 5px #3f243e5c);
+  }
+  .join-panel::before { --portrait: 0%; right: 108%; }
+  .join-panel::after { --portrait: 40%; left: 108%; }
 }
 #color-preview { box-shadow: 0 3px var(--player-color); }
 .intermission tr[data-winner=true] td::before { background-position-y: calc(4400% / 47); }
 @media (prefers-reduced-motion: no-preference) {
   #color-preview { animation: walk 640ms steps(1) infinite; }
+  .join-panel::before { animation: cheer 720ms steps(1) infinite; }
+  .join-panel::after { animation: cheer 720ms -.36s steps(1) infinite; }
   .intermission tr[data-winner=true] td::before { animation: cheer 560ms steps(1) infinite; }
   .avatar::before { animation: blink 4s steps(1) infinite; }
   .player-row:nth-child(even) .avatar::before { animation-delay: -1.7s; }
@@ -405,7 +426,8 @@ select:disabled { opacity: .9; }
 }
 .arena-heading h1 { font-size: clamp(1.4rem, 2vw, 1.8rem); margin-top: 4px; }
 .round-clock { text-align: right; flex: none; }
-#timer-value { font: bold 36px/1 var(--mono); color: var(--gold); }
+#timer-value { font: bold 36px/1 var(--display); color: var(--gold); }
+#timer-value.urgent { color: #ff976e; }
 #timer-label { display: block; font-size: 10px; letter-spacing: .075em; }
 #party[data-phase=lobby] .round-clock, #party[data-phase=lobby] .arena-footer { display: none; }
 #party[data-phase=lobby] .arena-heading::after {
@@ -601,10 +623,14 @@ select:disabled { opacity: .9; }
   #vote-color { margin-top: 8px; }
 }
 @media(max-height: 480px) and (orientation: landscape) {
-  .in-session #party[data-phase=gameVote] { padding-block: 2px; }
-  #party[data-phase=gameVote] .arena-heading { margin: 0; }
-  #party[data-phase=gameVote] #timer-value { font-size: 22px; }
-  #party[data-phase=gameVote] #round-label { display: none; }
+  .in-session #party:is([data-phase=gameVote],[data-phase=intro]) { padding-block: 2px; }
+  #party:is([data-phase=gameVote],[data-phase=intro]) .arena-heading { margin: 0; }
+  #party:is([data-phase=gameVote],[data-phase=intro]) #timer-value { font-size: 22px; }
+  #party:is([data-phase=gameVote],[data-phase=intro]) #round-label { display: none; }
+  #intro-panel { padding: 12px; }
+  #intro-title { font-size: 18px; margin-bottom: 4px; }
+  #intro-help { font-size: 14px; line-height: 1.4; margin-bottom: 8px; }
+  #skip-all { margin: 0; }
   #party[data-phase=gameVote] .vote-options { grid-template-columns: repeat(5, minmax(0,1fr)); }
   #party[data-phase=gameVote] .vote-options button { flex-direction: column; justify-content: center; font-size: 13px; }
   #party[data-phase=gameVote] small { margin: 0; }
@@ -652,7 +678,12 @@ select:disabled { opacity: .9; }
 .safe { background: #f7deab; }
 .warning { background: #ee8449; }
 .gone { border: 1px dashed #9fb6c8; }
-#party:not([data-game=platform]) .arena-footer > span:not(#rope-hud),
+#rock-status { color: var(--gold); }
+#party.aiming #game-container canvas { cursor: crosshair; }
+#party.aiming .stage { grid-column: 1 / -1; }
+#party.aiming .touch-options,
+#party.aiming .arena-footer > span:not(#rock-hud),
+#party:not([data-game=platform]) .arena-footer > span:not(#rope-hud,#rock-hud),
 #party:is([data-game=rope],[data-game=windup],[data-game=rocket]) :is(#touch-toggle,#touch-controls) { display: none; }
 #party:is([data-game=rope],[data-game=windup]) #game-container, #rope-action, #duck-action { touch-action: manipulation; }
 #rope-controls { width: 100%; text-align: center; }
@@ -709,4 +740,10 @@ select:disabled { opacity: .9; }
   #party[data-game=pattern] #joystick { width: clamp(82px, 27svh, 114px); height: clamp(82px, 27svh, 114px); }
   #finish-shape { padding-inline: 6px; }
   .is-playing #party[data-game=runner] :is(#rope-action,#duck-action) { min-height: 44px; font-size: 14px; }
+}
+@media(max-height: 365px) and (orientation: landscape) {
+  .is-playing #party[data-game=pattern] .play-area { grid-template-columns: minmax(0,1fr) 230px; }
+  #party[data-game=pattern] .touch-options { grid-template-columns: minmax(0,1fr) auto; }
+  #party[data-game=pattern] #touch-controls { grid-column: 2; grid-row: 1 / span 2; }
+  #party[data-game=pattern] :is(#finish-shape,#touch-toggle) { grid-column: 1; padding-inline: 4px; }
 }

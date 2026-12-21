@@ -1,11 +1,13 @@
 import {
   TILE_GONE, TILE_SAFE, TILE_WARNING, TILE_WARNING_MS,
 } from '../../shared/constants.js';
-import { movePlayer, tileIndexInArena } from '../../shared/movement.js';
+import { tileIndexInArena } from '../../shared/movement.js';
+import { movePlatform } from '../../shared/brink.js';
+import { fall, impactRocks, prepareRocks, throwRock } from './rocks.js';
 import { prepareMap, mapSpawns } from './maps.js';
 
 import { livingIds, finishRound } from './last-standing.js';
-export { finishRound };
+export { finishRound, throwRock as act };
 
 const SPAWNS = [
   // Tile centers around the inset perimeter, in opposite pairs. The first four
@@ -28,6 +30,7 @@ const SPAWNS = [
 /** Prepare participants and floor at countdown start; the party owns phase changes. */
 export function createRound(state, map = 'classic') {
   const arena = prepareMap(state, map);
+  prepareRocks(state);
   const spawns = map === 'classic' ? SPAWNS : mapSpawns(state, state.players.size);
   const participantIds = [];
   for (const [id, player] of state.players) {
@@ -78,13 +81,11 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
 
   for (const id of before) {
     const player = state.players.get(id);
-    if (player.connected) {
-      const position = movePlayer(player, inputs.get(id) || { x: 0, y: 0 }, stepMs / 1000, round.arena);
-      player.x = position.x;
-      player.y = position.y;
-    }
+    const input = player.connected ? inputs.get(id) : undefined;
+    Object.assign(player, movePlatform(player, input, stepMs, round.arena));
     triggerFloor(state, player, round.elapsedMs, round.arena);
   }
+  if (state.rocks?.length) impactRocks(state, round.elapsedMs - stepMs, before.map(id => state.players.get(id)));
   for (let tile = 0; tile < state.tiles.length; tile += 1) {
     if (state.tiles[tile] === TILE_WARNING && round.elapsedMs >= state.tileGoneAtMs[tile]) {
       state.tiles[tile] = TILE_GONE;
@@ -98,7 +99,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     const player = state.players.get(id);
     const tile = tileIndexInArena(player, round.arena);
     if (tile < 0 || state.tiles[tile] === TILE_GONE) {
-      player.alive = false;
+      fall(player, state.roundElapsedMs);
       eliminated.push(id);
     }
   }

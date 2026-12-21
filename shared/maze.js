@@ -29,8 +29,8 @@ const cells = MAZE_LAYOUT.join('');
 export const MAZE_START = cells.indexOf('S');
 export const MAZE_FINISH = cells.indexOf('F');
 
-export function bridgeAt(column, row) {
-  if (column < 0 || row < 0 || column >= MAZE_COLUMNS || row >= MAZE_ROWS || MAZE_LAYOUT[row][column] === '.') return -1;
+export function bridgeAt(column, row, course = MAZE_COURSES[0]) {
+  if (column < 0 || row < 0 || column >= MAZE_COLUMNS || row >= MAZE_ROWS || course.layout[row][column] === '.') return -1;
   return row * MAZE_COLUMNS + column;
 }
 
@@ -38,19 +38,92 @@ export function bridgeCenter(index) {
   return { x: (index % MAZE_COLUMNS + .5) * MAZE_SIZE, y: (Math.floor(index / MAZE_COLUMNS) + .5) * MAZE_SIZE };
 }
 
-// Shortest walking distance accounts for forks and dead ends on the winding bridges.
-const remaining = new Map([[MAZE_FINISH, 0]]);
-const queue = [MAZE_FINISH];
-for (let i = 0; i < queue.length; i++) {
-  const tile = queue[i], column = tile % MAZE_COLUMNS, row = Math.floor(tile / MAZE_COLUMNS);
-  for (const next of [bridgeAt(column + 1, row), bridgeAt(column - 1, row), bridgeAt(column, row + 1), bridgeAt(column, row - 1)]) {
-    if (next < 0 || remaining.has(next)) continue;
-    remaining.set(next, remaining.get(tile) + 1);
-    queue.push(next);
+// Work backwards from each flag once. Every fork, detour and dead end uses
+// that course's shortest walking distance, normalized against its own start.
+function course(name, layout) {
+  const cells = layout.join('');
+  const start = cells.indexOf('S'), finish = cells.indexOf('F');
+  const remaining = new Map([[finish, 0]]);
+  const route = { name, layout: Object.freeze(layout), start, finish, remaining };
+  const queue = [finish];
+  for (let i = 0; i < queue.length; i++) {
+    const tile = queue[i], x = tile % MAZE_COLUMNS, y = Math.floor(tile / MAZE_COLUMNS);
+    for (const next of [bridgeAt(x + 1, y, route), bridgeAt(x - 1, y, route),
+      bridgeAt(x, y + 1, route), bridgeAt(x, y - 1, route)]) {
+      if (next < 0 || remaining.has(next)) continue;
+      remaining.set(next, remaining.get(tile) + 1);
+      queue.push(next);
+    }
   }
+  return Object.freeze(route);
 }
 
-export function mazeProgress(tile) {
+export const MAZE_COURSES = Object.freeze([
+  course('Lantern Bridges', MAZE_LAYOUT),
+  course('Mirror Lake', [
+    '........................',
+    '........................',
+    '.....######........####.',
+    '.....#..#.#........#..#.',
+    '.....#..#.#.....####..#.',
+    '.....#..#.#.....#.....#.',
+    '.....#..#.#####.#.....#.',
+    '.###.#..###...#.#.....#.',
+    '.#S###........###.....F.',
+    '.###.#..###...#.#.....#.',
+    '.....#..#.#####.#.....#.',
+    '.....#..#.#.....#.....#.',
+    '.....#..#.#.....####..#.',
+    '.....#..#.#........#..#.',
+    '.....######........####.',
+    '........................',
+    '........................',
+  ]),
+  course('Switchback Bay', [
+    '........................',
+    '........................',
+    '.......#####...####.....',
+    '...........#...#..#.....',
+    '.......#####...#..#####.',
+    '.......#...#...#..#...#.',
+    '.....###...###.#..#...#.',
+    '.###.#.......#.#..#...#.',
+    '.#S###.......###..#.##F.',
+    '.###.#.......#.#..#.#...',
+    '.....#.......#.#..#.#...',
+    '.....#.......#.#..###...',
+    '.....###..####.#....#...',
+    '.......#..#....#....#...',
+    '.......####....######...',
+    '........................',
+    '........................',
+  ]),
+  course('Whirlpool Quay', [
+    '........................',
+    '........................',
+    '..............#######...',
+    '.....####.....#.....#...',
+    '.....#..#.....#..####...',
+    '.....#..#.....#..#......',
+    '.....#..####..#..####...',
+    '.###.#.....#..#.....#...',
+    '.#S###.....#..###...##F.',
+    '.###.#.....#..#.#...#...',
+    '.....#..#######.#...#...',
+    '.....#..#..#....#...##..',
+    '.....#..#..#....#....#..',
+    '.....####..#..#.######..',
+    '...........#..#.........',
+    '...........####.........',
+    '........................',
+  ]),
+]);
+
+export function mazeCourse(state) {
+  return MAZE_COURSES.find(c => c.name === state.mapName) ?? MAZE_COURSES[0];
+}
+
+export function mazeProgress(tile, { remaining, start } = MAZE_COURSES[0]) {
   if (!remaining.has(tile)) return 0;
-  return Math.max(0, Math.floor(100 * (1 - remaining.get(tile) / remaining.get(MAZE_START))));
+  return Math.max(0, Math.floor(100 * (1 - remaining.get(tile) / remaining.get(start))));
 }

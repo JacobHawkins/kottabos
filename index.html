@@ -41,8 +41,8 @@
         <h2>Music</h2>
         <label for="music-song">Song</label>
         <select id="music-song"></select>
-        <p class="fine-print">The song changes each round. Choose a track anytime.</p>
-        <label for="music-volume">Volume</label>
+        <p class="fine-print">The song changes each round. Brink opens with Last Light. Choose another track anytime.</p>
+        <label for="music-volume">Volume for music and sound effects</label>
         <input type="range" id="music-volume" min="0" max="100" step="1" />
         <button id="music-mute" class="secondary">Mute music</button>
         <button id="music-status" class="text-button"></button>
@@ -169,7 +169,18 @@
             </div>
           </div>
           <p class="village-guide">Kick the ball, bounce on springs or team up on both switches to open the gate.</p>
-          <div class="arena-footer"><span id="rope-hud" hidden></span><span id="rock-hud" hidden></span><span><i class="legend safe"></i> Safe</span><span><i class="legend warning"></i> Falls in 1.8s</span><span><i class="legend gone"></i> Gone</span><span id="player-mode"></span></div>
+          <div class="arena-footer">
+            <span id="rope-hud" hidden></span>
+            <span id="rock-hud" hidden>
+              <strong id="rock-status" aria-hidden="true"></strong>
+              <span id="rock-availability" class="sr-only" role="status"></span>
+              · Tap the board or aim with arrows and press Enter
+            </span>
+            <span><i class="legend safe"></i> Safe</span>
+            <span><i class="legend warning"></i> Falls in 1.8s</span>
+            <span><i class="legend gone"></i> Gone</span>
+            <span id="player-mode"></span>
+          </div>
         </section>
       </main>
       <footer class="site-footer"></footer>

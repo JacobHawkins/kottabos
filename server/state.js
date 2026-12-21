@@ -33,6 +33,10 @@ export const PlayerState = schema({
   duckUntilMs: t.number().default(0),
   stunnedUntilMs: t.number().default(0),
   immuneUntilMs: t.number().default(0),
+  hitAtMs: t.number().default(-10000),
+  rockReadyMs: t.number().default(0),
+  vx: t.number().default(0),
+  vy: t.number().default(0),
 }, 'PlayerState');
 
 export const EntityState = schema({
@@ -55,6 +59,12 @@ export const BallState = schema({
   x: t.number().default(0), y: t.number().default(0),
   vx: t.number().default(0), vy: t.number().default(0),
 }, 'BallState');
+
+export const RockState = schema({
+  owner: t.string(),
+  originX: t.number(), originY: t.number(),
+  x: t.number(), y: t.number(), due: t.number(),
+}, 'RockState');
 
 export const PartyState = schema({
   code: t.string().default(''),
@@ -82,6 +92,7 @@ export const PartyState = schema({
   cellSize: t.number().default(64),
   laneCount: t.uint8().default(0),
   entities: t.array(EntityState),
+  rocks: t.array(RockState),
   ropeSwing: t.number().default(0),
   ropeStartMs: t.number().default(0),
   ropeHitMs: t.number().default(0),

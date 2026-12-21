@@ -18,6 +18,7 @@ const TRACKS = {
   goldeneye: track('GoldenEye', 'goldeneye'),
 };
 const playlist = Object.keys(TRACKS);
+const BRINK_THEME = new URL('./assets/pixel/brink.wav', import.meta.url).href;
 const SONG_COOKIE = 'kottabos.song';
 
 export function setupMusic(audio, mute, slider, status, select) {
@@ -35,13 +36,16 @@ export function setupMusic(audio, mute, slider, status, select) {
   select.value = song;
   let track = '', active = false, round = 0, generation = 0;
   let context, gain;
+  const theme = new Option('Last Light · Brink', 'brink');
+  let useTheme = false;
+  let phase, gateOpen, lastSpring;
   audio.loop = true;
   function apply() {
     mute.setAttribute('aria-pressed', String(muted));
     mute.textContent = muted ? 'Unmute music' : 'Mute music';
     slider.value = Math.round(volume * 100);
     audio.muted = muted;
-    if (gain) gain.gain.value = volume;
+    if (gain) gain.gain.value = muted || !active || document.hidden ? 0 : volume;
     else audio.volume = volume;
   }
   function save() {
@@ -74,9 +78,9 @@ export function setupMusic(audio, mute, slider, status, select) {
     if (audio.paused) play();
   }
   function update() {
-    const current = playlist[(playlist.indexOf(song) + round) % playlist.length];
+    const current = useTheme ? theme.value : playlist[(playlist.indexOf(song) + round) % playlist.length];
     select.value = current;
-    const next = active ? TRACKS[current].url : '';
+    const next = !active ? '' : useTheme ? BRINK_THEME : TRACKS[current].url;
     if (next === track) return;
     generation++;
     track = next;
@@ -87,7 +91,7 @@ export function setupMusic(audio, mute, slider, status, select) {
   }
   window.addEventListener('click', activate);
   window.addEventListener('keydown', activate);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) audio.pause(); else play(); });
+  document.addEventListener('visibilitychange', () => { apply(); if (document.hidden) audio.pause(); else play(); });
   window.addEventListener('pagehide', () => audio.pause());
   mute.addEventListener('click', () => {
     muted = !muted;
@@ -97,6 +101,8 @@ export function setupMusic(audio, mute, slider, status, select) {
   });
   slider.addEventListener('input', () => { volume = Number(slider.value) / 100; save(); });
   select.addEventListener('change', () => {
+    useTheme = select.value === theme.value;
+    if (useTheme) { update(); return; }
     if (!Object.hasOwn(TRACKS, select.value)) return;
     song = playlist[(playlist.indexOf(select.value) - round % playlist.length + playlist.length) % playlist.length];
     try {
@@ -104,9 +110,48 @@ export function setupMusic(audio, mute, slider, status, select) {
     } catch { /* Optional preference. */ }
     update();
   });
+  // Short two- and three-note cues share the existing user-controlled gain.
+  function chime(notes) {
+    if (!gain || context.state !== 'running' || document.hidden || muted) return;
+    notes.forEach((hz, i) => {
+      const tone = context.createOscillator();
+      const envelope = context.createGain();
+      const start = context.currentTime + .075 * i;
+      tone.type = 'triangle';
+      tone.frequency.value = hz;
+      envelope.gain.setValueAtTime(0, start);
+      envelope.gain.linearRampToValueAtTime(.19, start + .006);
+      envelope.gain.exponentialRampToValueAtTime(.001, start + .25);
+      tone.connect(envelope).connect(gain);
+      tone.start(start);
+      tone.stop(start + .26);
+    });
+  }
   apply();
-  return function setRound(state) {
-    active = Boolean(state);
+  return function setRound(state, playerId) {
+    if (active !== Boolean(state)) {
+      active = Boolean(state);
+      apply();
+    }
+    // Brink's score is contextual. A manual selection overrides it and the
+    // usual playlist keeps its place for the next round.
+    const brink = state?.gameId === 'brink' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
+    if (brink !== theme.isConnected) {
+      useTheme = brink;
+      if (brink) select.add(theme);
+      else theme.remove();
+    }
+    const spring = state?.players[playerId]?.jumpedAtMs;
+    if (phase === 'lobby' && state?.phase === 'lobby') {
+      if (state.gateOpen && !gateOpen) chime([523, 659, 784]);
+      if (spring >= 0 && spring !== lastSpring) chime([392, 784]);
+    }
+    if (phase === 'playing' && state?.phase === 'results' && state.winnerIds.includes(playerId)) {
+      chime([659, 784, 1047]);
+    }
+    phase = state?.phase;
+    gateOpen = state?.gateOpen;
+    lastSpring = spring;
     round = state?.round || 0;
     update();
   };

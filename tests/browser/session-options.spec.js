@@ -51,7 +51,7 @@ test('game and map votes, unique adventurers, majority skip, standings and per-r
     const debug = await host.evaluate(() => Boolean(window.__partyDebug));
     if (debug) {
       await expect.poll(() => host.evaluate(() => Object.values(window.__partyDebug.renderedCharacters)
-        .some(p => p.shape === 'adventurer' && Number(p.frame) === 4 && p.number === '05'))).toBe(true);
+        .some(p => p.shape === 'adventurer' && Number(p.frame) % 16 === 4 && p.number === '05'))).toBe(true);
       const guestX = () => host.evaluate(() => window.__partyDebug.players.find(p => p.name === 'Apollo').x);
       const original = await guestX();
       await guest.locator('#game-container').focus();
@@ -92,7 +92,7 @@ test('game and map votes, unique adventurers, majority skip, standings and per-r
     await late.goto(invite);
     await late.locator('#nickname').fill('Iris');
     await host.locator('#start-button').click();
-    await expect(host.locator('[data-choice]')).toHaveCount(9);
+    await expect(host.locator('[data-choice]')).toHaveCount(Object.keys(MINIGAMES).length);
     await expect(guest.locator('#stop-button')).toBeHidden();
     await guest.locator('[data-choice="platform"]').click();
     await host.locator('[data-choice="classic"]').click();
@@ -194,6 +194,14 @@ test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obey
     await expect(guest.locator('#rope-hud')).toHaveText(originalShape);
     await expect.poll(() => inkPixels(guest)).toBeGreaterThan(guestBefore + 60);
     await host.screenshot({ path: testInfo.outputPath('draw-pattern-phone.png') });
+    await host.setViewportSize({ width: 568, height: 320 });
+    const finish = host.locator('#finish-shape'), toggle = host.locator('#touch-toggle');
+    await expect(finish).toBeInViewport({ ratio: 1 });
+    await expect(toggle).toBeInViewport({ ratio: 1 });
+    const a = await finish.boundingBox(), b = await toggle.boundingBox();
+    expect(Math.max(b.y - a.y - a.height, a.y - b.y - b.height,
+      b.x - a.x - a.width, a.x - b.x - b.width)).toBeGreaterThanOrEqual(8);
+    await host.setViewportSize({ width: 390, height: 844 });
     for (let i = 1; i <= 3; i++) {
       await expect(guest.locator('#rope-hud')).toContainText('Shape ' + i);
       if (i === 2) {

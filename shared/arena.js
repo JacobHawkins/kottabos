@@ -1,6 +1,8 @@
 import { ARENA } from './constants.js';
 
 export const LARGE_BOARD = Object.freeze({ columns: 16, rows: 10 });
+export const TILE_LOCK_MS = 800;
+export const PAINT_SPEED = 220;
 
 export function inFieldGame(state) {
   return ['maze', 'territory', 'bites'].includes(state?.gameId) &&

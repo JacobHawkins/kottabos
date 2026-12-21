@@ -1,19 +1,23 @@
 import { PATTERNS, unpackPoint } from '../shared/pattern.js';
-import { fieldSurface, illustration } from './field-surface.js';
+import { fieldSurface, brush, scatter, sceneryFrame } from './field-surface.js';
+import { frame, GOLD, INK } from './landscape.js';
 
-const tablet = illustration(new URL('./assets/art/tablet.webp', import.meta.url));
-
-function drawTablet(ctx) {
-  const art = tablet();
-  if (art) ctx.drawImage(art, 0, 0);
-  else {
-    ctx.fillStyle = '#111736';
-    ctx.fillRect(0, 0, 448, 448);
+function drawTablet(p) {
+  const { box, stamp } = p;
+  frame(p, 0, 0, 224, 224);
+  box(INK, 6, 6, 212, 211);
+  box('#33425d', 8, 8, 208, 206);
+  box('#252b50', 9, 9, 206, 204);
+  const random = scatter(374);
+  for (let i = 0; i < 240; i++) box('#2c3256', 10 + random(200), 10 + random(200), random(5) + 2);
+  for (let x = 22; x < 210; x += 10) {
+    for (let y = 22; y < 210; y += 10) box('#8b7889', x, y);
   }
-  // The guide stays quiet behind both the template and the brighter ink.
-  ctx.fillStyle = '#edce925a';
-  for (let x = 44; x < 420; x += 20) {
-    for (let y = 44; y < 420; y += 20) ctx.fillRect(x - 1, y - 1, 2, 2);
+  for (const x of [14, 209]) {
+    for (const y of [14, 208]) {
+      stamp(['...a...', '..aba..', '.abcba.', 'abcwcba', '.abcba.', '..aba..', '...a...'],
+        { a: GOLD, b: '#21818c', c: '#56efdb', w: '#fff5bd' }, x - 3, y - 3);
+    }
   }
 }
 
@@ -21,11 +25,15 @@ export function drawPattern(g, state, player, pen) {
   const shape = state.patterns[state.patternIndex];
   const outline = PATTERNS[shape];
   if (!outline) return;
-  fieldSurface(g.scene, tablet() ? 'tablet' : 'tablet-loading', drawTablet);
+  fieldSurface(g.scene, 'tablet', drawTablet);
   g.lineStyle(14, 0xecd3a6, .13).strokePoints(outline);
   g.lineStyle(2, 0xe9d0ad).strokePoints(outline);
   const start = outline[0];
-  g.lineStyle(2, 0xffc061).strokeCircle(start.x, start.y, 13);
+  const spark = 1 + (sceneryFrame(state.roundElapsedMs) % 4);
+  for (const x of [28, 418]) for (const y of [28, 416]) {
+    g.fillStyle(0xffefac).fillRect(x - spark, y, spark * 2, 2).fillRect(x, y - spark, 2, spark * 2);
+  }
+  g.lineStyle(3, 0xffc061).strokeCircle(start.x, start.y, 13);
   g.fillStyle(0xffc061).fillTriangle(start.x - 4, start.y - 19, start.x + 4, start.y - 19, start.x, start.y - 13);
   if (!player) return;
   const ink = Number.parseInt(player.color.slice(1), 16);
@@ -48,8 +56,8 @@ function attemptCard(attempt) {
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', attempt.name + '’s attempt at the ' + attempt.shape);
   const ctx = canvas.getContext('2d');
+  drawTablet(brush(ctx));
   ctx.scale(.5, .5);
-  drawTablet(ctx);
   ctx.lineCap = ctx.lineJoin = 'round';
   function stroke(points, color, width) {
     ctx.beginPath();

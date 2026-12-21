@@ -1,8 +1,9 @@
 import { STEP_MS } from '../shared/constants.js';
 import { movePlayer, normalizeInput } from '../shared/movement.js';
 import { canMoveInParty } from '../shared/party.js';
-import { arenaFor } from '../shared/arena.js';
+import { arenaFor, PAINT_SPEED } from '../shared/arena.js';
 import { moveVillage } from '../shared/lobby.js';
+import { moveBrink, movePlatform } from '../shared/brink.js';
 import { inRopeArena, NEXT_JUMP_MS } from '../shared/rope.js';
 import { inArcade, RUN_JUMP_MS, DUCK_MS, WIND_MS } from '../shared/arcade.js';
 
@@ -337,8 +338,8 @@ export class Controls {
 
   snapshot() {
     const state = this.session.state;
-    const { x, y, jumpedAtMs } = this.me;
-    return { x, y, jumpedAtMs, now: state.phase === 'lobby' ? state.tick * STEP_MS : state.roundElapsedMs };
+    const { x, y, jumpedAtMs, vx = 0, vy = 0 } = this.me;
+    return { x, y, vx, vy, jumpedAtMs, now: state.phase === 'lobby' ? state.tick * STEP_MS : state.roundElapsedMs };
   }
 
   predict(position, input, dtMs) {
@@ -347,7 +348,9 @@ export class Controls {
       const now = position.now + dtMs;
       return { ...moveVillage(position, input, dtMs, now, state.gateOpen), now };
     }
-    return movePlayer(position, input, dtMs / 1000, this.arena);
+    if (state.gameId === 'brink') return moveBrink(position, input, dtMs);
+    if (state.gameId === 'platform') return movePlatform(position, input, dtMs, this.arena);
+    return movePlayer(position, input, dtMs / 1000, this.arena, state.gameId === 'territory' ? PAINT_SPEED : undefined);
   }
 
   position() {
