@@ -244,8 +244,10 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
     for (const { room } of players) {
       assert.deepEqual(scores(room), expectedScores, 'replay preserves cumulative scores');
       assert.equal(room.state.players.size, 12);
-      assert.ok([...room.state.tiles].every((tile) => tile === TILE_SAFE));
-      assert.ok([...room.state.tileGoneAtMs].every((deadline) => deadline === 0));
+      assert.equal(room.state.tiles.length, 0);
+      assert.equal(room.state.tileGoneAtMs.length, 0);
+      assert.equal(room.state.mapName, 'Village');
+      assert.deepEqual(room.state.ball.toJSON(), { x: 384, y: 240, vx: 0, vy: 0 });
     }
     await host.room.leave();
     await until(() => players.slice(1).every(({ room }) => room.state.players.size === 11 && room.state.hostId === players[1].id),

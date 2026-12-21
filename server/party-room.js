@@ -3,10 +3,10 @@ import { performance } from 'node:perf_hooks';
 import { Room, ServerError } from '@colyseus/core';
 import { PartyState, PlayerState, Standing } from './state.js';
 import { MAX_PLAYERS, PATCH_HZ, PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
-import { normalizeInput, movePlayer } from '../shared/movement.js';
+import { normalizeInput } from '../shared/movement.js';
 import { canChooseColor, canMoveInParty, KICK_CODE, DISBAND_CODE, GAME_CHOICES, GAME_SELECTION, MAP_CHOICES, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
 import { games } from './minigames/index.js';
-import { prepareMap } from './minigames/maps.js';
+import { openVillage, placeInLobby, updateVillage } from './lobby.js';
 import { winningChoice } from './voting.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -49,7 +49,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.accumulator = 0;
       this.roundGame = null;
       this.awardedRound = 0;
-      prepareMap(this.state);
+      this.village = openVillage(this.state);
       this.patchRate = 1000 / PATCH_HZ;
       this.maxMessagesPerSecond = 120;
       this.onMessage('gameSelection', (client, value) => {
@@ -126,12 +126,12 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const usedColors = new Set(Array.from(this.state.players.values(), (player) => player.color));
       const color = PLAYER_COLORS.find((entry) => !usedColors.has(entry));
       const player = new PlayerState({ id, name: validateName(options?.name), color });
-      this.placeInLobby(player);
+      placeInLobby(player, PLAYER_COLORS.indexOf(color));
       // A player can change color or walk away from their original lobby spot.
       // Keep a new arrival visible when someone is already standing on its spawn.
       const occupied = [...this.state.players.values()];
       for (let seat = 0; seat < PLAYER_COLORS.length && occupied.some(p =>
-        Math.hypot(p.x - player.x, p.y - player.y) < 30); seat++) this.placeInLobby(player, seat);
+        Math.hypot(p.x - player.x, p.y - player.y) < 30); seat++) placeInLobby(player, seat);
       client.userData = { playerId: id };
       this.state.players.set(id, player);
       this.inputState.set(id, this.freshInputState());
@@ -199,11 +199,6 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const target = this.clients.find(peer => peer.userData?.playerId === id);
       if (target) this.kickClient(target.sessionId, KICK_CODE, 'Removed by the host');
       else this.recoveryReservations.get(id)?.reservation.reject(false);
-    }
-
-    placeInLobby(player, seat = PLAYER_COLORS.indexOf(player.color)) {
-      player.x = 64 + seat % 4 * 104;
-      player.y = 86 + Math.floor(seat / 4) * 92;
     }
 
     sendWelcome(client) {
@@ -406,13 +401,12 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.phase = 'lobby';
       this.state.phaseEndsAt = 0;
       this.state.roundElapsedMs = 0;
-      this.state.cellSize = 64;
-      prepareMap(this.state);
+      this.village = openVillage(this.state);
       this.roundGame = null;
       for (const player of this.state.players.values()) {
         player.alive = false;
         player.participating = false;
-        this.placeInLobby(player);
+        placeInLobby(player, PLAYER_COLORS.indexOf(player.color));
         this.clearInputs(player.id);
       }
     }
@@ -479,10 +473,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         }
       }
       if (this.state.phase === 'lobby') {
-        for (const [id, input] of inputs) {
-          const p = this.state.players.get(id);
-          Object.assign(p, movePlayer(p, input, STEP_MS / 1000));
-        }
+        updateVillage(this.state, this.village, inputs);
         return;
       }
       const result = games[this.state.gameId].updateRound(this.state, this.roundGame, { dtMs: STEP_MS, inputs });

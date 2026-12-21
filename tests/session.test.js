@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@colyseus/sdk';
 import { createAppServer } from '../server/app.js';
-import { MAX_PLAYERS, STEP_MS, PLAYER_SPEED, TILE_SAFE, TILE_WARNING } from '../shared/constants.js';
+import { MAX_PLAYERS, STEP_MS, PLAYER_SPEED, TILE_WARNING } from '../shared/constants.js';
 import { act as wheelAction } from '../server/minigames/jump-rope.js';
 import { tileIndexAt } from '../shared/movement.js';
 
@@ -314,8 +314,10 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
     second.send('returnLobby');
     await until(() => first.state.phase === 'lobby', 'replay returns same party to lobby');
     assert.equal(first.state.players.get(secondId).score, score);
-    assert.ok([...first.state.tiles].every((tile) => tile === TILE_SAFE), 'replay restores every tile');
-    assert.ok([...first.state.tileGoneAtMs].every((deadline) => deadline === 0), 'replay clears activated tile timers');
+    assert.equal(first.state.mapName, 'Village');
+    assert.equal(first.state.tiles.length, 0, 'replay clears round terrain');
+    assert.equal(first.state.tileGoneAtMs.length, 0, 'replay clears activated tile timers');
+    assert.deepEqual(first.state.ball.toJSON(), { x: 384, y: 240, vx: 0, vy: 0 });
   });
 
   await t.test('running SDK automatically reconnects without duplicate listener events', async () => {

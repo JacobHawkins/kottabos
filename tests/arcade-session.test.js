@@ -67,7 +67,7 @@ test('eleven rounds include both arcade games, synchronize state, recover identi
   host.send('returnLobby');
   await until(() => guest.state.phase === 'lobby');
   assert.deepEqual([...state.players.values()].map(p => p.score), before);
-  assert.equal(state.cellSize, 64); assert.equal(state.players.size, 2);
+  assert.equal(state.cellSize, 48); assert.equal(state.players.size, 2);
 });
 
 test('only the lobby host sets game selection; sequential wraps, replays restart, and random skips the game ballot', async t => {

@@ -51,6 +51,11 @@ export const PatternAttempt = schema({
   accuracy: t.uint8(), trail: t.array('uint32'),
 }, 'PatternAttempt');
 
+export const BallState = schema({
+  x: t.number().default(0), y: t.number().default(0),
+  vx: t.number().default(0), vy: t.number().default(0),
+}, 'BallState');
+
 export const PartyState = schema({
   code: t.string().default(''),
   hostId: t.string().default(''),
@@ -64,6 +69,9 @@ export const PartyState = schema({
   sessionRound: t.number().default(0),
   gameId: t.string().default('platform'),
   mapName: t.string().default('Classic'),
+  ball: t.ref(BallState),
+  plates: t.uint8().default(0),
+  gateOpen: t.boolean().default(false),
   columns: t.number().default(7),
   rows: t.number().default(7),
   phaseEndsAt: t.number().default(0),

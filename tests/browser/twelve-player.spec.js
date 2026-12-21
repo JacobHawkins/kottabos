@@ -1,5 +1,6 @@
 import { chromium, expect, test } from '@playwright/test';
 import { Client } from '@colyseus/sdk';
+import { VILLAGE } from '../../shared/lobby.js';
 import { MAX_PLAYERS } from '../../shared/constants.js';
 
 // Two actual browser applications plus ten independent SDK sockets. Phone
@@ -46,7 +47,7 @@ test('twelve-player party fits phone layouts, keeps numbered identities and repl
     expect(Object.values(originalBadges).sort()).toEqual(Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')));
     // Every colored identity marker is painted inside the board, not merely
     // present in a DOM roster; the sprite suite checks the shared artwork.
-    await expect.poll(() => host.evaluate(() => {
+    await expect.poll(() => host.evaluate(({ width, height }) => {
       const canvas = document.querySelector('#game-container canvas');
       if (!canvas) return false;
       const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
@@ -56,13 +57,14 @@ test('twelve-player party fits phone layouts, keeps numbered identities and repl
         for (let offset = 0; offset < pixels.length; offset += 4) {
           if (!rgb.every((value, channel) => value === pixels[offset + channel])) continue;
           const x = offset / 4 % canvas.width, y = Math.floor(offset / 4 / canvas.width);
-          const padding = (canvas.width - 448) / 2;
+          const padding = (canvas.width - width) / 2;
+          if (canvas.height !== height + padding * 2) return false;
           if (x < padding || x >= canvas.width - padding || y < padding || y >= canvas.height - padding) return false;
           count++;
         }
         return count > 100;
       });
-    })).toBe(true);
+    }, VILLAGE)).toBe(true);
     await noOverflow();
     await host.screenshot({ path: testInfo.outputPath('twelve-phone-portrait.png'), fullPage: true });
     await guest.screenshot({ path: testInfo.outputPath('twelve-desktop.png'), fullPage: true });

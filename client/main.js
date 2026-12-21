@@ -18,6 +18,7 @@ const selectionHelp = {
 const mapLabels = { classic: 'Classic · 49 tiles', small: 'Small · 25 tiles',
   large: `Large · ${LARGE_BOARD.columns * LARGE_BOARD.rows} tiles`, shaped: 'Random shape' };
 $('player-count').textContent = `0 / ${MAX_PLAYERS}`;
+$('game-count').textContent = `${GAME_CHOICES.length} minigames`;
 if (import.meta.env.DEV) {
   document.querySelector('.site-footer').insertAdjacentHTML('beforebegin', '<details id="diagnostics" hidden><summary>Local diagnostics <span id="diagnostic-summary"></span></summary><div class="diagnostic-content"><output id="diagnostic-values"></output><button id="simulate-drop" class="secondary">Test a 3-second connection drop</button><p>Development tools. Scores and floor hazards keep running while disconnected.</p></div></details>');
 }
@@ -36,12 +37,9 @@ if (/^[A-Z]{6}$/.test(invitationCode)) {
 try { $('nickname').value = localStorage.getItem('kottabos.nickname') || ''; } catch { /* Optional convenience. */ }
 
 function gameIcon(id) {
-  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const use = document.createElementNS(icon.namespaceURI, 'use');
-  icon.setAttribute('class', 'icon');
+  const icon = document.createElement('span');
+  icon.className = 'icon icon-' + id;
   icon.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', '#icon-' + id);
-  icon.append(use);
   return icon;
 }
 
@@ -55,11 +53,11 @@ for (const id of GAME_CHOICES) {
   $('game-list').append(entry);
 }
 
-// Each color maps to a single cell of the four-by-four character sheet.
+// Each color has its own column. CSS selects a pose by changing rows.
 function setCharacter(target, color) {
   const seat = PLAYER_COLORS.indexOf(color);
   target.style.setProperty('--player-color', color);
-  target.style.setProperty('--portrait', (seat % 4) * 100 / 3 + '% ' + Math.floor(seat / 4) * 100 / 3 + '%');
+  target.style.setProperty('--portrait', seat * 100 / (PLAYER_COLORS.length - 1) + '%');
 }
 
 function notice(message) {
@@ -197,9 +195,9 @@ function renderRoster(state) {
       for (const value of values) {
         const cell = document.createElement('td');
         cell.textContent = value;
-        if (row.cells.length === 1 && state.players[entry.id]) {
+        if (row.cells.length === 1 && entry.color) {
           cell.dataset.portrait = '';
-          setCharacter(cell, state.players[entry.id].color);
+          setCharacter(cell, entry.color);
         }
         row.append(cell);
       }
@@ -539,6 +537,8 @@ if (tabClaim === 'claimed') {
       renderedCharacters: game?.renderedCharacters || {},
       serverStepMs: session.state?.stepMs || 0, gameId: session.state?.gameId,
       entities: session.state?.entities || [], gameStage: session.state?.gameStage,
+      ball: session.state?.ball, gateOpen: session.state?.gateOpen, plates: session.state?.plates,
+      rocks: session.state?.rocks || [],
     }) });
   }
   if (session.saved) await session.recover();

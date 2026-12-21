@@ -10,13 +10,14 @@ import { ARCADE_PAD, arcadeHeadline, drawArcade, drawArcadePlayer } from './arca
 import { inRopeArena } from '../shared/rope.js';
 import { COURT_WIDTH, COURT_HEIGHT, drawCourt, drawRopePlayer } from './rope-view.js';
 
-import { createFloor, courtY } from './platform-view.js';
-import harbor from './assets/harbor.webp';
-import heroes from './assets/heroes.webp';
-import fracture from './assets/fracture.webp';
-import stone from './assets/stone.webp';
+import { createFloor } from './platform-view.js';
+import { animateWalker } from './crew.js';
+import { animateVillagePlayer, drawVillage } from './village-view.js';
+import villageMap from './assets/pixel/village.png';
+import heroes from './assets/pixel/crew.png';
+import tiles from './assets/pixel/tiles.png';
 
-const PADDING = 50;
+const PADDING = 48;
 const SIZE = ARENA.width + PADDING * 2;
 const toColor = (color) => Number.parseInt(color.replace('#', ''), 16);
 
@@ -24,7 +25,7 @@ function createCharacter(scene, color, number, seat) {
   const base = scene.add.ellipse(0, 0, 31, 12, color).setStrokeStyle(2, 0x261c30);
   const ring = scene.add.ellipse(0, 0, 36, 17).setStrokeStyle(2, 0xfff6cc);
   const sprite = scene.textures.exists('heroes')
-    ? scene.add.image(0, 0, 'heroes', seat).setOrigin(.55, .96).setDisplaySize(49, 49)
+    ? scene.add.image(0, 0, 'heroes', seat).setOrigin(.5, 22 / 24).setDisplaySize(48, 48)
     : scene.add.image(0, 0, '__WHITE').setDisplaySize(0, 0);
   const badge = scene.add.text(12, -8, number, {
     fontFamily: 'monospace', fontSize: '12px', fontStyle: 'bold', color: '#191b31',
@@ -43,15 +44,14 @@ export function createGame(session, controls) {
   class PlatformScene extends Phaser.Scene {
     constructor() { super('platform'); }
     preload() {
-      this.load.image('harbor', harbor);
-      this.load.spritesheet('heroes', heroes, { frameWidth: 128, frameHeight: 128 });
-      this.load.image('stone', stone);
-      this.load.image('fracture', fracture);
+      this.load.image('village', villageMap);
+      this.load.spritesheet('heroes', heroes, { frameWidth: 24, frameHeight: 24 });
+      this.load.image('tiles', tiles);
     }
 
     create() {
       scene = this;
-      if (this.textures.exists('harbor')) this.bay = this.add.image(0, 0, 'harbor').setOrigin(0).setDepth(-5);
+      this.village = this.add.image(0, 0, 'village').setOrigin(0).setScale(3).setDepth(-5);
       this.floor = createFloor(this);
       this.board = this.add.graphics();
       this.ropeLayer = this.add.graphics();
@@ -104,16 +104,16 @@ export function createGame(session, controls) {
       const width = pattern ? arena.width : rope ? COURT_WIDTH : arena.width + (arcade ? ARCADE_PAD : PADDING) * 2;
       const height = pattern ? arena.height : rope ? COURT_HEIGHT : arena.height + (arcade ? ARCADE_PAD : PADDING) * 2;
       if (this.scale.width !== width || this.scale.height !== height) this.scale.setGameSize(width, height);
-      if (this.bay && (this.bay.displayWidth !== width || this.bay.displayHeight !== height)) {
-        this.bay.setDisplaySize(width, height);
-      }
+      const village = state.mapName === 'Village';
+      this.village.setVisible(village);
       graphics.clear();
       this.ropeLayer.clear();
       this.courtMarks.clear();
       const now = rope ? controls.ropeTime() : 0;
       const arcadeNow = arcade ? controls.arcadeTime() : 0;
       this.arcadeTitle.setVisible(arcade);
-      if (pattern) {
+      if (village) drawVillage(graphics, state, PADDING, time);
+      else if (pattern) {
         const me = state.players[session.playerId];
         const subject = me?.participating ? me : Object.values(state.players).find(p => p.participating && !p.traceDone);
         drawPattern(graphics, state, subject, subject === me ? (controls.position() || me) : subject);
@@ -152,7 +152,7 @@ export function createGame(session, controls) {
           this.characters.set(player.id, character);
         }
         character.sprite.setVisible(true).setPosition(0, 0).setFlipX(false);
-        if (!field && character.sprite.texture.key === 'heroes') character.sprite.setDisplaySize(49, 49);
+        character.sprite.setDisplaySize(48, 48);
         // At phone scale the bridge can be narrower than the sprite. Keep
         // the footprint inside one plank even when enlarging the character.
         const footprint = field && state.gameId === 'maze' ? Math.min(1, .9 / fieldScale) : 1;
@@ -172,37 +172,37 @@ export function createGame(session, controls) {
           return;
         }
         character.container.setRotation(0);
-        const lobby = state.phase === 'lobby' || state.phase === 'gameVote' || state.phase === 'waiting' && !state.sessionRound;
+        const lobby = village;
         const shortName = [...player.name].length > 12 ? [...player.name].slice(0, 11).join('') + '…' : player.name;
         character.label.setText(local ? 'YOU' : shortName);
         // Numbers remain visible without twelve overlapping name plates during play.
-        character.label.setVisible(lobby || local);
+        character.label.setVisible(local || (lobby && players.length <= 6));
         character.ring.setVisible(local);
         const visible = lobby || player.participating;
         character.container.setVisible(visible);
         if (!visible) return;
         const position = local ? (controls.position() || player) : this.remotePosition(player, performance.now());
         // Keep identity labels inside the canvas even against its top/side edges.
-        const size = !lobby && !player.alive ? .7 : field ? fieldScale : 1;
+        const action = animateWalker(character, player, state, position, time, village, field);
+        const fall = action === 'fall' && !field ? Math.min(1, (time - character.fell) / 450) : 0;
+        const size = action === 'out' ? .7 : field ? fieldScale : lobby ? 1.25 : 1 - fall * .5;
+        if (village) animateVillagePlayer(character, player, state, time);
+        if (fall) character.sprite.setY(35 * fall);
         const labelHalfWidth = character.label.width * size / 2 + 3;
         const labelX = Math.max(labelHalfWidth - PADDING - position.x,
           Math.min(0, this.scale.width - labelHalfWidth - PADDING - position.x));
-        const y = field ? PADDING + position.y : courtY(position.y, arena, PADDING);
+        const y = PADDING + position.y;
         if (field && character.sprite.texture.key === 'heroes') {
-          const height = Math.min(49, (y - 2) / size);
+          const height = Math.min(48, (y - 2) / size);
           character.sprite.setDisplaySize(height, height);
         }
         character.label.setPosition(labelX / size, y < 67 * size ? 21 : -56);
         // The colored base tracks the precise contact point, including on narrow bridges.
         const x = PADDING + position.x;
-        const dx = x - character.container.x, dy = y - character.container.y;
-        if (Math.abs(dx) > .2) character.left = dx < 0;
-        character.sprite.setFlipX(Boolean(character.left)).setX(character.left ? -2 : 0);
-        if (Math.abs(dx) + Math.abs(dy) > .2) character.sprite.setY(-Math.abs(Math.sin(time / 76)) * 3);
-        character.container.setPosition(x, y);
+        character.container.setPosition(Math.round(x), Math.round(y));
         character.container.setDepth((local ? arena.height : 0) + position.y + 10);
         const falling = field && state.gameId === 'maze' && player.stunnedUntilMs > state.roundElapsedMs;
-        character.container.setAlpha(!lobby && !player.alive ? .22 : !player.connected || falling ? .5 : 1);
+        character.container.setAlpha(fall ? 1 - fall * .7 : !lobby && !player.alive ? .22 : !player.connected || falling ? .5 : 1);
         character.container.setScale(size);
       });
     }
@@ -215,6 +215,7 @@ export function createGame(session, controls) {
     height: SIZE,
     backgroundColor: '#10212c',
     banner: false,
+    pixelArt: true,
     audio: { noAudio: true },
     // The page controller owns input; the decorative canvas must allow normal
     // phone scrolling and zoom. Only the thumb joystick suppresses gestures.
