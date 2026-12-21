@@ -46,7 +46,7 @@
         <h2>Music</h2>
         <label for="music-song">Song</label>
         <select id="music-song"></select>
-        <p class="fine-print">The song changes each round. Brink opens with Last Light. Choose another track anytime.</p>
+        <p class="fine-print">Auto plays the theme for each game and the lobby. Pick a song to change it here. This browser remembers your choice.</p>
         <label for="music-volume">Volume for music and sound effects</label>
         <input type="range" id="music-volume" min="0" max="100" step="1" />
         <button id="music-mute" class="secondary">Mute music</button>
@@ -72,9 +72,11 @@
         <button id="retry-tab" class="primary">Try this tab again</button>
       </section>
       <main id="home" hidden>
+        <canvas id="home-village" width="288" height="192" aria-hidden="true"></canvas>
         <section class="welcome">
           <h1>
             <img class="title-art" src="/client/assets/pixel/title.png" alt="PlayBlast" width="592" height="192" />
+            <canvas id="glints" width="148" height="48" aria-hidden="true"></canvas>
           </h1>
           <p class="subtitle"><span id="game-count"></span> <i></i> 2–12 players</p>
         </section>

@@ -33,7 +33,7 @@ body::before {
   image-rendering: pixelated;
 }
 body:has(#home:not([hidden]))::before {
-  background-image: radial-gradient(ellipse at center, #201c3888, #201c381c 58%, #201c3850), url("/client/assets/pixel/village.png");
+  background: radial-gradient(ellipse at center, #201c3888, #201c381c 58%, #201c3850);
 }
 body.is-playing::before, body:has(#party[data-phase=lobby]:not([hidden]))::before {
   background: conic-gradient(from 90deg, #1b1c37 25%, #1d1e3b 25% 50%, #1b1c37 50% 75%, #1d1e3b 75%) 0 0 / 40px 40px;
@@ -223,6 +223,15 @@ select:disabled { opacity: .9; }
   gap: clamp(14px, 3svh, 34px);
 }
 .welcome { width: min(100%, 78svh, 592px); }
+.welcome h1 { position: relative; }
+#home-village, #glints { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#home-village {
+  position: fixed;
+  z-index: -2;
+  object-fit: cover;
+  background: url("/client/assets/pixel/village.png") center / cover;
+}
+#glints { position: absolute; }
 .title-art { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px #21204180); }
 .subtitle, .home-links, .divider {
   display: flex;
@@ -322,14 +331,16 @@ select:disabled { opacity: .9; }
 /* A lobby can be explored without turning it into a live round. */
 #party {
   display: grid;
-  grid-template-columns: minmax(278px, 1fr) minmax(0, 2.1fr) minmax(268px, 1fr);
+  grid-template-columns: clamp(282px, 24vw, 350px) minmax(0, 1fr);
+  grid-template-rows: max-content auto;
   gap: clamp(12px, 1.6vw, 28px);
   align-items: start;
   padding: 24px 0;
 }
 .party-sidebar { display: contents; }
 .party-info, .roster { padding: clamp(15px, 1.5vw, 24px); min-width: 0; }
-.roster { grid-column: 3; grid-row: 1; }
+.roster { grid-column: 1; grid-row: 2; }
+.arena-column { grid-column: 2; grid-row: 1 / span 2; }
 #party-code { font: bold clamp(23px, 2vw, 31px) var(--mono); letter-spacing: .085em; }
 #copy-invite { font-size: 13px; padding: 6px 9px; }
 .code-row { margin: 2px 0 10px; }
@@ -348,31 +359,48 @@ select:disabled { opacity: .9; }
 .color-row { display: flex; gap: 8px; align-items: center; }
 #color-choice { flex: 1; padding: 8px 3px; }
 #lock-color { padding: 8px; white-space: nowrap; }
-/* The same 24px cells and poses as the arena sprites. One seat per column. */
-.join-panel::before, .join-panel::after, #color-preview, .avatar::before, .intermission td[data-portrait]::before {
-  width: 48px; height: 48px; flex: none;
-  image-rendering: pixelated;
-  background: url('/client/assets/pixel/crew.png') var(--portrait) 0 / 1600% 4800% no-repeat;
-}
-@media (min-width: 860px) and (min-height: 640px) {
+@media (min-width: 760px) and (min-height: 541px), (max-width: 759px) and (min-height: 680px) {
   .join-panel::before, .join-panel::after {
     content: "";
     position: absolute;
     pointer-events: none;
-    top: 18%;
-    width: 96px;
-    height: 96px;
-    filter: drop-shadow(0 5px #3f243e5c);
+    top: 15%;
+    width: 120px;
+    aspect-ratio: 1;
+    background: url('/client/assets/pixel/greeters.png') 0 0 / 200% 2400% no-repeat;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 6px #3f243e5c);
   }
-  .join-panel::before { --portrait: 0%; right: 108%; }
-  .join-panel::after { --portrait: 40%; left: 108%; }
+  .join-panel::before { right: 107%; }
+  .join-panel::after { left: 107%; background-position-x: 100%; }
+}
+@media (min-width: 1480px) and (min-height: 850px) {
+  .join-panel::before, .join-panel::after { width: 160px; }
+}
+@media (max-width: 759px) and (min-height: 680px) {
+  .join-panel::before, .join-panel::after {
+    width: min(20vw, 80px);
+    top: auto;
+    bottom: 101%;
+  }
+  .join-panel::before { right: 81%; }
+  .join-panel::after { left: 81%; }
+  .welcome .subtitle { margin-top: 26px; }
+}
+@keyframes greet {
+  to { background-position-y: 100%; }
+}
+/* The same 24px cells and poses as the arena sprites. One seat per column. */
+#color-preview, .avatar::before, .intermission td[data-portrait]::before {
+  width: 48px; height: 48px; flex: none;
+  image-rendering: pixelated;
+  background: url('/client/assets/pixel/crew.png') var(--portrait) 0 / 1600% 4800% no-repeat;
 }
 #color-preview { box-shadow: 0 3px var(--player-color); }
 .intermission tr[data-winner=true] td::before { background-position-y: calc(4400% / 47); }
 @media (prefers-reduced-motion: no-preference) {
   #color-preview { animation: walk 640ms steps(1) infinite; }
-  .join-panel::before { animation: cheer 720ms steps(1) infinite; }
-  .join-panel::after { animation: cheer 720ms -.36s steps(1) infinite; }
+  .join-panel::before, .join-panel::after { animation: greet 3s steps(24, jump-none) infinite; }
   .intermission tr[data-winner=true] td::before { animation: cheer 560ms steps(1) infinite; }
   .avatar::before { animation: blink 4s steps(1) infinite; }
   .player-row:nth-child(even) .avatar::before { animation-delay: -1.7s; }
@@ -482,10 +510,23 @@ select:disabled { opacity: .9; }
   border: 2px solid #fff4d3; border-radius: 50%; background: #ffca55;
   box-shadow: var(--sun); transform: translate(var(--stick-x,0px),var(--stick-y,0px)); pointer-events: none;
 }
-@media (max-width: 1080px) {
-  #party { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.9fr); }
-  .roster { grid-column: 1; grid-row: 2; }
-  .arena-column { grid-column: 2; grid-row: 1 / span 2; }
+/* Give the village the available height. On wide screens flank it with both panels. */
+@media (min-width: 1001px) {
+  .shell:has(#party[data-phase=lobby]:not([hidden])) {
+    max-width: clamp(1080px, 150svh + 50px, 2048px);
+    padding-inline: max(18px, 1.5vw);
+  }
+  #party[data-phase=lobby] { gap: clamp(16px, 1.4vw, 24px); padding-block: 16px; }
+  #party[data-phase=lobby] .party-info, #party[data-phase=lobby] .roster { padding: 16px; }
+}
+@media (min-width: 1260px) and (min-aspect-ratio: 5/3) {
+  .shell:has(#party[data-phase=lobby]:not([hidden])) { max-width: clamp(1200px, 150svh + 290px, 2240px); }
+  #party[data-phase=lobby] {
+    grid-template-rows: auto;
+    grid-template-columns: clamp(270px, 17vw, 336px) minmax(0, 1fr) clamp(220px, 15vw, 310px);
+  }
+  .roster { grid-column: 3; grid-row: 1; }
+  .arena-column { grid-row: 1; }
 }
 @media (max-width: 740px) {
   .shell { padding-inline: max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }

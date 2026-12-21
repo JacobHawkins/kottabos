@@ -54,6 +54,8 @@ The first player keeps host controls when others join. A refresh/drop/leave tran
 
 ## Village playground
 
+The title screen shares the village's moving leaves, bees, lamps, flowers and waterfall. On desktop, the lobby gives the village most of the window and moves the player list below the party controls when space is tight. The same map and movement rules apply on every screen.
+
 Use WASD, arrows or the joystick to explore the island while the party gathers. Walk into the striped ball to kick it. The ball rebounds off houses and returns to the square if it gets stuck. The red spring pads launch you north. Stand on the two gold switches together, or leave the ball on one and step on the other. The gate to the little shrine opens for at least six seconds and stays open while someone is inside. Everyone sees the same playground, including a friend arriving late.
 
 ## Brink and rock throws
@@ -103,7 +105,21 @@ Move with WASD, arrow keys or the phone joystick in all three games.
 
 Each color has a distinct adventurer and number. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-Open **Music** to choose from 13 songs, set your volume, or mute. Brink adds its own chiptune, **Last Light**, during that round. You can switch to another song at any time. Each round advances one track, wrapping from GoldenEye back to DK Water. Choosing a song changes your own place in the rotation. Music continues through play, voting and standings, and pauses when the tab is hidden. The browser remembers your music preferences.
+Open **Music** to set the volume, mute or choose a song. **Auto** loops the theme for each game, from instructions through round results. Voting and final standings use the lobby theme. Pick any of the 12 songs, including the bonus chiptune **Last Light**, to change the music for the current game or lobby. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
+
+| Game | Theme |
+| --- | --- |
+| Party lobby | Samurai X Theme |
+| Stay on the Platform | Ghost Fighter |
+| Jump Wheel | Mario Castle |
+| Wind-up Rally | Full Metal |
+| Dash & Duck | Banjo Peak |
+| Draw the Pattern | Zelda Deku |
+| Rocket Relay | Dragon Ball Z |
+| Lantern Run | DK Racing |
+| Tile Takeover | Hunter X Hunter |
+| Bite Hunt | DK Walrus |
+| Brink | Smash Yoshi |
 
 ## Build and serve production
 

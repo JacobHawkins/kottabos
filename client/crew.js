@@ -1,6 +1,10 @@
 // A row is an animation cel across all 16 costumes. The world origin
 // is the center of the soles, 12 across and 22 down inside each cell.
 const directions = { down: 0, up: 4, right: 8, left: 12 };
+// Hold the previous axis within about eight degrees of a diagonal. Tiny
+// differences between predicted, network and joystick samples shouldn't
+// alternate the front and side sprites on successive frames.
+const TURN_RATIO = 1.35;
 const actions = {
   jump: [190, 32, 33], fall: [100, 34, 35], push: [120, 36, 37],
   hit: [90, 38, 39], stun: [150, 40, 41], throw: [160, 42, 43],
@@ -25,16 +29,27 @@ export function pose(character, action, time, facing = 'down') {
   character.sprite.setFrame(row * 16 + seat);
 }
 
-export function animateWalker(c, player, state, position, time, village, field) {
-  const dx = position.x - c.lastX, dy = position.y - c.lastY;
-  c.lastX = position.x;
-  c.lastY = position.y;
+function trackMotion(c, player, state, position, time) {
   if (c.phase !== state.phase || c.round !== state.round) {
-    Object.assign(c, { phase: state.phase, round: state.round, facing: 'down', movingUntil: 0, alive: player.alive });
-  } else if (Math.hypot(dx, dy) > .25) {
-    c.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    Object.assign(c, { phase: state.phase, round: state.round, facing: 'down',
+      movingUntil: 0, strideStart: time, alive: player.alive });
+  } else {
+    const dx = position.x - c.lastX, dy = position.y - c.lastY;
+    // Retain the last sample until even a slow analog walk has traveled
+    // half a pixel. Measuring each frame alone misses high-refresh movement.
+    if (Math.hypot(dx, dy) < .5) return;
+    const sideways = c.facing === 'left' || c.facing === 'right';
+    const horizontal = Math.abs(dx) > Math.abs(dy) * (sideways ? 1 / TURN_RATIO : TURN_RATIO);
+    c.facing = horizontal ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    if (time >= c.movingUntil) c.strideStart = time;
     c.movingUntil = time + 90;
   }
+  c.lastX = position.x;
+  c.lastY = position.y;
+}
+
+export function animateWalker(c, player, state, position, time, village, field) {
+  trackMotion(c, player, state, position, time);
   const now = state.roundElapsedMs;
   if (c.alive && !player.alive) c.fell = time;
   c.alive = player.alive;
@@ -47,6 +62,8 @@ export function animateWalker(c, player, state, position, time, village, field) 
   }
   if (field && player.stunnedUntilMs > now) action = player.stunnedUntilMs - now > 600 ? 'fall' : 'stun';
   if (state.phase === 'results' && state.winnerIds.includes(player.id)) action = 'cheer';
-  pose(c, action, action === 'throw' ? now - player.actionAtMs : time, c.facing);
+  const elapsed = action === 'throw' ? now - player.actionAtMs
+    : action === 'walk' || action === 'run' ? time - c.strideStart : time;
+  pose(c, action, elapsed, c.facing);
   return action;
 }

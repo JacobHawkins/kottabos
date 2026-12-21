@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Controls, joystickDirection } from '../client/controls.js';
-import { STEP_MS } from '../shared/constants.js';
+import { animateWalker } from '../client/crew.js';
+import { PLAYER_SPEED, STEP_MS } from '../shared/constants.js';
+import { moveVillage } from '../shared/lobby.js';
 import { PAINT_SPEED } from '../shared/arena.js';
 import { moveBrink } from '../shared/brink.js';
 
@@ -52,6 +54,62 @@ test('joystick has a quiet center and bounded analog or diagonal movement', () =
   const far = joystickDirection(300, 400, 50);
   assert.equal(Math.hypot(far.x, far.y), 1);
   assert.ok(far.x > 0 && far.y > 0);
+});
+
+test('diagonal lobby prediction keeps one facing and an even stride across server patches', t => {
+  const { controls, session, window } = harness(t);
+  const state = Object.assign(session.state, { phase: 'lobby', gameId: 'platform', tick: 0 });
+  const me = Object.assign(controls.me, { x: 240, y: 144, jumpedAtMs: -1 });
+  const character = { number: '01', sprite: { setFrame(frame) { this.row = Math.floor(frame / 16); } } };
+  controls.reconcile();
+  animateWalker(character, me, state, controls.position(), 0, true, false);
+  emit(window, 'keydown', { code: 'KeyD' });
+  emit(window, 'keydown', { code: 'KeyS' });
+  let server = { ...me };
+  // 60 Hz rendering, 30 Hz movement and a rounded position patch every 50 ms.
+  const dt = STEP_MS / 2;
+  for (let frame = 1; frame <= 120; frame++) {
+    controls.update(dt);
+    if (frame % 3 === 0) {
+      for (const input of controls.pending) {
+        server = moveVillage(server, input, STEP_MS, ++state.tick * STEP_MS, false);
+        me.lastInputSeq = input.seq;
+      }
+      Object.assign(me, { x: Math.fround(server.x), y: Math.fround(server.y) });
+      controls.reconcile();
+    }
+    const point = controls.position();
+    const distance = Math.hypot(point.x - 240, point.y - 144);
+    assert.ok(Math.abs(distance - PLAYER_SPEED * frame * dt / 1000) < .001);
+    assert.equal(animateWalker(character, me, state, point, frame * dt, true, false), 'walk');
+    const step = Math.floor((frame - 1) * dt / 110) % 4;
+    assert.equal(character.sprite.row, [2, 0, 3, 0][step]);
+  }
+});
+
+test('slow analog movement animates, holds a diagonal facing and turns immediately along a wall', () => {
+  const c = { number: '04', sprite: { setFrame(frame) { this.row = Math.floor(frame / 16); } } };
+  const state = { phase: 'lobby', round: 0 };
+  const point = { x: 200, y: 200 };
+  let time = 1000;
+  function move(dx, dy) {
+    point.x += dx;
+    point.y += dy;
+    return animateWalker(c, {}, state, point, time += 8, true, false);
+  }
+  assert.equal(move(0, 0), 'idle');
+  for (let frame = 0; frame < 12; frame++) move(-.1, 0);
+  assert.equal(c.sprite.row, 14, 'left footstep even at a tenth of a pixel per frame');
+  for (let frame = 0; frame < 30; frame++) {
+    assert.equal(move(-1, frame % 2 ? .9 : 1.1), 'walk');
+    assert.ok(c.sprite.row >= 12 && c.sprite.row <= 15);
+  }
+  move(0, 1);
+  assert.ok(c.sprite.row < 4, 'faces down while sliding along a wall');
+  time += 100;
+  assert.equal(move(0, 0), 'idle');
+  move(0, -1);
+  assert.equal(c.sprite.row, 6, 'starts a new upward stride after resting');
 });
 
 test('prediction replays unacknowledged paint and Brink motion including velocity', t => {

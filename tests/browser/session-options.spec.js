@@ -29,7 +29,7 @@ test('phone visitors can read every game guide and join directly from an invitat
   }
 });
 
-test('game vote leads straight to the platform guide, with unique adventurers, majority skip, standings and per-round music', async ({ baseURL }) => {
+test('game vote leads straight to the platform guide, with unique adventurers, majority skip, standings and game themes', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: 'chrome' });
   const errors = [];
   try {
@@ -72,13 +72,14 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await expect(guestSelector).toHaveValue('vote');
     const audio = page => page.locator('#party-audio');
     await expect.poll(() => audio(host).evaluate(el => el.currentTime)).toBeGreaterThan(0);
-    await expect(audio(host)).toHaveAttribute('src', /DK-Water/);
+    await expect(audio(host)).toHaveAttribute('src', /samurai-x/);
+    await expect(guest.locator('#music-song option:checked')).toHaveText('Auto · Samurai X Theme');
     await guest.locator('#music-button').click();
     await expect(guest.locator('#music-song option')).toHaveCount(13);
     await guest.locator('#music-song').selectOption({ label: 'Smash Yoshi' });
     await expect(audio(guest)).toHaveAttribute('src', /smash-yoshi/);
     expect(await audio(guest).evaluate(el => el.loop)).toBe(true);
-    expect((await guest.context().cookies()).find(c => c.name === 'kottabos.song')?.value).toBe('smash-yoshi');
+    await expect(audio(host)).toHaveAttribute('src', /samurai-x/);
     await guest.locator('#music-volume').fill('60');
     await guest.locator('#music-mute').click();
     await guest.reload();
@@ -87,6 +88,7 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await expect(guest.locator('#music-mute')).toHaveAttribute('aria-pressed', 'true');
     await expect(guest.locator('#music-volume')).toHaveValue('60');
     await expect(guest.locator('#music-song')).toHaveValue('smash-yoshi');
+    await expect(audio(guest)).toHaveAttribute('src', /smash-yoshi/);
     await expect(host.locator('#music-mute')).toHaveAttribute('aria-pressed', 'false');
 
     await late.goto(invite);
@@ -100,25 +102,29 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     expect(await host.locator('#vote-panel').isVisible()).toBe(false);
     await expect(host.locator('#round-label')).toHaveText('Round 1 · Courtyard');
     await expect(guest.locator('#intro-help')).toContainText('joystick');
+    await expect(audio(host)).toHaveAttribute('src', /ghost-fighter/);
+    await expect(guest.locator('#music-song option:checked')).toHaveText('Auto · Ghost Fighter');
     await host.locator('#skip-intro').click();
     await expect(guest.locator('#skip-intro')).toContainText('1/2');
     await guest.locator('#skip-intro').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
-    await expect(audio(host)).toHaveAttribute('src', /DK-Racing/);
-    await expect(audio(guest)).toHaveAttribute('src', /goldeneye/);
+    await expect(audio(guest)).toHaveAttribute('src', /ghost-fighter/);
     await late.locator('#join-party').click();
     await expect(late.locator('.local-player')).toContainText('SPECTATING');
     await expect(host.locator('#standings tr')).toHaveCount(2);
+    await expect(audio(host)).toHaveAttribute('src', /ghost-fighter/);
     await expect(host.locator('#standings tr').first()).toContainText('Tied winner');
     await expect.poll(() => late.locator('#standings').innerText()).toBe(await host.locator('#standings').innerText());
     await late.locator('[data-choice="rope"]').click({ timeout: 12000 });
     await expect(late.locator('#intro-title')).toHaveText('Jump Wheel');
     await expect(host.locator('#round-label')).toContainText('Round 2');
     await expect(audio(host)).toHaveAttribute('src', /Mario-Castle/);
-    await expect(audio(guest)).toHaveAttribute('src', /DK-Water/);
+    await expect(audio(guest)).toHaveAttribute('src', /Mario-Castle/);
     await host.locator('#music-button').click();
-    await host.locator('#music-song').selectOption('water');
-    await expect(audio(host)).toHaveAttribute('src', /DK-Water/);
+    await host.locator('#music-song').selectOption({ label: 'Last Light' });
+    await expect(audio(host)).toHaveAttribute('src', /brink.*wav/);
+    await host.locator('#music-song').selectOption('auto');
+    await expect(audio(host)).toHaveAttribute('src', /Mario-Castle/);
     await host.locator('#music-button').click();
     await host.locator('#manage-party').click();
     await host.getByRole('button', { name: 'Kick Iris' }).click();
@@ -131,8 +137,8 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
     await host.locator('#return-lobby').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
-    await expect(audio(host)).toHaveAttribute('src', /DK-Water/);
-    await expect(audio(guest)).toHaveAttribute('src', /DK-Water/);
+    await expect(audio(host)).toHaveAttribute('src', /samurai-x/);
+    await expect(audio(guest)).toHaveAttribute('src', /smash-yoshi/);
     expect(errors).toEqual([]);
   } finally {
     await browser.close();

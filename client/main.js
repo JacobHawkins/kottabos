@@ -4,12 +4,14 @@ import { renderPatternGallery } from './pattern-view.js';
 import { canChooseColor, MINIGAMES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
 import { inArcade, GAME_HELP, nextFuelSide } from '../shared/arcade.js';
 import { setupMusic } from './music.js';
+import { setupTitle } from './title.js';
 import { inRopeArena, STRIKES_OUT } from '../shared/rope.js';
 import { MAX_PLAYERS, PLAYER_COLORS } from '../shared/constants.js';
 import { inFieldGame } from '../shared/arena.js';
 import { brinkBounds } from '../shared/brink.js';
 
 const $ = (id) => document.getElementById(id);
+const showTitle = setupTitle($('home'), $('home-village'), $('glints'));
 const music = setupMusic($('party-audio'), $('music-mute'), $('music-volume'), $('music-status'), $('music-song'));
 const selectionHelp = {
   vote: 'Everyone votes before each round.',
@@ -124,7 +126,7 @@ function reset({ clearInvite }) {
   controls?.clear();
   game?.destroy();
   game = null;
-  $('home').hidden = false;
+  showTitle(true);
   $('party').hidden = true;
   delete $('party').dataset.phase;
   $('results-panel').hidden = true;
@@ -378,7 +380,7 @@ function renderArcade(state, me, online) {
 
 function render(state) {
   const changedPhase = $('party').dataset.phase !== state.phase;
-  $('home').hidden = true;
+  showTitle(false);
   $('party').hidden = false;
   $('leave-button').hidden = false;
   $('music-button').hidden = false;
@@ -504,7 +506,7 @@ if (tabClaim === 'claimed') {
   $('color-choice').onchange = () => render(session.state);
   $('lock-color').onclick = () => session.send('color', $('color-choice').value);
   $('skip-intro').onclick = () => session.send('vote', { phase: 'intro', round: session.state.round, choice: 'skip' });
-  $('home').hidden = false;
+  showTitle(true);
   session.status('idle', 'Ready when you are');
   $('create-party').addEventListener('click', () => join(true));
   $('join-form').addEventListener('submit', (event) => { event.preventDefault(); join(false); });

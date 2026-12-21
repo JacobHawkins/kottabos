@@ -48,7 +48,8 @@ For Draw the Pattern, trace a full outline on a keyboard and a phone, try submit
 - Track the eight symbols on a phone and a desktop. Compare the first few jumps with the faster end of a round.
 - Wind-up Rally: use touch and Space; compare rapid distinct taps with the displayed count, watch toys follow the hills and travel different distances, and confirm the farthest gets +1. Refresh during winding and during the race.
 - Dash & Duck: use Up/W to jump orange hurdles and Down/S to duck purple bars. Space must do nothing, including when a button has focus. Use the highlighted approach zone and watch the obstacle center cross your feet. Check that jumping and ducking keep the same arena dimensions. After three dings, aim at another runner and stun them. Check that the shot cooldown and target protection feel fair.
-- Listen through three consecutive rounds, choose a different song mid-round and mute on one device. Check that the other device keeps playing its own track.
+- Check the [theme list](../README.md#player-colors-and-music) in the lobby and across three games. Pick a different song mid-round, revisit that game, then choose Auto. Check that the other device keeps its own music and volume.
+- Walk diagonally across the village and change direction. Check for a steady stride and stable facing. Verify that the title's waves, water and sparkles stop with reduced motion enabled.
 - Refresh or briefly disconnect in each game, including every post-elimination role. Identity, party/session points and elimination must persist. Try joystick movement with a second finger on the action button, then rotate the phone.
 
 Current automated phone checks use Chrome touch/viewport emulation. New-game balance, physical iPhone Safari, real network input latency and a family playtest remain human acceptance work.

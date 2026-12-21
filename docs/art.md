@@ -1,6 +1,6 @@
 # PlayBlast pixel art
 
-The island uses a 16-pixel terrain grid, stepped indigo outlines, olive leaves, red clay and warm cream highlights. [Village proportions](https://zeldauniverse.net/2024/05/14/medlis-melodies-the-perfect-simplicity-of-kakariko-village/) and [movement timing](https://www.zsr.gg/alttp/tech/movement) in the original SNES *A Link to the Past* informed the style. The maps, characters, icons, display type, artwork and new audio were created for PlayBlast. No reference sprites or game files are used in these assets.
+The island uses a 16-pixel terrain grid, stepped indigo outlines, olive leaves, red clay and warm cream highlights. [Village proportions](https://zeldauniverse.net/2024/05/14/medlis-melodies-the-perfect-simplicity-of-kakariko-village/) and [movement timing](https://www.zsr.gg/alttp/tech/movement) in the original SNES *A Link to the Past* informed the style. The maps, characters, icons, display type, sound cues and Last Light were created for PlayBlast. The playlist also includes owner-supplied recordings.
 
 ## Edit and export
 
@@ -26,12 +26,15 @@ Run `npm start` and refresh the browser. Review the selector, walking and foot c
 | Project | Runtime PNG | Contents |
 | --- | --- | --- |
 | crew | 384 × 1152 | 48 timeline frames of 384 × 24. Sixteen 24 × 24 costumes per frame in [player color order](../shared/constants.js). |
+| greeters | 80 × 960 | Two 40 × 40 smiling greeters per row. The 24 frames play at 8 fps. The orange greeter waves half a cycle after the cyan greeter. |
 | village | 288 × 192 | 16 × 10 playable tiles plus one tile of padding on all sides. The runtime scale is 3. Switches, springs, gate, ball and water overlays use [village coordinates](../shared/lobby.js). |
 | tiles | 128 × 80 | Four 16 × 16 sandstone variants, three fractures and ice on the top row. Below are two 64 × 64 water patterns. |
 | icons | 80 × 48 | Five columns of 16 × 16 icons in game order followed by book, gamepad, music, copy and arrow. |
 | title, cup | 148 × 48, 20 × 20 | The PlayBlast title and its matching starburst for the favicon and header. |
 
 ## Motion
+
+The title's first frame shows both greeters smiling. [Title effects](../client/title.js) twinkle over the glints in the 148 × 48 logo and share the lobby's [scenery](../client/village-scenery.js). Keep the glint coordinates in sync when editing the logo.
 
 The foot anchor is (12, 22) in each 24 × 24 costume. Select a row and use the seat index as the column. [The pose player](../client/crew.js) uses zero-based rows. CSS also uses these rows in previews and standings. Idle blinks are staggered. Reduced motion freezes decorative loops while keeping essential cues and positions current.
 
@@ -43,4 +46,4 @@ The foot anchor is (12, 22) in each 24 × 24 costume. Select a row and use the s
 | 40–45 | Stun, throw, victory | Two frames each at 150, 160 and 210 ms respectively |
 | 46, 47 | Out, duck | Held for the action |
 
-The [other eight scenes](field-art.md) use cached pixel drawings with live gameplay overlays. Edit [Last Light](../art/music/brink.js) and run `node art/music/brink.js` to regenerate Brink's 16-second WAV. Web Audio cues in [music.js](../client/music.js) use the same mute and volume settings.
+The [other eight scenes](field-art.md) use cached pixel drawings with live gameplay overlays. Edit [Last Light](../art/music/brink.js) and run `node art/music/brink.js` to regenerate the optional 16-second WAV. Web Audio cues in [music.js](../client/music.js) use the same mute and volume settings.
