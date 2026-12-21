@@ -3,24 +3,62 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#101e29" />
+    <meta name="theme-color" content="#0c2235" />
     <link rel="stylesheet" href="/client/ui.css" />
     <meta name="description" content="Play nine party minigames with 2–12 players on phones or computers." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%239febc6'/%3E%3Cpath d='M18 14v36m28-36L20 32l28 18' stroke='%23101e29' stroke-width='8' fill='none'/%3E%3C/svg%3E" />
-    <title>Kottabos · A little friendly chaos</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230c2235'/%3E%3Cpath d='M14 12h16v3h-4v15l14-15h-5v-3h15v3h-4L31 30l16 18h4v3H34v-3h3L26 35v13h4v3H14v-3h4V15h-4Z' fill='%23f2cf8e'/%3E%3C/svg%3E" />
+    <title>Kottabos · Party games for 2–12 players</title>
   </head>
   <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="cup" viewBox="0 0 48 48">
+        <path d="M11 14h26c0 14-9 16-11 16v4c0 3 3 4 7 5v3H15v-3c4-1 7-2 7-5v-4c-5-1-11-6-11-16z" fill="currentColor"/>
+        <path d="M13 18C9 7 1 12 4 19c1 3 5 6 11 6m20-7c4-11 12-6 9 1-1 3-5 6-11 6M10 10h28" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <path d="m24 16 4 5-4 5-4-5z" fill="#1b3545"/>
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6v15C8 18 5 18 2 18V3c5 0 8 1 10 3 2-2 5-3 10-3v15c-3 0-6 0-10 3"/></symbol>
+      <symbol id="games" viewBox="0 0 24 24"><path d="m2 12 10-9 10 9-10 9zM12 3v18M2 12h20"/></symbol>
+      <symbol id="music" viewBox="0 0 24 24"><path d="M8 17V5l13-3v12M8 9l13-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></symbol>
+      <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+      <symbol id="icon-platform" viewBox="0 0 32 32"><path d="M2 13 16 6l14 7-14 7zm0 0v6l14 7 14-7v-6M16 20v6M12 8l5 5-4 1 3 5"/></symbol>
+      <symbol id="icon-rope" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="3"/><path d="M16 4v9m0 6v9M4 16h9m6 0h9M8 8l6 6m4 4 6 6M8 24l6-6m4-4 6-6"/></symbol>
+      <symbol id="icon-windup" viewBox="0 0 32 32"><circle cx="9" cy="24" r="3"/><circle cx="23" cy="24" r="3"/><path d="M6 24H2v-6l8-4h13l6 5v5h-3m-14 0h8M16 14V7m0 0c-4-8-12 0-6 3 3 1 5-2 6-3 4-8 12 0 6 3-3 1-5-2-6-3"/></symbol>
+      <symbol id="icon-runner" viewBox="0 0 32 32"><path d="M2 25h28M5 25V14h22v11M5 18h22M10 9l6-6 6 6M16 3v7"/></symbol>
+      <symbol id="icon-pattern" viewBox="0 0 32 32"><path d="m5 21-2 8 8-2L29 9l-6-6zm15-15 6 6M5 21l6 6M15 28h13"/></symbol>
+      <symbol id="icon-rocket" viewBox="0 0 32 32"><path d="M9 18C16 6 20 4 29 3c-1 9-3 13-15 20zm3-5-6 1-4 5 7-1m10 2-1 6-5 4 1-7m-7-1-4 4m7-2-3 4"/><circle cx="21" cy="11" r="2.5"/></symbol>
+      <symbol id="icon-maze" viewBox="0 0 32 32"><path d="M6 11h20L16 4zm3 0v13h14V11M7 27h18M16 4V1m0 13c-9 9 8 10 0 0z"/></symbol>
+      <symbol id="icon-territory" viewBox="0 0 32 32"><path d="M7 29V4m0 2c7-8 13 4 20-2v13c-7 6-13-6-20 2M3 29h8"/></symbol>
+      <symbol id="icon-bites" viewBox="0 0 32 32"><circle cx="9" cy="21" r="6"/><circle cx="23" cy="23" r="6"/><path d="M9 15 19 3l4 14M17 6C13 0 5 2 3 6c4 4 8 5 14 0"/></symbol>
+    </svg>
     <div class="shell">
       <header class="masthead">
-        <a class="wordmark" href="/" aria-label="Kottabos home"><span class="brand-mark">k</span> kottabos<span class="edition">YOUR PEOPLE / PARTY GAMES</span></a>
+        <a class="wordmark" href="/" aria-label="Kottabos home"><svg aria-hidden="true"><use href="#cup"/></svg>Kottabos</a>
         <div class="session-actions">
           <button id="stop-button" class="text-button" hidden>End game</button>
           <button id="manage-party" class="text-button" popovertarget="manage-panel" hidden>Host controls</button>
-          <button id="music-button" class="text-button" popovertarget="music-panel" hidden>Music</button>
-          <span id="connection-status" class="status" role="status">Connecting…</span><button id="leave-button" class="text-button" hidden>Leave party ↗</button>
+          <button id="music-button" class="text-button" popovertarget="music-panel" aria-label="Music" hidden><svg class="icon" aria-hidden="true"><use href="#music"/></svg><span>Music</span></button>
+          <span id="connection-status" class="status" role="status">Connecting…</span><button id="leave-button" class="text-button" hidden>Leave party</button>
         </div>
       </header>
+      <div popover id="help-panel" class="settings-panel handbook">
+        <button class="close" aria-label="Close" popovertarget="help-panel" popovertargetaction="hide">×</button>
+        <h2>How to play</h2>
+        <ol>
+          <li><strong>Get together.</strong> Pick a nickname, create a party and share the invite link or six-letter code. Each player uses a separate browser or phone.</li>
+          <li><strong>Pick your color.</strong> Find your number on the board. The host can start as soon as two players are in.</li>
+          <li><strong>Play for points.</strong> Vote for a game or let the host choose a rotation. Each round starts with a quick guide to the controls.</li>
+          <li><strong>See who wins.</strong> End the session from the host’s screen to see the final scores.</li>
+        </ol>
+        <p class="muted">Lost your connection? Reopen the game in the same browser within two minutes to reclaim your spot.</p>
+      </div>
+      <div popover id="games-panel" class="settings-panel handbook">
+        <button class="close" aria-label="Close" popovertarget="games-panel" popovertargetaction="hide">×</button>
+        <h2>Minigames</h2>
+        <div id="game-list"></div>
+      </div>
       <div popover id="music-panel" class="settings-panel">
+        <button class="close" aria-label="Close" popovertarget="music-panel" popovertargetaction="hide">×</button>
         <h2>Music</h2>
         <label for="music-song">Song</label>
         <select id="music-song"></select>
@@ -51,39 +89,70 @@
       </section>
       <main id="home" hidden>
         <section class="welcome">
-          <div class="eyebrow"><span class="tiny-square"></span> 2–12 PLAYERS. FIVE GAMES.</div>
-          <h1>A little<br />friendly <em>chaos.</em></h1>
-          <p class="lede">Bring your people. Find your footing.<br />Try to be the last one standing.</p>
-          <div class="home-tags"><span>NO ACCOUNTS</span><span>TOUCH OR KEYS</span><span>QUICK ROUNDS</span></div>
-          <div class="how-to"><span class="step-number">01</span><p><strong>Make a party.</strong> Share the link or room code.</p><span class="step-number">02</span><p><strong>Gather your people.</strong> Pick a color and lock it in.</p><span class="step-number">03</span><p><strong>Play a round.</strong> Play together and earn points each round.</p></div>
+          <h1>
+            <span class="sr-only">Kottabos</span>
+            <svg class="title-art" viewBox="-12 -82 644 193" aria-hidden="true">
+              <defs>
+                <linearGradient id="gilt" x1="0" y1="0" x2="0" y2="1">
+                  <stop stop-color="#fff8cf"/><stop offset=".43" stop-color="#ffefbf"/><stop offset=".52" stop-color="#ffd88c"/>
+                  <stop offset=".91" stop-color="#e7a156"/><stop offset="1" stop-color="#ffe0a0"/>
+                </linearGradient>
+                <path id="laurel" d="M279-18Q230-26 179-54Q220-35 231-34Q215-42 211-55Q224-52 236-32L252-28Q236-40 238-49Q248-48 258-26L273-22Q258-33 261-43Q274-38 278-21L287-17L275-18Q254-8 244-17Q255-23 268-20L249-25Q226-17 217-29Q229-32 242-27L220-35Q202-31 191-43Q205-42 212-39L191-47Q174-48 165-64Q179-62 191-50L206-42Q192-55 191-65Q203-59 210-41Z"/>
+                <g id="letters" fill-rule="evenodd">
+                  <path d="M0-2H42V1L30 5V43L69 5L58 2V-1H91V2L79 6L46 38L87 89L98 95V98H71L30 45V89L43 94V97H0V94L12 89V5L0 1Z"/>
+                  <path id="letter-o" d="M137 8C194 8 190 90 136 90C80 90 81 8 137 8ZM134 14C99 14 107 84 139 84C174 84 166 14 134 14Z"/>
+                  <path id="letter-t" d="M186 10H252L254 30H251L244 16H227V81L238 85V88H200V85L211 81V16H194L187 30H184Z"/>
+                  <use href="#letter-t" x="78"/>
+                  <path d="M317 88V85L325 81L354 7H358L388 81L395 85V88H361V85L370 81L362 62H340L333 81L342 85V88ZM351 31L342 56H360Z"/>
+                  <path d="M398 10H428C466 10 464 40 444 45C472 50 466 88 432 88H398V85L407 81V17L398 13ZM423 16V44H428C445 44 446 16 428 16ZM423 50V80Q444 87 444 67Q444 49 423 50Z"/>
+                  <use href="#letter-o" x="372"/>
+                  <path d="M612 2L614 26H611C604-2 570 1 570 20C570 41 617 39 617 71C617 100 584 104 559 93L556 65H559C568 104 603 95 603 78C603 56 556 57 556 26C556 1 583-6 607 3Z"/>
+                </g>
+              </defs>
+              <g fill="url(#gilt)" stroke="#3b2323" stroke-width="2.5" paint-order="stroke">
+                <use href="#laurel"/><use href="#laurel" transform="translate(620) scale(-1 1)"/>
+                <use href="#cup" x="276" y="-76" width="68" height="68" color="#ffe2a1"/>
+              </g>
+              <use href="#letters" y="4" fill="#542b21" stroke="#321d24" stroke-width="6"/>
+              <use href="#letters" fill="url(#gilt)" stroke="#462929" stroke-width="4" paint-order="stroke" />
+              <use href="#letters" fill="none" stroke="#fff1be" stroke-width="1.1"/>
+            </svg>
+          </h1>
+          <p class="subtitle">Party games <i></i> 2–12 players</p>
         </section>
         <section class="panel join-panel">
-          <div class="tile-emblem" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="warning-tile"></i><i></i><i></i><i></i><i class="missing-tile"></i><b>●</b></div>
-          <span class="eyebrow">YOUR PARTY STARTS HERE</span>
-          <h2>Grab a spot.</h2>
+          <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
           <form id="join-form">
-            <label for="nickname">Your nickname</label>
-            <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="What should we call you?" required />
-            <button id="create-party" type="button" class="primary full">Create a party <span aria-hidden="true">↗</span></button>
-            <div class="divider"><span>or join your friends</span></div>
-            <label for="room-code">Party code</label>
-            <div class="join-row"><input id="room-code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCDEF" /><button id="join-party" type="submit" class="secondary">Join party</button></div>
+            <div>
+              <label for="nickname">Your nickname</label>
+              <input id="nickname" maxlength="18" autocomplete="nickname" placeholder="Enter a nickname" required />
+            </div>
+            <button id="create-party" type="button" class="primary full">Create a party <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <div class="divider" id="join-divider">or join with a code</div>
+            <div class="join-row">
+              <label class="sr-only" for="room-code">Party code</label>
+              <input id="room-code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCDEF" />
+              <button id="join-party" type="submit" class="secondary">Join party</button>
+            </div>
           </form>
-          <p class="fine-print">Refresh happens. Your spot is held for two minutes if your connection drops.</p>
-          <button id="cancel-recovery" class="secondary full" style="margin-top:16px" hidden>Cancel rejoining</button>
+          <button id="cancel-recovery" class="secondary full" hidden>Cancel rejoining</button>
         </section>
+        <nav class="home-links">
+          <button class="text-button" popovertarget="help-panel"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>How to play</button>
+          <i></i>
+          <button class="text-button" popovertarget="games-panel"><svg class="icon" aria-hidden="true"><use href="#games"/></svg>Minigames</button>
+        </nav>
       </main>
       <main id="party" hidden>
         <aside class="party-sidebar">
           <section class="panel party-info">
-            <div class="eyebrow">THE GANG’S ALL HERE</div>
-            <div class="code-row"><h2 id="party-code">------</h2><button id="copy-invite" class="icon-button" aria-label="Copy invitation link" title="Copy invitation link">↗</button></div>
-            <p id="host-label" class="muted"></p>
-            <p id="invitation-feedback" class="muted">Share this code or copy your party link.</p>
+            <div class="eyebrow">Party code</div>
+            <div class="code-row"><h2 id="party-code">------</h2><button id="copy-invite" class="secondary" aria-label="Copy invitation link"><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>Copy link</button></div>
             <label class="sr-only" for="invite-link">Invitation link</label><input id="invite-link" readonly aria-label="Invitation link" />
+            <p id="invitation-feedback" class="muted" role="status"></p>
             <div class="party-actions">
               <div id="lobby-color-slot"><div id="lobby-settings">
-                <label for="color-choice">Your circle color</label>
+                <label for="color-choice">Your character</label>
                 <div class="color-row"><span id="color-preview" aria-hidden="true"></span><select id="color-choice"></select>
                 <button id="lock-color" class="secondary" type="button">Lock in</button></div>
               </div>
@@ -96,19 +165,19 @@
               <button id="start-button" class="primary full" hidden>Begin session</button>
               <p id="lobby-hint" class="fine-print"></p>
             </div>
-            <div class="roster-heading"><span>PLAYERS</span><span id="player-count"></span></div>
-            <ul id="players-list" class="players-list"></ul>
-            <p class="fine-print host-note">Refresh or disconnect passes host controls to another connected player.</p>
           </section>
-          <section id="platform-guide" class="controls-card"><span class="eyebrow">FIND YOUR FOOTING</span><h3>Stay on the Platform</h3><p>The tile beneath each player starts a 1.8-second countdown. Once amber, it will fall even after you leave. Untouched tiles stay safe. Keep moving and outlast everyone.</p><p>Match your numbered circle to the roster; yours has a white ring.</p><div class="key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>or</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div><p class="fine-print">Last standing: +3 points<br />Simultaneous final falls: +1 point each</p></section>
-          <section id="rope-guide" class="controls-card" hidden><h3>Jump Wheel</h3><p>Jump when a symbol reaches the bottom marker. After three misses, tap Boost to speed up the wheel.</p></section>
-          <section id="arcade-guide" class="controls-card" hidden><h3 id="arcade-guide-title"></h3><p id="arcade-guide-text"></p></section>
+          <section class="panel roster">
+            <div class="roster-heading"><h2>Players</h2><span id="player-count"></span></div>
+            <p id="host-label" class="sr-only"></p>
+            <ul id="players-list" class="players-list"></ul>
+            <p class="fine-print host-note">If the host disconnects or refreshes, another player takes over.</p>
+          </section>
         </aside>
         <section class="arena-column">
           <div class="arena-heading"><div><div id="round-label" class="eyebrow">STAY ON THE PLATFORM</div><h1 id="phase-label">Lobby</h1><div id="runner-cue" hidden></div></div><div class="round-clock"><span id="timer-value">—</span><span id="timer-label">HOST STARTS THE ROUND</span></div></div>
           <section id="vote-panel" class="panel vote-panel" hidden>
             <h2 id="vote-title"></h2><p id="vote-hint"></p><div id="vote-options" class="vote-options"></div>
-            <details id="vote-color"><summary>Your circle color</summary><div id="vote-color-slot"></div></details>
+            <details id="vote-color"><summary>Change your character</summary><div id="vote-color-slot"></div></details>
           </section>
           <section id="intro-panel" class="panel intermission" hidden>
             <h2 id="intro-title"></h2><p id="intro-help"></p><button id="skip-intro" class="secondary">Vote to skip</button>
@@ -145,10 +214,10 @@
               </div>
             </div>
           </div>
-          <div class="arena-footer"><span id="rope-hud" hidden></span><span><i class="legend safe"></i> UNTOUCHED</span><span><i class="legend warning"></i> FALLS IN 1.8s</span><span><i class="legend gone"></i> GONE</span><span id="player-mode">YOU’VE GOT THIS</span></div>
+          <div class="arena-footer"><span id="rope-hud" hidden></span><span><i class="legend safe"></i> Safe</span><span><i class="legend warning"></i> Falls in 1.8s</span><span><i class="legend gone"></i> Gone</span><span id="player-mode"></span></div>
         </section>
       </main>
-      <footer class="site-footer"><span>Kottabos</span></footer>
+      <footer class="site-footer"></footer>
     </div>
     <script type="module" src="/client/main.js"></script>
   </body>

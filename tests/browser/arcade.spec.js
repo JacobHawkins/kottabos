@@ -24,6 +24,8 @@ for (const [gameId, title] of Object.entries(games)) {
       }
       const state = () => bots[0].state;
       const me = () => state().players.get(id);
+      // A seat can be joined before that socket has decoded its first room snapshot.
+      await expect.poll(() => bots.every(bot => bot.state?.players?.has(id))).toBe(true);
       botLoop = setInterval(() => {
         for (const [i, bot] of bots.entries()) {
           const s = bot.state, p = [...s.players.values()].find(p => p.name === `Bot ${i}`);

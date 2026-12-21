@@ -3,7 +3,7 @@ import { chromium, expect, test } from '@playwright/test';
 // These are Chrome touch/viewport emulation checks, not Safari or physical-phone
 // certification. Assertions read the shipped UI and visible canvas pixels.
 async function characterPosition(page, name) {
-  // The shared LPC artwork sits on each player's unique opaque color marker.
+  // The shared character artwork sits on each player's unique opaque color marker.
   // Tracking that marker works independently of which animation frame is shown.
   return page.evaluate((playerName) => {
     const row = [...document.querySelectorAll('.player-row')].find((element) => element.querySelector('.player-name').textContent.startsWith(playerName));

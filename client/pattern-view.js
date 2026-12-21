@@ -1,26 +1,44 @@
 import { PATTERNS, unpackPoint } from '../shared/pattern.js';
+import { fieldSurface, illustration } from './field-surface.js';
+
+const tablet = illustration(new URL('./assets/art/tablet.webp', import.meta.url));
+
+function drawTablet(ctx) {
+  const art = tablet();
+  if (art) ctx.drawImage(art, 0, 0);
+  else {
+    ctx.fillStyle = '#111736';
+    ctx.fillRect(0, 0, 448, 448);
+  }
+  // The guide stays quiet behind both the template and the brighter ink.
+  ctx.fillStyle = '#edce925a';
+  for (let x = 44; x < 420; x += 20) {
+    for (let y = 44; y < 420; y += 20) ctx.fillRect(x - 1, y - 1, 2, 2);
+  }
+}
 
 export function drawPattern(g, state, player, pen) {
   const shape = state.patterns[state.patternIndex];
   const outline = PATTERNS[shape];
   if (!outline) return;
-  g.fillStyle(0x142b37).fillRoundedRect(4, 4, 440, 440, 14);
-  for (let x = 24; x < 448; x += 20) {
-    for (let y = 24; y < 448; y += 20) g.fillStyle(0x365360).fillCircle(x, y, 1);
-  }
-  g.lineStyle(12, 0x68838b, .35).strokePoints(outline);
-  g.lineStyle(2, 0xc9d9d6).strokePoints(outline);
+  fieldSurface(g.scene, tablet() ? 'tablet' : 'tablet-loading', drawTablet);
+  g.lineStyle(14, 0xecd3a6, .13).strokePoints(outline);
+  g.lineStyle(2, 0xe9d0ad).strokePoints(outline);
   const start = outline[0];
-  g.lineStyle(2, 0xffd995).strokeCircle(start.x, start.y, 11);
+  g.lineStyle(2, 0xffc061).strokeCircle(start.x, start.y, 13);
+  g.fillStyle(0xffc061).fillTriangle(start.x - 4, start.y - 19, start.x + 4, start.y - 19, start.x, start.y - 13);
   if (!player) return;
   const ink = Number.parseInt(player.color.slice(1), 16);
-  g.lineStyle(4, ink).beginPath().moveTo(start.x, start.y);
+  g.lineStyle(5, ink).beginPath().moveTo(start.x, start.y);
   for (const sample of player.trail) {
     const { x, y } = unpackPoint(sample);
     g.lineTo(x, y);
   }
   g.lineTo(pen.x, pen.y).strokePath();
-  g.fillStyle(ink).fillCircle(pen.x, pen.y, 7).lineStyle(2, 0xffffff).strokeCircle(pen.x, pen.y, 8);
+  g.fillStyle(ink, .2).fillCircle(pen.x, pen.y, 16);
+  g.fillStyle(0x191327).fillCircle(pen.x, pen.y, 10);
+  g.fillStyle(ink).fillCircle(pen.x, pen.y, 7).lineStyle(2, 0xfff6d9).strokeCircle(pen.x, pen.y, 8);
+  g.fillStyle(0xffffff).fillRect(pen.x - 3, pen.y - 4, 3, 3);
 }
 
 function attemptCard(attempt) {
@@ -31,6 +49,7 @@ function attemptCard(attempt) {
   canvas.setAttribute('aria-label', attempt.name + '’s attempt at the ' + attempt.shape);
   const ctx = canvas.getContext('2d');
   ctx.scale(.5, .5);
+  drawTablet(ctx);
   ctx.lineCap = ctx.lineJoin = 'round';
   function stroke(points, color, width) {
     ctx.beginPath();
@@ -41,7 +60,7 @@ function attemptCard(attempt) {
     ctx.stroke();
   }
   ctx.setLineDash([9, 10]);
-  stroke(PATTERNS[attempt.shape], '#657b83', 4);
+  stroke(PATTERNS[attempt.shape], '#c6a982', 4);
   if (attempt.trail.length) {
     ctx.setLineDash([]);
     stroke(attempt.trail.map(unpackPoint), attempt.color, 8);

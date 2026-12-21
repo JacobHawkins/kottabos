@@ -1,6 +1,35 @@
 import { chromium, expect, test } from '@playwright/test';
+import { MINIGAMES } from '../../shared/party.js';
 
-test('game and map votes, unique circles, majority skip, standings and per-round music', async ({ baseURL }) => {
+test('phone visitors can read every game guide and join directly from an invitation', async ({ baseURL }) => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const host = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+    await host.goto(baseURL);
+    await host.getByRole('button', { name: 'Minigames' }).tap();
+    const guides = host.locator('#game-list details');
+    await expect(guides.locator('summary')).toHaveText(Object.values(MINIGAMES));
+    const last = guides.last();
+    await last.locator('summary').tap();
+    await expect(last.locator('p')).toContainText('joystick');
+    await host.keyboard.press('Escape');
+    await host.locator('#nickname').fill('Iris');
+    await host.locator('#nickname').press('Enter');
+    await expect(host.locator('#party-code')).toHaveText(/^[A-Z]{6}$/);
+    const guest = await browser.newPage();
+    await guest.goto(await host.locator('#invite-link').inputValue());
+    await expect(guest.locator('#room-code')).toHaveValue(await host.locator('#party-code').innerText());
+    await guest.locator('#nickname').fill('Helios');
+    await guest.locator('#nickname').press('Enter');
+    await expect(host.locator('.player-row')).toHaveCount(2);
+    await guest.locator('#leave-button').click();
+    await host.locator('#leave-button').click();
+  } finally {
+    await browser.close();
+  }
+});
+
+test('game and map votes, unique adventurers, majority skip, standings and per-round music', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: 'chrome' });
   const errors = [];
   try {
@@ -22,7 +51,7 @@ test('game and map votes, unique circles, majority skip, standings and per-round
     const debug = await host.evaluate(() => Boolean(window.__partyDebug));
     if (debug) {
       await expect.poll(() => host.evaluate(() => Object.values(window.__partyDebug.renderedCharacters)
-        .some(p => p.shape === 'circle' && p.number === '05'))).toBe(true);
+        .some(p => p.shape === 'adventurer' && Number(p.frame) === 4 && p.number === '05'))).toBe(true);
       const guestX = () => host.evaluate(() => window.__partyDebug.players.find(p => p.name === 'Apollo').x);
       const original = await guestX();
       await guest.locator('#game-container').focus();
