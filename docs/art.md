@@ -1,19 +1,46 @@
-# Visual assets
+# Kottabos pixel art
 
-The site and game share original illustrations generated with the built-in imagegen tool and encoded as WebP. Every input to the game remains an ordinary JavaScript module or local asset. The illustrations require no network service at runtime. See also the [field and drawing assets](field-art.md).
+The island uses a 16-pixel terrain grid, stepped indigo outlines, olive leaves, red clay and warm cream highlights. [Village proportions](https://zeldauniverse.net/2024/05/14/medlis-melodies-the-perfect-simplicity-of-kakariko-village/) and [movement timing](https://www.zsr.gg/alttp/tech/movement) in the original SNES *A Link to the Past* informed the style. The maps, characters, icons, display type, artwork and new audio were created for Kottabos. No reference sprites or game files are used in these assets.
 
-## [Harbor](../client/assets/harbor.webp)
+## Edit and export
 
-Original HD-2D pixel art game background, landscape 3:2. Elevated view down over a turquoise Aegean sea inlet at golden hour, glittering sun path, distant ancient Greek terracotta harbor town and mountains confined to upper fifth, glowing sunset sky sliver. Frame far left and right edges with broken fluted ivory columns, cypress, pink bougainvillea, tiny lit braziers and dark rocky ledges. Middle 70 percent width from y=24% to y=94% must be uninterrupted clear deep teal water, empty for gameplay overlay. Atmospheric light shafts, lush intricate crisp 16 bit pixel clusters with cinematic tilt shift softness at far edges, luminous peach gold and cool indigo shadows. No platform, people, text, UI, boats or borders.
+Use [Pixelorama 1.2.4 for Windows](https://github.com/Orama-Interactive/Pixelorama/releases/tag/v1.2.4). The 64-bit ZIP used here matched the official release asset SHA-256 of `8ce63c264338b88fd36527f8edb3b7f6bba614d92451efc406ef7ce45b41da85`. The portable editor lives outside the checkout. It is optional for developers and absent from CI and Render.
 
-## [Adventurers](../client/assets/heroes.webp)
+Open a project from [art](../art/) and import [Orchard.gpl](../art/Orchard.gpl) in the palette panel. Keep transparency, layer order, canvas size and the crew's tagged frame order. Use nearest-neighbor sampling. Preview movement with the timeline, then save the project. In the export dialog, use PNG at 100%, no crop, visible layers and a single column of frames. The four village layers separate paths and water, gardens and lights, buildings, and the canopy.
 
-Game asset. Clean precisely aligned 4 columns by 4 rows sprite atlas, SQUARE canvas, exactly SIXTEEN DIFFERENT original ancient Greek adventurer characters on fully transparent background, ONE center aligned standing full-body sprite per equal-sized square cell with clear transparent gutters, no overlaps, equal scale. Each sprite occupies about 80% of its cell height. NO shadows or ground, text, lines, props, borders, offhand objects or large weapons. Sophisticated hand-pixeled 16-bit tactical RPG pixel art sprites for an HD-2D game, 3.5 heads tall, natural slender proportions with readable face and small bright pixel eye glints, visible chunky pixels, dark aubergine contours, 48px tall retro sprite style. Slightly from above three quarter view facing camera to the right, all feet aligned, idle athletic stances. Refined historically inspired draped tunics, leather sandals, flowing capes, sashes, bronze greaves, laurel crowns, gold edging. Variety of olive, dark, medium and fair skin, hair, adult men and women. Golden light catching left edges, rich indigo shadows. Distinct festive party character personalities. Give each a large dominant cape or garment in the following colors, ordered left to right: row 1 turquoise, gold, crimson, lavender; row 2 green, emerald, orange, blue; row 3 magenta, white, teal, scarlet; row 4 sage, ochre, rose, steel blue. Maintain STRICT regular grid with top and bottom margins within each cell.
+To export a saved project from PowerShell in the repo root, change `$name` to the base name below. Inspect the result before replacing the game asset.
 
-## [Stone](../client/assets/stone.webp)
+```powershell
+$editor = "$env:LOCALAPPDATA\Tools\Pixelorama-1.2.4\Pixelorama-Windows-64bit\Pixelorama.exe"
+$name = 'crew'
+$source = (Resolve-Path "art\$name.pxo").Path
+$out = Join-Path $env:TEMP "$name-$([guid]::NewGuid()).png"
+$argsForEditor = @('--headless','--quit','--','--size','--framecount','--export','--spritesheet','--output',"`"$out`"","`"$source`"")
+Start-Process -FilePath $editor -ArgumentList $argsForEditor -Wait -WindowStyle Hidden
+Get-Item $out
+Copy-Item -LiteralPath $out -Destination "client\assets\pixel\$name.png"
+```
 
-Square, edge to edge orthographic TOP DOWN game tile atlas. EXACTLY FOUR square ancient Greek warm limestone floor pavers side by side in perfectly regular TWO BY TWO GRID, with thin dark grout at horizontal and vertical center. No gaps. Each quadrant is one massive single square flat weathered buff sandstone slab, worn chamfered edges and tiny chipped corners, mottled variations, subtle antique ornamental Greek engraved borders in bronze ochre along the rim, some fine hairline erosion, sparse tiny moss in the seams. One paver bears a very faded carved concentric sunburst motif, the other three are plain with very faint border engraving. All subdued, suitable for a playable surface, sun-bleached ivory ochre and lavender shadows. Highly crafted pixel art for a HD-2D tactical RPG, visible small crisp pixel clusters as in a 256x256 retro game texture. Golden hour light raking from top left. Perfect flat top view, NO perspective, no margins, no grass, no objects or characters, no UI, no lettering. Four tiles extend to fill canvas.
+Run `npm start` and refresh the browser. Review the selector, walking and foot contact in the lobby, and check both orientations on small screens. Commit the source and [runtime PNG](../client/assets/pixel/) together. The CLI’s `--json` metadata is unnecessary for the browser. Pixelorama's headless renderer can print shader and timeline connection warnings on Windows. Check the image dimensions, transparency and frame order.
 
-## [Fractured tile](../client/assets/fracture.webp)
+| Project | Runtime PNG | Contents |
+| --- | --- | --- |
+| crew | 384 × 1152 | 48 timeline frames of 384 × 24. Sixteen 24 × 24 costumes per frame in [player color order](../shared/constants.js). |
+| village | 288 × 192 | 16 × 10 playable tiles plus one tile of padding on all sides. The runtime scale is 3. Switches, springs, gate, ball and water overlays use [village coordinates](../shared/lobby.js). |
+| tiles | 128 × 80 | Four 16 × 16 sandstone variants, three fractures and ice on the top row. Below are two 64 × 64 water patterns. |
+| icons | 80 × 48 | Five columns of 16 × 16 icons in game order followed by book, gamepad, music, copy and arrow. |
+| title, cup | 148 × 48, 20 × 20 | The winged cup title and compact brand mark. |
 
-A single square floor texture for a tactical HD-2D pixel art game. Orthographic straight down, the entire square image is one ancient Greek limestone floor slab, no other objects. This slab is about to break into 6 large irregular fragments, with a dramatic deep molten orange luminous branching fissure radiating from its center to the edges. Clear bright hot yellow glowing cracks with dark red burnt crevices. Surface remains richly textured rust-red sun-baked ochre stone with golden lit chipped corners and subtle Greek meander carved border. Beautiful hand-pixelled shading, very legible, medium chunky pixel clusters, molten glow. The single slab fills the square right up to all four edges, minimal dark seams around outside. No text, icons, lava landscape or perspective. It must read as a dangerous red-orange cracked stone slab when scaled down to 64 x 52 pixels.
+## Motion
+
+The foot anchor is (12, 22) in each 24 × 24 costume. Select a row and use the seat index as the column. [The pose player](../client/crew.js) uses zero-based rows. CSS also uses these rows in previews and standings. Idle blinks are staggered. Reduced motion freezes decorative loops while keeping essential cues and positions current.
+
+| Rows | Facing or action | Sequence and timing |
+| --- | --- | --- |
+| 0–15 | Down, up, right, left in groups of four | Idle, blink and two steps. Walk offsets 2, 0, 3, 0 at 110 ms. Blink lasts 130 ms every 3570 ms. |
+| 16–31 | Same directions, running | Same step order, 72 ms per frame |
+| 32–39 | Jump, fall, push, knockback | Two frames each at 190, 100, 120 and 90 ms respectively |
+| 40–45 | Stun, throw, victory | Two frames each at 150, 160 and 210 ms respectively |
+| 46, 47 | Out, duck | Held for the action |
+
+The [other eight scenes](field-art.md) use cached pixel drawings with live gameplay overlays. Edit [Last Light](../art/music/brink.js) and run `node art/music/brink.js` to regenerate Brink's 16-second WAV. Web Audio cues in [music.js](../client/music.js) use the same mute and volume settings.

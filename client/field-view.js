@@ -1,126 +1,234 @@
 import { PLAYER_COLORS } from '../shared/constants.js';
-import { BITES } from '../shared/bites.js';
-import { fieldSurface, illustration } from './field-surface.js';
+import { TILE_LOCK_MS } from '../shared/arena.js';
+import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
+import { canopy, frame, pillar, CREAM, GOLD, INK } from './landscape.js';
 
-const meadow = illustration(new URL('./assets/art/meadow.webp', import.meta.url));
+const DIGITS = [
+  ['###', '#.#', '#.#', '#.#', '###'], ['.#.', '##.', '.#.', '.#.', '###'],
+  ['###', '..#', '###', '#..', '###'], ['###', '..#', '.##', '..#', '###'],
+  ['#.#', '#.#', '###', '..#', '..#'], ['###', '#..', '###', '..#', '###'],
+  ['###', '#..', '###', '#.#', '###'], ['###', '..#', '..#', '.#.', '.#.'],
+  ['###', '#.#', '###', '#.#', '###'], ['###', '#.#', '###', '..#', '###'],
+];
 
-function mosaic(ctx, stone, pad, width, height) {
-  ctx.fillStyle = '#0909248c';
-  ctx.fillRect(pad - 7, pad + 9, width + 14, height + 10);
-  ctx.fillStyle = '#654049';
-  ctx.fillRect(pad - 7, pad - 5, width + 14, height + 17);
-  ctx.fillStyle = '#a97651';
-  ctx.fillRect(pad - 7, pad - 7, width + 14, height + 14);
-  ctx.strokeStyle = '#ffe493';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(pad - 5, pad - 5, width + 10, height + 10);
-  const shade = ctx.createLinearGradient(pad, pad, pad + width * .5, pad + height);
-  shade.addColorStop(0, '#f7c6751c');
-  shade.addColorStop(.5, '#1e244d31');
-  shade.addColorStop(1, '#170d353d');
+function slab({ box, stamp }, x, y, seat, variant) {
+  const paint = seat ? PLAYER_COLORS[seat - 1] : ['#677895', '#677895', '#64738c', '#6f7f99'][variant];
+  box(INK, x, y, 32, 32);
+  box(paint, x + 1, y + 1, 30, 30);
+  box('#26204280', x + 1, y + 1, 30, 30);
+  box(paint, x + 1, y + 1, 29, 27);
+  box('#ffffe455', x + 2, y + 1, 27);
+  box('#ffffe455', x + 1, y + 2, 1, 25);
+  if (!seat) {
+    for (const [dx, dy] of [[3, 3], [24, 3], [3, 22], [24, 22]]) {
+      box('#434969', x + dx, y + dy, 4, 4);
+      box('#8893ac', x + dx, y + dy, 3, 3);
+      box('#c9c8bc', x + dx, y + dy, 2);
+    }
+    box('#43557166', x + 14, y + 13, 4, 4);
+    box('#97a5b9', x + 14, y + 12, 4);
+    return;
+  }
 
-  // Repaint only slabs that change hands. Store numbers and no room references.
+  // Dark outlines on the seat number keep lookalike colors distinguishable.
+  box('#35254655', x + 3, y + 3, 25, 23);
+  box(paint, x + 4, y + 4, 23, 21);
+  box('#ffffff85', x + 5, y + 5, 7);
+  box('#ffffff85', x + 5, y + 6, 2, 2);
+  for (const [i, digit] of [Math.floor(seat / 10), seat % 10].entries()) {
+    stamp(DIGITS[digit], { '#': '#ffffff78' }, x + 9 + 8 * i, y + 11, 2);
+    stamp(DIGITS[digit], { '#': INK }, x + 9 + 8 * i, y + 10, 2);
+  }
+}
+
+function mosaic(p, pad, width, height) {
+  const { box } = p;
+  box('#1c3452', 0, 0, width, height);
+  for (let y = 0; y < height; y += 8) {
+    for (let x = (y % 16) - 8; x < width; x += 16) {
+      box('#2c4964', x, y, 15, 7);
+      box('#427486', x, y, 15);
+    }
+  }
+  frame(p, pad - 7, pad - 7, width - 2 * pad + 14, height - 2 * pad + 15);
+  for (const x of [8, width - 9]) {
+    for (let y = 28; y < height; y += 57) pillar(p, x, y, 21);
+  }
+  for (const y of [9, height - 10]) {
+    for (let x = pad + 8; x < width - pad; x += 16) {
+      box('#128886', x - 5, y - 2, 11, 5);
+      box('#63caba', x - 2, y - 4, 5, 8);
+      box(INK, x - 2, y - 2, 5, 4);
+      box(GOLD, x - 1, y - 1, 3, 2);
+    }
+  }
   const owners = [];
-  return state => {
-    const size = state.cellSize;
-    ctx.save();
-    ctx.font = 'bold 25px monospace';
-    ctx.textAlign = 'center';
+  return (g, state) => {
+    const size = state.cellSize / 2;
     for (let i = 0; i < state.tiles.length; i++) {
-      const seat = state.tiles[i];
-      if (owners[i] === seat) continue;
-      owners[i] = seat;
-      const col = i % state.columns, row = Math.floor(i / state.columns);
+      const seat = state.tiles[i], col = i % state.columns, row = Math.floor(i / state.columns);
       const x = pad + col * size, y = pad + row * size;
-      ctx.fillStyle = '#25203a';
-      ctx.fillRect(x, y, size, size);
-      if (stone) {
-        const sun = col % 5 === 0 && row % 3 === 0;
-        const slab = sun ? 1 : [0, 2, 3][(col + row * 2) % 3];
-        const sourceSize = stone.width / 2;
-        ctx.drawImage(stone, slab % 2 * sourceSize, Math.floor(slab / 2) * sourceSize,
-          sourceSize, sourceSize, x + 1, y + 1, size - 2, size - 2);
+      if (owners[i] !== seat) {
+        owners[i] = seat;
+        slab(p, x, y, seat, (row * 3 + col) % 4);
       }
-      ctx.fillStyle = shade;
-      ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
-      if (!seat) {
-        ctx.fillStyle = '#23325380';
-        ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
-      } else {
-        const pigment = PLAYER_COLORS[seat - 1];
-        ctx.fillStyle = pigment + 'bc';
-        ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
-        ctx.strokeStyle = pigment;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 5, y + 5, size - 10, size - 10);
-        ctx.strokeStyle = '#35182e73';
-        ctx.strokeRect(x + 7, y + 7, size - 14, size - 14);
-        ctx.fillStyle = '#fff4d3ad';
-        for (const dx of [8, size - 12]) {
-          for (const dy of [8, size - 12]) ctx.fillRect(x + dx, y + dy, 4, 4);
-        }
-        // The actual seat number distinguishes similar colors even in a crowd.
-        ctx.fillStyle = '#1d1c3c';
-        ctx.fillText(String(seat).padStart(2, '0'), x + size / 2, y + size / 2 + 9);
+      // Keep the lock meter authoritative even after a mid-round refresh.
+      const wet = (state.tileGoneAtMs[i] - state.roundElapsedMs) / TILE_LOCK_MS;
+      if (!seat || !(wet > 0)) continue;
+      g.fillStyle(0xffffff, .2 * wet).fillRect(x * 2 + 3, y * 2 + 3, 57, 52);
+      g.fillStyle(0x212041).fillRect(x * 2 + 6, y * 2 + 47, 50, 6);
+      g.fillStyle(0xfff8c2).fillRect(x * 2 + 8, y * 2 + 48, Math.ceil(46 * wet), 4);
+      if (wet < .63 || !sceneryFrame(state.roundElapsedMs)) continue;
+      const d = Math.round((1 - wet) * 24);
+      for (const edge of [0, size * 2 - 4]) {
+        g.fillStyle(0xfff8c2).fillRect(x * 2 + edge - 1, y * 2 - d, 6, 6);
+        g.fillStyle(parseInt(PLAYER_COLORS[seat - 1].slice(1), 16)).fillRect(x * 2 + edge, y * 2 + 1 - d, 4, 4);
       }
     }
-    ctx.restore();
   };
 }
 
 export function drawTerritory(g, state, pad) {
-  const paint = fieldSurface(g.scene, 'mosaic', (ctx, width, height) => {
-    const textures = g.scene.textures;
-    const stone = textures.exists('stone') && textures.get('stone').getSourceImage();
-    return mosaic(ctx, stone, pad, width - pad * 2, height - pad * 2);
-  });
-  paint(state);
+  const paint = fieldSurface(g.scene, 'mosaic', (p, width, height) => mosaic(p, pad / 2, width, height));
+  paint(g, state);
 }
 
-function drawBite(g, bite, x, y, time) {
-  const r = BITES[bite.kind].radius;
-  g.fillStyle(0x171433, .65).fillEllipse(x + 1, y + 7, 2 * r + 2, 8);
+const CRUMB = [
+  '...#####...', '..#yyyww#..', '.#ywwyyyy#.', '#ywwyooyyy#', '#yyyyoyyyo#',
+  '#yoyyyyyoo#', '#yooyoyoyo#', '.#oyyyooo#.', '..#ooooo#..', '...#####...',
+];
+const BERRY = [
+  '......#..####', '..###.###ggg#', '...#ggggggg#.', '....#GGG###..', '..####.####..',
+  '.#pprr#rppr#.', '#pwwprrpwwpr#', '#pprrdrrpprr#', '#rrdd###rrrd#', '.#dd#pprr#d#.',
+  '..##pwwprr#..', '...#rpprrd#..', '....#rrdd#...', '.....####....',
+];
+const FLY = [
+  '.##.....##.', '...#...#...', '....###....', '...#w#w#...', '...#####...',
+  '..#oyyyo#..', '..#ywwwy#..', '..#ywwwy#..', '...#yyy#...', '....###....',
+];
+const SNACK = {
+  '#': INK, y: GOLD, w: '#fffce7', o: '#c66b2f', g: '#cef461', G: '#429749',
+  p: '#ff85a8', r: '#f3285b', d: '#a91551',
+};
+
+function drawBite({ box, oval, stamp }, bite, x, y, beat) {
+  oval('#16264377', x + 1, y + 5, 6, 2);
   if (bite.kind === 'firefly') {
-    const pulse = (Math.sin(time / 85 + bite.y) + 1) / 2;
-    g.fillStyle(0xffcb32, .12 + pulse * .15).fillCircle(x, y, 19);
-    g.fillStyle(0xffe758, .5).fillCircle(x, y, 11);
+    const flap = (beat + Number(bite.id)) % 2;
+    oval('#fff77355', x, y, flap ? 11 : 9);
+    oval('#fff77377', x, y, 7);
     for (const side of [-1, 1]) {
-      const wingY = y - 2 - 4 * pulse;
-      g.fillStyle(0x303452).fillEllipse(x + side * 7, wingY, 13, 8);
-      g.fillStyle(0xd9fbff).fillEllipse(x + side * 7, wingY, 11, 6);
+      oval(INK, x + side * 5, y - 2 - flap, 4 - flap, 2 + flap);
+      oval('#d2faff', x + side * 5, y - 2 - flap, 3 - flap, 1 + flap);
+      box('#ffffff', x + side * 5, y - 3 - flap * 2, 2);
     }
-    g.fillStyle(0x3a223f).fillRoundedRect(x - 5, y - 9, 10, 18, 4);
-    g.fillStyle(0xffb632).fillRect(x - 4, y - 2, 8, 9);
-    g.fillStyle(0xffffb4).fillRect(x - 3, y - 1, 6, 6);
-  } else if (bite.kind === 'berry') {
-    g.fillStyle(0x2e1638).fillTriangle(x - 5, y, x + 3, y - 12, x + 13, y - 12);
-    g.fillStyle(0xbaf174).fillTriangle(x - 2, y, x + 3, y - 11, x + 10, y - 11);
-    for (const [dx, dy] of [[-5, -2], [4, -2], [0, 4]]) {
-      g.fillStyle(0x301334).fillCircle(x + dx, y + dy, 6);
-      g.fillStyle(0xdb2453).fillCircle(x + dx, y + dy, 5);
-      g.fillStyle(0xff89aa).fillCircle(x + dx - 1, y + dy - 1, 3);
-      g.fillStyle(0xffecd8).fillRect(x + dx - 2, y + dy - 3, 2, 2);
-    }
-  } else {
-    g.fillStyle(0x362037).fillCircle(x, y, 9);
-    g.fillStyle(0xc26428).fillCircle(x, y, 7);
-    g.fillStyle(0xffc962).fillCircle(x, y - 2, 6);
-    g.fillStyle(0xfff4bb).fillRect(x - 4, y - 5, 5, 3);
-    g.fillStyle(0x9d461e).fillRect(x - 3, y, 3, 3).fillRect(x + 2, y - 3, 2, 2);
+    stamp(FLY, SNACK, x - 5, y - 5);
+  } else if (bite.kind === 'berry') stamp(BERRY, SNACK, x - 6, y - 7);
+  else stamp(CRUMB, SNACK, x - 5, y - 5);
+}
+
+function meadow(p, width, height, pad) {
+  const { box, oval } = p, random = scatter(834);
+  box('#5dac4d', 0, 0, width, height);
+  for (let i = 0; i < 500; i++) {
+    const x = random(width), y = random(height);
+    oval(i & 1 ? '#9ad34b44' : '#35895344', x, y, 3 + random(13), 1 + random(4));
   }
+  // Short grass in the clearing, dappled banks and ruined colonnades around it.
+  for (let i = 0; i < 1800; i++) {
+    const x = random(width), y = random(height);
+    box('#29855577', x, y, 3);
+    box('#b5da5d88', x + 1, y - 1, 2);
+  }
+  for (const x of [0, width - pad]) box('#12634b88', x, 0, pad, height);
+  for (const y of [0, height - pad]) box('#12634b88', 0, y, width, pad);
+  for (const x of [23, width - 28]) {
+    for (const y of [19, height - 23]) {
+      for (let n = 0; n < 44; n++) {
+        const dx = random(46), dy = random(39);
+        if (dx + dy > 54) continue;
+        oval('#f8e35744', x + (x < 40 ? dx : -dx), y + (y < 40 ? dy : -dy), random(6) + 2, random(3) + 1);
+      }
+    }
+  }
+  for (let i = 0; i < 60; i++) {
+    const x = random(width), y = random(height), edge = random(2);
+    const u = i & 1 ? x : edge ? width - random(16) : random(16);
+    const v = i & 1 ? edge ? height - random(16) : random(16) : y;
+    oval('#174f49', u, v, 9, 5);
+    oval('#288346', u, v - 2, 8, 4);
+    oval('#7db338', u - 1, v - 4, 6, 2);
+  }
+  for (const x of [12, width - 13]) {
+    for (const y of [62, 143, height - 34]) pillar(p, x, y, random(17) + 14);
+  }
+  for (const y of [3, height - 15]) {
+    for (const x of [64, 235]) {
+      box(INK, x, y, 39, 11);
+      box('#b66b5f', x, y + 1, 38, 8);
+      box('#f1ac76', x, y + 1, 38, 3);
+      box(CREAM, x, y + 1, 38);
+      for (let u = 8; u < 29; u += 7) {
+        box('#774665', x + u, y + 4, 5, 4);
+        box('#fab467', x + u, y + 4, 3, 3);
+        box('#885756', x + u, y + 5, 2);
+      }
+    }
+  }
+  for (const x of [64, 102, 235, 274]) {
+    pillar(p, x, 20, 17);
+    pillar(p, x, height - 3, 13);
+  }
+  for (const [x, y] of [[9, 12], [33, 1], [width - 11, 14], [width - 43, 3],
+    [1, 98], [width, 95], [6, height - 18], [28, height - 3], [width - 21, height - 8],
+    [139, -8], [190, 0], [147, height], [210, height + 9], [width - 45, height]]) {
+    canopy(p, x, y, random(1000));
+  }
+
+  const restore = p.copy();
+  const grass = Array.from({ length: 85 }, () => [pad + random(width - 2 * pad), pad + random(height - 2 * pad)]);
+  const flowers = Array.from({ length: 80 }, (_, i) => {
+    const edge = 15 + random(8);
+    if (i % 2) return [random(width), i % 4 === 1 ? edge : height - edge];
+    return [i % 4 === 0 ? edge : width - edge, random(height)];
+  });
+  let lastBeat, lastPatch;
+  return (state, time) => {
+    const beat = sceneryFrame(time, 130);
+    if (beat === lastBeat && lastPatch === state.tick) return;
+    lastBeat = beat;
+    lastPatch = state.tick;
+    restore();
+    for (const [x, y] of grass) {
+      const drift = Math.round(Math.sin((beat + x) / 3));
+      box('#338949', x, y, 4);
+      box('#338949', x - 1, y - 1, 1, 2);
+      box('#458e44', x + 2, y - 2, 1, 3);
+      box('#b5de61', x + 2 + drift, y - 3);
+      box('#add856', x + 4 + drift, y - 2);
+    }
+    for (const [x, y] of flowers) {
+      const u = x + Math.round(Math.sin(beat / 3 + x));
+      box('#274849', x - 2, y, 5);
+      box('#8ad026', x, y - 3, 1, 4);
+      const color = ['#fff7bc', '#ff8ba4', '#c7abff'][x % 3];
+      box(color, u - 2, y - 5, 4, 2);
+      box(color, u - 1, y - 6, 2, 4);
+      box('#e88935', u - 1, y - 5, 2, 2);
+      box('#ffffae', u - 1, y - 5);
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = 32 + i * 59 + 12 * Math.sin(beat / 7 + i), y = (i & 1 ? 21 : height - 21) + 6 * Math.sin(i + beat / 4);
+      const wing = 2 + (beat + i) % 2;
+      box('#233948', x, y, 1, 3);
+      box('#9af1f4', x - wing, y - 1, wing - 1, 2);
+      box('#9af1f4', x + 2, y - 1, wing - 1, 2);
+    }
+    for (const bite of state.entities) drawBite(p, bite, pad + bite.x / 2, pad + bite.y / 2, beat);
+  };
 }
 
 export function drawMeadow(g, state, pad, time) {
-  const art = meadow();
-  fieldSurface(g.scene, art ? 'meadow' : 'meadow-loading', (ctx, width, height) => {
-    ctx.fillStyle = '#20463e';
-    ctx.fillRect(0, 0, width, height);
-    if (art) ctx.drawImage(art, 0, 0, width, height);
-    ctx.fillStyle = '#0e29433d';
-    ctx.fillRect(pad, pad, width - 2 * pad, height - 2 * pad);
-    ctx.strokeStyle = '#ffe5a4a6';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(pad - 1, pad - 1, width - 2 * pad + 2, height - 2 * pad + 2);
-  });
-  for (const bite of state.entities) drawBite(g, bite, pad + bite.x, pad + bite.y, time);
+  const paint = fieldSurface(g.scene, 'meadow', (p, width, height) => meadow(p, width, height, pad / 2));
+  paint(state, time);
 }

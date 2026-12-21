@@ -12,9 +12,9 @@ export function normalizeInput(input = {}) {
   return { x, y };
 }
 
-export function movePlayer(position, input, dtSeconds, arena = ARENA) {
+export function movePlayer(position, input, dtSeconds, arena = ARENA, speed = PLAYER_SPEED) {
   const direction = normalizeInput(input);
-  const distance = PLAYER_SPEED * (Number.isFinite(dtSeconds) ? Math.max(0, dtSeconds) : 0);
+  const distance = speed * (Number.isFinite(dtSeconds) ? Math.max(0, dtSeconds) : 0);
   // The player's center decides which tile supports them; the arena edge is solid.
   return {
     x: Math.max(0.01, Math.min(arena.width - 0.01, position.x + direction.x * distance)),

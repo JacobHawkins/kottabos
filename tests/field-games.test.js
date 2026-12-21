@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EntityState, PartyState, PlayerState } from '../server/state.js';
-import { PLAYER_COLORS } from '../shared/constants.js';
+import { PLAYER_COLORS, PLAYER_SPEED } from '../shared/constants.js';
+import { PAINT_SPEED } from '../shared/arena.js';
 import { tileIndexInArena } from '../shared/movement.js';
 import * as territory from '../server/minigames/tile-takeover.js';
 import * as bites from '../server/minigames/bite-hunt.js';
@@ -14,6 +15,17 @@ function setup(game, count = 2) {
   return { state, players, round, step: (dtMs, inputs) => game.updateRound(state, round, { dtMs, inputs }) };
 }
 
+test('only Tile Takeover uses the faster movement, with a single 16 by 10 court', () => {
+  assert.ok(PAINT_SPEED > PLAYER_SPEED);
+  for (const game of [territory, bites]) {
+    const { players: [p], step, state } = setup(game);
+    if (game === territory) assert.deepEqual([state.columns, state.rows], [16, 10]);
+    const x = p.x;
+    step(100, new Map([[p.id, { x: 1, y: 0 }]]));
+    assert.equal(p.x - x, (game === territory ? PAINT_SPEED : PLAYER_SPEED) / 10);
+  }
+});
+
 test('paint dries, transfers one tile and one point, and stays put when two players contest it', () => {
   const { state, players: [a, b], round, step } = setup(territory);
   const tile = tileIndexInArena(a, round.arena);
@@ -21,6 +33,7 @@ test('paint dries, transfers one tile and one point, and stays put when two play
   step(33);
   assert.equal(state.tiles.length, 160);
   assert.equal(state.tiles[tile], 1);
+  assert.equal(state.tileGoneAtMs[tile], state.roundElapsedMs + territory.TILE_LOCK_MS);
   assert.deepEqual([a.fieldScore, b.fieldScore], [1, 1]);
   Object.assign(b, start);
   a.x += state.cellSize;

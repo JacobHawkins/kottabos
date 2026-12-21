@@ -1,137 +1,149 @@
-import { fieldSurface } from './field-surface.js';
+import { pose } from './crew.js';
+import { fieldSurface, sceneryFrame } from './field-surface.js';
+import { CREAM, GOLD, INK, pillar, ridge } from './landscape.js';
 import { jumpHeight, STRIKES_OUT, WHEEL_POINTS } from '../shared/rope.js';
 
 export const COURT_WIDTH = 640;
 export const COURT_HEIGHT = 400;
-// The wheel sits above even the tallest jump, leaving the contact marker clear.
-const CX = 320, CY = 133, RADIUS = 108;
+const CX = 320, CY = 134, RADIUS = 108;
 const STEP = 2 * Math.PI / WHEEL_POINTS;
-const INKS = [0xffb655, 0x69f1d7, 0xff8a98, 0xbfa6ff];
+const JEWELS = ['#ffad49', '#64fce0', '#ff7892', '#bdabff'];
+const GLYPHS = [
+  ['...x...', '..xxx..', '.xxxxx.', 'xxxxxxx', '..xxx..', '..xxx..', '...x...'],
+  ['..xxx..', '.xxxxx.', 'xx...xx', 'xx...xx', 'xx...xx', '.xxxxx.', '..xxx..'],
+  ['.xx.xx.', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...', '...x...'],
+  ['...x...', '..xxx..', '.xxxxx.', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'],
+];
 
-function symbol(g, index, x, y) {
-  const ink = INKS[index % 4];
-  g.fillStyle(0x221828).fillCircle(x, y + 1, 18);
-  g.fillStyle(0x111831).fillCircle(x, y, 16).lineStyle(2, ink).strokeCircle(x, y, 15);
-  g.fillStyle(ink);
-  switch (index % 4) {
-    case 0: g.fillTriangle(x, y - 9, x - 9, y + 6, x + 9, y + 6); break;
-    case 1: g.fillRect(x - 7, y - 7, 14, 14); break;
-    case 2: g.fillCircle(x, y, 8); break;
-    case 3: g.fillRect(x - 3, y - 9, 6, 18).fillRect(x - 9, y - 3, 18, 6); break;
+function temple(p, width, height) {
+  const { box, oval, stamp } = p;
+  box('#755892', 0, 0, width, height);
+  for (const [y, color] of [[20, '#a3678b'], [42, '#d5727c'], [68, '#fb9367'], [89, '#ffb566']]) {
+    box(color, 0, y, width, 100);
   }
-}
-
-function brazier(g, x, now) {
-  // Chiseled limestone pedestal with a bronze fire bowl.
-  g.fillStyle(0x51364b).fillRect(x - 12, 290, 24, 60).fillRect(x - 18, 340, 36, 12);
-  g.fillStyle(0xbd8067).fillRect(x - 11, 296, 17, 44).fillRect(x - 17, 341, 31, 8);
-  g.fillStyle(0xf8bc7c).fillRect(x - 11, 296, 4, 44).fillRect(x - 17, 340, 30, 3);
-  g.fillStyle(0x703f46).fillRect(x - 4, 296, 3, 42).fillRect(x + 3, 296, 3, 42);
-  g.fillStyle(0x512936).fillRect(x - 15, 286, 30, 9).fillRect(x - 10, 295, 20, 3);
-  g.fillStyle(0xfbb063).fillRect(x - 17, 285, 34, 3).fillRect(x - 11, 293, 22, 2);
-  const flicker = Math.round(4 * Math.sin(now / 110 + x));
-  g.fillStyle(0xff7c28, .1).fillCircle(x, 273, 42 + flicker).fillCircle(x, 273, 25);
-  g.fillStyle(0xff7432).fillTriangle(x - 12, 285, x + flicker, 254, x + 11, 285);
-  g.fillStyle(0xffb032).fillTriangle(x - 8, 285, x + 10, 263 - flicker, x + 8, 285);
-  g.fillStyle(0xffffb5).fillTriangle(x - 6, 285, x - flicker, 268, x + 5, 285);
+  oval('#ffcd6d', 67, 64, 20);
+  oval(CREAM, 67, 64, 18);
+  for (const [x, y] of [[5, 21], [42, 37], [264, 31], [206, 70], [254, 59]]) {
+    box('#ffd284', x, y, 40, 2);
+    box('#faa080', x + 9, y - 3, 20, 3);
+    box('#ffd284', x + 18, y - 6, 7, 4);
+    box('#ffcb92', x - 13, y + 5, 28);
+  }
+  ridge(p, width, 120, 46, ['#aa4d69', '#d46065', '#ed815f'], 16);
+  ridge(p, width, 140, 48, ['#523759', '#773f68', '#98496c'], 83);
+  box('#33264e', 0, 124, width, 76);
+  for (const x of [11, 77, 243, 309]) {
+    pillar(p, x, 139, 121);
+    box('#783043', x - 6, 24, 13, 43);
+    box('#e4404f', x - 4, 24, 9, 40);
+    box(GOLD, x - 4, 26, 9, 2);
+    stamp(GLYPHS[3], { x: CREAM }, x - 3, 40);
+    box(GOLD, x - 4, 60, 9, 2);
+  }
   for (let i = 0; i < 5; i++) {
-    const t = (now / 25 + 13 * i) % 52;
-    g.fillStyle(0xffdb80, 1 - t / 52).fillRect(x + 10 * Math.sin(t / 10 + i), 270 - t, 2, 2);
-  }
-}
-
-// Paint the stationary bronze casing and stone steps into the same reusable
-// scenery texture as the field games. The markers and spokes remain live.
-function astrolabe(ctx, stone) {
-  ctx.fillStyle = '#1e153638';
-  ctx.fillRect(0, 0, COURT_WIDTH, COURT_HEIGHT);
-  ctx.fillStyle = '#37263b';
-  ctx.fillRect(0, 331, COURT_WIDTH, 69);
-  for (let row = 0; row < 3; row++) {
-    const y = 332 + row * 22;
-    for (let i = -1; i < 10; i++) {
-      const x = i * 64 + (row % 2) * 32;
-      if (stone) ctx.drawImage(stone, 192 * (i & 1), 192, 192, 100, x, y, 63, 16);
-      ctx.fillStyle = ['#b17c6b32', '#6433458a', '#261632cc'][row];
-      ctx.fillRect(x, y, 63, 16);
-      ctx.fillStyle = '#f6c98199';
-      ctx.fillRect(x, y, 63, 1);
+    const y = 134 + i * 14;
+    for (let x = i % 2 ? -16 : 0; x < width; x += 32) {
+      box(INK, x, y, 32, 14);
+      box('#653958', x, y + 1, 31, 12);
+      box(i < 3 ? '#b86561' : '#924457', x, y + 1, 31, 9);
+      box('#e89769', x, y + 1, 31);
+      box('#ecae69', x + 3, y + 2, 11);
+      box('#5c314e', x + 7, y + 6, 4);
     }
   }
-  ctx.translate(CX, CY);
-  const circle = radius => {
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  };
-  const bronze = ctx.createLinearGradient(-110, -90, 115, 95);
-  ['#ffe899', '#944930', '#f3bc69', '#854332', '#f8d998'].forEach((shade, i) => bronze.addColorStop(i / 4, shade));
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-  ctx.shadowColor = '#100c29';
-  circle(129);
-  ctx.fillStyle = bronze;
-  ctx.fill();
-  ctx.shadowColor = 'transparent';
-  circle(120);
-  ctx.fillStyle = '#121b31';
-  ctx.fill();
-  circle(90);
-  const dial = ctx.createRadialGradient(-32, -48, 0, 0, 0, 90);
-  dial.addColorStop(0, '#496877');
-  dial.addColorStop(.6, '#264256');
-  dial.addColorStop(1, '#17243c');
-  ctx.fillStyle = dial;
-  ctx.fill();
-  for (const [radius, width, color] of [[128, 1, '#ffdd97'], [123, 2, '#54263a'],
-    [95, 3, bronze], [90, 1, bronze], [72, 1, '#718087']]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    circle(radius);
-    ctx.stroke();
+
+  const cx = CX / 2, cy = CY / 2;
+  oval('#29183877', cx, cy + 4, 66);
+  for (const [radius, color] of [[66, INK], [65, CREAM], [64, '#9d4740'], [63, GOLD], [61, '#442442'],
+    [60, '#2e3156'], [48, INK], [47, '#b96a41'], [46, CREAM], [45, '#196075'],
+    [42, '#1c4c69'], [40, '#28647b'], [39, '#1c4c69'], [28, '#19415b']]) {
+    oval(color, cx, cy, radius);
   }
-  ctx.fillStyle = '#d7b679';
   for (let i = 0; i < 64; i++) {
-    ctx.fillRect(-.75, 117, 1.5, i % 4 ? -6 : -15);
-    ctx.fillRect(-1, 83, 2, 2);
-    ctx.rotate(STEP / 8);
+    const a = i * STEP / 8, x = Math.cos(a), y = Math.sin(a);
+    box('#5e3043', cx + x * 62, cy + y * 62, 1, 2);
+    box('#ab8153', cx + x * 57, cy + y * 57, 1, 2);
+    box('#62a297', cx + x * 37, cy + y * 37);
   }
+  for (const x of [21, 299]) {
+    pillar(p, x, 174, 29);
+    box(INK, x - 9, 141, 19, 5);
+    box(GOLD, x - 8, 142, 17);
+    box('#a05447', x - 7, 143, 15, 2);
+    oval('#ffaa2b33', x, 135, 20);
+  }
+  const restore = p.copy();
+  return (rotation, now) => {
+    restore();
+    const beat = sceneryFrame(now, 100);
+    for (const x of [21, 299]) {
+      for (let y = 0; y < 13; y++) {
+        const drift = Math.sin((beat + y + x) * .63) * y / 4;
+        const radius = Math.round((13 - y) * .45);
+        box('#ff4b27', x - radius + drift, 140 - y, radius * 2 + 1);
+        if (radius > 1) box(GOLD, x - radius + drift + 1, 140 - y, radius * 2 - 1);
+        if (radius > 3) box(CREAM, x - radius + drift + 3, 140 - y, radius * 2 - 5);
+      }
+      for (let i = 0; i < 6; i++) {
+        const t = (beat * 2 + i * 13) % 20;
+        box(i % 2 ? GOLD : CREAM, x + 5 * Math.sin(t + i), 133 - t);
+      }
+    }
+    for (let i = 0; i < WHEEL_POINTS; i++) {
+      const dx = Math.cos(rotation + i * STEP), dy = Math.sin(rotation + i * STEP);
+      const x = cx + dx * RADIUS / 2, y = cy + dy * RADIUS / 2;
+      for (let distance = 4; distance < 49; distance++) {
+        const rx = cx + dx * distance, ry = cy + dy * distance;
+        const size = Math.max(1, Math.ceil((39 - distance) / 6));
+        box('#975343', rx - size, ry - size, size * 2, size * 2);
+        box(GOLD, rx - size, ry - size, size * 2 - 1, size);
+        box(CREAM, rx - size, ry - size, 2);
+      }
+      const color = JEWELS[i % 4];
+      oval(INK, x, y + 1, 10);
+      oval(color, x, y, 9);
+      oval(INK, x, y, 7);
+      stamp(GLYPHS[i % 4], { x: color }, Math.round(x) - 3, Math.round(y) - 3);
+    }
+    oval(INK, cx, cy, 9);
+    oval(GOLD, cx, cy, 8);
+    oval('#e26d42', cx, cy, 6);
+    oval('#ffbe43', cx - 1, cy - 1, 4);
+    box(CREAM, cx - 3, cy - 3, 3, 2);
+  };
 }
 
 export function drawCourt(g, wheel, state, now) {
   const progress = Math.max(0, Math.min(1, (now - state.ropeStartMs) / (state.ropeHitMs - state.ropeStartMs)));
   const rotation = Math.PI / 2 + STEP * ((state.ropeSwing - 1) % WHEEL_POINTS + progress);
-  const textures = g.scene.textures;
-  fieldSurface(g.scene, 'astrolabe', ctx => astrolabe(ctx, textures.exists('stone') && textures.get('stone').getSourceImage()));
-  for (const x of [42, 598]) brazier(g, x, now);
-  for (let i = 0; i < WHEEL_POINTS; i++) {
-    const angle = rotation + i * STEP;
-    const dx = Math.cos(angle), dy = Math.sin(angle);
-    const x = CX + dx * RADIUS, y = CY + dy * RADIUS;
-    const tipX = CX + dx * 72, tipY = CY + dy * 72;
-    wheel.lineStyle(2, 0xd2a36b, .8).lineBetween(CX, CY, x, y);
-    // Gilded and shaded halves of each compass point.
-    wheel.fillStyle(0xeab367).fillTriangle(CX, CY, tipX, tipY, CX - dy * 13, CY + dx * 13);
-    wheel.fillStyle(0x9a563e).fillTriangle(CX, CY, tipX, tipY, CX + dy * 13, CY - dx * 13);
-    symbol(wheel, i, x, y);
-  }
-  wheel.fillStyle(0x4e2837).fillCircle(CX, CY, 17);
-  wheel.fillStyle(0xffc354).fillCircle(CX, CY, 13);
-  wheel.fillStyle(0xfff6ba).fillCircle(CX - 3, CY - 3, 7);
-  // Each point is judged when its center crosses this fixed six-o'clock mark.
+  const paint = fieldSurface(g.scene, 'temple', temple);
+  paint(rotation, now);
+  // Keep the fixed timing notch below the moving jewels, clear of the jumpers.
   const near = progress > .78, y = CY + RADIUS;
-  g.lineStyle(near ? 5 : 2, near ? 0xffffbb : 0xf1ac57).lineBetween(CX, y - 35, CX, y + 21);
-  g.fillStyle(0x371732).fillTriangle(CX, y + 14, CX - 15, y + 34, CX + 15, y + 34);
-  g.fillStyle(near ? 0xffffbb : 0xf1ac57).fillTriangle(CX, y + 17, CX - 11, y + 32, CX + 11, y + 32);
-  if (near) wheel.lineStyle(3, 0xffffbb).strokeCircle(CX, y, 20);
+  const ink = near ? 0xffffbb : 0xffb336;
+  g.fillStyle(0x29163a).fillRect(CX - 6, y - 35, 12, 12).fillRect(CX - 6, y + 19, 12, 12);
+  g.fillStyle(ink).fillRect(CX - 2, y - 34, 4, 13).fillRect(CX - 2, y + 19, 4, 13);
+  for (let i = 0; i < 6; i++) {
+    g.fillStyle(0x29163a).fillRect(CX - 2 * i - 4, y + i * 2 + 18, 4 * i + 8, 6);
+  }
+  for (let i = 0; i < 6; i++) {
+    g.fillStyle(ink).fillRect(CX - 2 * i - 2, y + i * 2 + 20, 4 * i + 4, 2);
+  }
+  if (near) wheel.lineStyle(3, ink).strokeCircle(CX, y, 22);
 }
 
-export function drawRopePlayer(character, marks, player, local, slots, now, controls) {
+export function drawRopePlayer(character, marks, player, local, slots, now, controls, state) {
   const group = player.alive ? slots.jumpers : slots.pullers;
   const index = group.indexOf(player.id);
   const spread = Math.min(49, 462 / Math.max(1, group.length - 1));
   const x = CX + (index - (group.length - 1) / 2) * spread;
   const ground = player.alive ? 349 : 396;
   const lift = player.alive ? jumpHeight(controls.visualJumpAt(player), now) * 33 : 0;
+  const winner = state.phase === 'results' && state.winnerIds.includes(player.id);
+  const pulled = !player.alive && player.pulledSwing === state.ropeSwing;
+  const hit = player.dingAtMs >= 0 && now - player.dingAtMs < 300;
+  pose(character, winner ? 'cheer' : hit ? 'hit' : lift ? 'jump' : pulled ? 'push' : 'idle', now);
+  if (pulled) marks.fillStyle(0xffd45a).fillRect(x - 12, ground - 34, 24, 3);
   marks.fillStyle(0x24152c, .74).fillEllipse(x, ground + 1, 30 - lift / 4, 6);
   character.container.setPosition(x, ground - lift).setRotation(0).setScale(player.alive ? .9 : .68)
     .setDepth(ground + Number(local)).setAlpha(player.connected ? 1 : .5);

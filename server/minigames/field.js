@@ -23,7 +23,7 @@ export function advanceField(state, round, inputs, dtMs) {
     const player = state.players.get(id);
     if (!player?.connected) continue;
     const input = inputs.get(id);
-    if (input) Object.assign(player, movePlayer(player, input, step / 1000, round.arena));
+    if (input) Object.assign(player, movePlayer(player, input, step / 1000, round.arena, round.speed));
     active.push(player);
   }
   return { active, step };

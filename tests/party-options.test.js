@@ -7,7 +7,7 @@ import { mapSpawns, prepareMap, SHAPES } from '../server/minigames/maps.js';
 import { winningChoice } from '../server/voting.js';
 
 test('ballots resolve empty, plurality and tied choices, including the last tied option', () => {
-  assert.deepEqual(GAME_CHOICES, ['platform', 'rope', 'windup', 'runner', 'pattern', 'rocket', 'maze', 'territory', 'bites']);
+  assert.deepEqual(GAME_CHOICES, ['platform', 'rope', 'windup', 'runner', 'pattern', 'rocket', 'maze', 'territory', 'bites', 'brink']);
   const ballots = (...votes) => votes.map(vote => ({ vote }));
   assert.equal(winningChoice(ballots('', '9'), GAME_CHOICES, 'platform'), 'platform');
   assert.equal(winningChoice(ballots(), MAP_CHOICES, 'classic'), 'classic');

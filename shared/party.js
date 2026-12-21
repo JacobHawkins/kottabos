@@ -1,6 +1,6 @@
 export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
   windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern',
-  rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt' });
+  rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt', brink: 'Brink' });
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
 export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
 export const MAP_CHOICES = ['classic', 'small', 'large', 'shaped'];

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@colyseus/sdk';
 import { createAppServer } from '../server/app.js';
-import { MAX_PLAYERS, STEP_MS, PLAYER_SPEED, TILE_SAFE, TILE_WARNING } from '../shared/constants.js';
+import { MAX_PLAYERS, STEP_MS, PLAYER_SPEED, TILE_WARNING } from '../shared/constants.js';
 import { act as wheelAction } from '../server/minigames/jump-rope.js';
 import { tileIndexAt } from '../shared/movement.js';
 
@@ -32,6 +32,66 @@ async function drop(room, serverRoom, id) {
   await until(() => serverRoom.state.players.get(id)?.connected === false, 'server reserves dropped player');
   return token;
 }
+
+test('late joins and recovery restore village objects, flying rocks, elimination and cooldown', async t => {
+  const server = await createAppServer({ port: 0, countdownMs: 50, introMs: 100,
+    voteMs: 250, reconnectionSeconds: 3, log: false });
+  await server.listen();
+  const client = new Client('http://127.0.0.1:' + server.httpServer.address().port);
+  const host = observe(await client.create('party', { name: 'Host' }));
+  const members = [host];
+  t.after(async () => {
+    await Promise.allSettled(members.filter(r => r.connection.isOpen).map(r => r.leave()));
+    await server.close();
+  });
+  const room = server.rooms.get(host.roomId), state = room.state;
+  const guest = observe(await client.joinById(host.roomId, { name: 'Guest' }));
+  members.push(guest);
+  const [a, b] = [...state.players.values()];
+  Object.assign(a, { x: 96, y: 264 });
+  Object.assign(b, { x: 672, y: 264 });
+  Object.assign(state.ball, { x: 410, y: 110 });
+  await until(() => guest.state.gateOpen && guest.state.plates === 3, 'shared switches activate');
+  const other = observe(await client.joinById(host.roomId, { name: 'Third' }));
+  members.push(other);
+  await until(() => other.state.gateOpen && other.state.ball?.x === 410, 'late arrival sees the open gate and ball');
+  const early = observe(await client.reconnect(await drop(guest, room, b.id)));
+  members.push(early);
+  await until(() => early.state.gateOpen && early.state.ball?.x === 410, 'recovered guest sees village objects');
+
+  host.send('start');
+  await until(() => state.phase === 'gameVote', 'game ballot');
+  host.send('vote', { phase: 'gameVote', round: state.round, choice: 'brink' });
+  await until(() => state.phase === 'playing' && state.gameId === 'brink', 'Brink begins');
+  // Advance the fixed-step simulation manually so the throw stays in flight
+  // throughout the WebSocket handshakes, even on a loaded runner.
+  room.setTimestep();
+  b.x = -1;
+  room.step();
+  await until(() => early.state.players.get(b.id).alive === false && early.state.phase === 'playing', 'guest falls');
+  const action = { round: state.round, action: 'rock', ready: early.state.players.get(b.id).rockReadyMs, x: a.x, y: a.y };
+  early.send('action', action);
+  await until(() => state.rocks.length === 1 && host.state.rocks.length === 1, 'everyone sees one throw');
+  const late = observe(await client.joinById(host.roomId, { name: 'Observer' }));
+  members.push(late);
+  await until(() => late.state.rocks?.length === 1, 'spectator sees flight');
+  late.send('action', action);
+  const back = observe(await client.reconnect(await drop(early, room, b.id)));
+  members.push(back);
+  await until(() => back.state.rocks?.length === 1 && back.state.players.get(b.id)?.connected, 'thrower recovers');
+  assert.equal(back.state.players.get(b.id).alive, false);
+  assert.ok(back.state.players.get(b.id).rockReadyMs > back.state.rocks[0].due);
+  assert.deepEqual(back.state.rocks.toJSON(), host.state.rocks.toJSON());
+  let acknowledged = false;
+  back.onMessage('pong', () => { acknowledged = true; });
+  back.send('action', action);
+  back.send('ping', { sentAt: 1 });
+  await until(() => acknowledged, 'the server processed the retry');
+  assert.equal(state.rocks.length, 1, 'reconnecting cannot reset cooldown and spectators cannot throw');
+  for (let tick = 0; tick < 36; tick++) room.step();
+  await until(() => back.state.rocks.length === 0 && back.state.players.get(a.id).hitAtMs > 0,
+    'impact and projectile expiry are synchronized');
+});
 
 test('reserved colors and majority skips survive a wait for the second player', async t => {
   const server = await createAppServer({ port: 0, countdownMs: 125, voteMs: 200, log: false });
@@ -314,8 +374,10 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
     second.send('returnLobby');
     await until(() => first.state.phase === 'lobby', 'replay returns same party to lobby');
     assert.equal(first.state.players.get(secondId).score, score);
-    assert.ok([...first.state.tiles].every((tile) => tile === TILE_SAFE), 'replay restores every tile');
-    assert.ok([...first.state.tileGoneAtMs].every((deadline) => deadline === 0), 'replay clears activated tile timers');
+    assert.equal(first.state.mapName, 'Village');
+    assert.equal(first.state.tiles.length, 0, 'replay clears round terrain');
+    assert.equal(first.state.tileGoneAtMs.length, 0, 'replay clears activated tile timers');
+    assert.deepEqual(first.state.ball.toJSON(), { x: 384, y: 240, vx: 0, vy: 0 });
   });
 
   await t.test('running SDK automatically reconnects without duplicate listener events', async () => {

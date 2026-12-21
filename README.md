@@ -1,6 +1,6 @@
 # Kottabos
 
-A small browser party game for **two to twelve people**. Create a private party, share its code, and play nine minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
+A small browser party game for **two to twelve people**. Create a private party, share its code, and play ten minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
 
 **Play:** [kottabos.onrender.com](https://kottabos.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -34,14 +34,14 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 
 ## Play in Chrome and Edge
 
-Open **How to play** for the basics or **Minigames** for the nine control guides. Invitations put **Join party** first with the code filled in. The [illustrations and prompts](docs/art.md) cover the harbor, characters and arenas.
+Open **How to play** for the basics or **Minigames** for the ten control guides. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover and Bite Hunt. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
+4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt and Brink. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
 5. In Stay on the Platform, move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
-6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated and late-arriving players spectate.
+6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated players can throw rocks. Late arrivals watch until the next round.
 7. A lone survivor gets **3 points**. Players who fall together in the final simulation step tie for **1 point each**; earlier eliminated players and spectators get none. There is no round deadline: keep moving until only one player remains or the last players fall together.
 8. Whenever the platform is selected, vote on Classic, Small, Large or Random shape. The default is Classic. Every round opens with eight seconds of instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
 9. Round standings appear for six seconds, with winners and survivors first. The next round follows the lobby setting automatically. Returning to the lobby lets the host change it. The host can select **End game** from the top bar during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
@@ -51,6 +51,16 @@ In Stay on the Platform, your routes create the floor pattern. Starting tiles be
 On phones, use the thumb joystick in the lobby and on the tile board: drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control. Use the hosted **HTTPS** invitation: plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
 
 The first player keeps host controls when others join. A refresh/drop/leave transfers those controls to a connected player; rejoining does not take them back. The current host is named in the party interface. This permission never changes simulation authority: positions, floor hazards and scoring are settled by the server.
+
+## Village playground
+
+Use WASD, arrows or the joystick to explore the island while the party gathers. Walk into the striped ball to kick it. The ball rebounds off houses and returns to the square if it gets stuck. The red spring pads launch you north. Stand on the two gold switches together, or leave the ball on one and step on the other. The gate to the little shrine opens for at least six seconds and stays open while someone is inside. Everyone sees the same playground, including a friend arriving late.
+
+## Brink and rock throws
+
+In **Brink**, build momentum and bump rivals over the edge. Steer back toward the center after contact. Every eight seconds the ice court contracts. The flashing band and arrows give two seconds of warning before the edge moves for one second. The tiles remain intact. After six contractions the court closes. The lone survivor earns three points. If the last players fall on the same step, each of them earns one.
+
+Once eliminated in **Brink** or **Stay on the Platform**, tap or click the arena to throw a rock. For keyboard aim, use WASD or arrows to move the crosshair and press **Enter**. You have one throw every 4.5 seconds. Watch the incoming arrow and dodge the marked circle during the 850 ms flight. An impact pushes you along the arrow, and the white halo gives you 1.6 seconds of protection from other rocks. Rejoining preserves throws and cooldowns. Late spectators cannot throw.
 
 ## Jump Wheel
 
@@ -85,15 +95,15 @@ Move with WASD, arrow keys or the phone joystick in all three games.
 
 | Game | How to play |
 | --- | --- |
-| **Lantern Run** | Race across branching wooden bridges to the checkered flag in 45 seconds. Falling costs a second and returns you to your last safe tile. Earlier finishes rank first. At the buzzer, unfinished racers rank by their best progress along the course. |
-| **Tile Takeover** | Paint the 16 × 10 court by walking across it. Fresh paint is protected for 0.8 seconds. An opponent can then take the tile by occupying it alone. Shared tiles keep their owner. The most tiles after 35 seconds wins. Stay on the Platform also uses this 160-tile board when the party picks **Large**. |
+| **Lantern Run** | The server draws one of four branching courses each round. Race across wooden bridges to the checkered flag in 45 seconds. Falling costs a second and returns you to your last safe tile. Earlier finishes rank first. At the buzzer, unfinished racers rank by their best progress along the course. |
+| **Tile Takeover** | Sprint across the fixed 16 × 10 court at 220 units per second, up from the normal 150. Each painted tile shows its owner’s number. Fresh paint is protected for 0.8 seconds. An opponent can then take the tile by occupying it alone. Shared tiles keep their owner. The most tiles after 35 seconds wins. Stay on the Platform also uses this 160-tile board when the party picks **Large**. |
 | **Bite Hunt** | Gather crumbs (1 point), berries (3) and flying fireflies (7). Collected bites reappear around the meadow. The highest total after 35 seconds wins. |
 
 ## Player colors and music
 
 Each color has a distinct adventurer and number. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-Open **Music** to choose from 13 songs, set your volume, or mute. Each round advances one track, wrapping from GoldenEye back to DK Water. Choosing a song changes your own place in the rotation. Music continues through play, voting and standings, and pauses when the tab is hidden. The browser remembers your music preferences.
+Open **Music** to choose from 13 songs, set your volume, or mute. Brink adds its own chiptune, **Last Light**, during that round. You can switch to another song at any time. Each round advances one track, wrapping from GoldenEye back to DK Water. Choosing a song changes your own place in the rotation. Music continues through play, voting and standings, and pauses when the tab is hidden. The browser remembers your music preferences.
 
 ## Build and serve production
 
@@ -181,7 +191,7 @@ One Node process runs Colyseus and the Vite middleware on the same origin and po
 | Port 2567 already in use | Stop the previous process, or set `$env:PORT = '2568'` before `npm start` and open that printed URL. |
 | Party full | Twelve connected or reserved seats are occupied. Have someone leave explicitly or wait for expiry. |
 | Another tab is active | Use that tab, close it and click **Try this tab again**, or use a different browser/profile for a second player. |
-| No movement | In the lobby or during a round, use WASD/arrows or enable Touch controls and drag. Eliminated players and spectators cannot move. |
+| No movement | In the lobby or during a round, use WASD/arrows or enable Touch controls and drag. Spectators cannot move. After elimination, follow the role instructions for the current game. |
 | Reconnecting persists | The host may be waking or unavailable. Cancel if needed; after expiry, join again or create a new party. |
 | Browser needs secure features | Use HTTPS and a current browser with Web Locks. An ordinary HTTP LAN URL is not equivalent to loopback testing. |
 | Browser tests cannot launch | Install desktop Chrome and Edge, or explicitly configure available Playwright browser channels. No browser download is needed on the verified machine. |
@@ -194,6 +204,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has nine minigames, keyboard/touch controls, numbered adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has ten minigames, keyboard/touch controls, numbered adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

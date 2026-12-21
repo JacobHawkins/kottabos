@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Controls, joystickDirection } from '../client/controls.js';
 import { STEP_MS } from '../shared/constants.js';
+import { PAINT_SPEED } from '../shared/arena.js';
+import { moveBrink } from '../shared/brink.js';
 
 class Element extends EventTarget {
   constructor() {
@@ -50,6 +52,32 @@ test('joystick has a quiet center and bounded analog or diagonal movement', () =
   const far = joystickDirection(300, 400, 50);
   assert.equal(Math.hypot(far.x, far.y), 1);
   assert.ok(far.x > 0 && far.y > 0);
+});
+
+test('prediction replays unacknowledged paint and Brink motion including velocity', t => {
+  const { controls, session, window } = harness(t);
+  const me = session.state.players.me;
+  session.state.gameId = 'territory';
+  controls.reconcile();
+  emit(window, 'keydown', { code: 'KeyD' });
+  controls.update(STEP_MS);
+  assert.equal(controls.position().x, me.x + PAINT_SPEED * STEP_MS / 1000);
+  controls.reconcile();
+  assert.equal(controls.position().x, me.x + PAINT_SPEED * STEP_MS / 1000);
+
+  session.state.gameId = 'brink';
+  session.state.round++;
+  Object.assign(me, { vx: -110, vy: 20 });
+  controls.reconcile();
+  emit(window, 'keydown', { code: 'KeyD' });
+  controls.update(STEP_MS);
+  const expected = moveBrink(me, { x: 1 }, STEP_MS);
+  assert.deepEqual(controls.position(), expected);
+  controls.reconcile();
+  assert.deepEqual(controls.position(), expected);
+  Object.assign(me, expected, { lastInputSeq: controls.sequence });
+  controls.reconcile();
+  assert.deepEqual(controls.position(), expected);
 });
 
 test('one captured finger controls movement; release outside resets touch and queued input', (t) => {

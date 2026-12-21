@@ -1,7 +1,9 @@
 import { STEP_MS } from '../shared/constants.js';
 import { movePlayer, normalizeInput } from '../shared/movement.js';
 import { canMoveInParty } from '../shared/party.js';
-import { arenaFor } from '../shared/arena.js';
+import { arenaFor, PAINT_SPEED } from '../shared/arena.js';
+import { moveVillage } from '../shared/lobby.js';
+import { moveBrink, movePlatform } from '../shared/brink.js';
 import { inRopeArena, NEXT_JUMP_MS } from '../shared/rope.js';
 import { inArcade, RUN_JUMP_MS, DUCK_MS, WIND_MS } from '../shared/arcade.js';
 
@@ -281,7 +283,7 @@ export class Controls {
   clearQueue() {
     this.pending.length = 0;
     this.accumulator = 0;
-    this.predicted = this.me ? { x: this.me.x, y: this.me.y } : null;
+    this.predicted = this.me ? this.snapshot() : null;
     this.session.send('clearInputs');
   }
 
@@ -310,8 +312,8 @@ export class Controls {
     // Discard acknowledged commands and replay only local, unacknowledged input.
     // The server consumes at most one command per tick, regardless of send rate.
     this.pending = this.pending.filter((input) => input.seq > me.lastInputSeq);
-    let predicted = { x: me.x, y: me.y };
-    for (const input of inArcade(this.session.state) ? [] : this.pending) predicted = movePlayer(predicted, input, STEP_MS / 1000, this.arena);
+    let predicted = this.snapshot();
+    for (const input of inArcade(this.session.state) ? [] : this.pending) predicted = this.predict(predicted, input, STEP_MS);
     this.correction = this.predicted ? Math.hypot(predicted.x - this.predicted.x, predicted.y - this.predicted.y) : 0;
     this.predicted = predicted;
   }
@@ -328,17 +330,34 @@ export class Controls {
       if (this.session.state?.gameId === 'pattern') Object.assign(input, { round: this.round, stroke: this.stroke });
       if (!this.session.send('input', input)) { this.clear(); break; }
       this.pending.push(input);
-      if (!inArcade(this.session.state)) this.predicted = movePlayer(this.predicted, input, STEP_MS / 1000, this.arena);
+      if (!inArcade(this.session.state)) this.predicted = this.predict(this.predicted, input, STEP_MS);
     }
   }
 
   get arena() { return arenaFor(this.session.state); }
+
+  snapshot() {
+    const state = this.session.state;
+    const { x, y, jumpedAtMs, vx = 0, vy = 0 } = this.me;
+    return { x, y, vx, vy, jumpedAtMs, now: state.phase === 'lobby' ? state.tick * STEP_MS : state.roundElapsedMs };
+  }
+
+  predict(position, input, dtMs) {
+    const state = this.session.state;
+    if (state.phase === 'lobby') {
+      const now = position.now + dtMs;
+      return { ...moveVillage(position, input, dtMs, now, state.gateOpen), now };
+    }
+    if (state.gameId === 'brink') return moveBrink(position, input, dtMs);
+    if (state.gameId === 'platform') return movePlatform(position, input, dtMs, this.arena);
+    return movePlayer(position, input, dtMs / 1000, this.arena, state.gameId === 'territory' ? PAINT_SPEED : undefined);
+  }
 
   position() {
     if (inArcade(this.session.state)) return this.me;
     if (!this.predicted) return null;
     // Fractional-tick preview responds on the next animation frame, even before
     // the next 30 Hz command is sent. It never changes authoritative outcomes.
-    return this.canMove() ? movePlayer(this.predicted, this.direction(), this.accumulator / 1000, this.arena) : this.predicted;
+    return this.canMove() ? this.predict(this.predicted, this.direction(), this.accumulator) : this.predicted;
   }
 }
