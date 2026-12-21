@@ -76,6 +76,8 @@ Only the joystick suppresses touch gestures. The page and arena retain normal sc
 
 ## Village and character rendering
 
+The title and lobby use the same animated details from `client/village-scenery.js`. The title draws them at the village's native resolution without loading Phaser. Its canvas timer stops when the title or tab is hidden or reduced motion is active. The lobby scales the complete 3:2 view to the desktop space available, stacking the roster below the party controls on narrower screens. During diagonal walks, the sprite keeps its facing axis until one direction clearly dominates. The renderer accumulates small displacements and times each stride from movement onset. This leaves input and server movement unchanged.
+
 The village is a 16 × 10 grid of 48-unit cells. `shared/lobby.js` supplies collision rectangles and coordinates for both sides. Characters slide along houses, gate posts and the closed gate. The southern springs launch players north for 450 ms with horizontal steering. The server measures jumps against the room tick because round time is stopped in the lobby.
 
 The server gives the ball an impulse on contact, applies drag and reflects its velocity off solid faces. A ball stranded against scenery returns to the middle after three seconds. A player or ball on each pressure plate opens the north gate for six seconds. It stays open while the enclosure is occupied, including by a reserved character. The current ball position and velocity, plate occupancy, gate state and spring times travel in ordinary room snapshots. A new lobby resets the playground.
@@ -170,7 +172,7 @@ Tile Takeover and Bite Hunt share fixed-step movement and spaced starts. Tile Ta
 
 ## Local music
 
-One audio element plays the current track across party phases. The synchronized round number advances each browser through the playlist in `client/music.js`. A player's song choice adjusts their local starting position and survives refresh in the song cookie. Brink offers its own theme during its round. Choosing another song overrides the theme. Short Web Audio cues share the volume and mute controls. A user gesture can resume playback when browser autoplay rules require it. Hidden tabs pause audio.
+One looping audio element follows the current phase and game ID. `client/music.js` selects the game's theme from introduction through results, then the lobby theme during voting and final standings. An unchanged track continues across phase updates. The browser stores a song override for each game and the lobby alongside volume and mute in local storage. Selecting Auto clears the current override. Short Web Audio cues share the volume and mute controls. A user gesture can resume playback when browser autoplay rules require it. Hidden tabs pause audio.
 
 ## Draw the Pattern
 

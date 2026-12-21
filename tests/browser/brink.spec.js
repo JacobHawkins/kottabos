@@ -37,7 +37,7 @@ test('Village ball, Brink ring-out, scroll-safe taps and keyboard throws', async
     await page.locator('[data-choice=brink]').tap();
     await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
     await expect(page.locator('#timer-label')).toHaveText('EDGE MOVES IN');
-    await expect(page.locator('#party-audio')).toHaveAttribute('src', /brink.*wav/);
+    await expect(page.locator('#party-audio')).toHaveAttribute('src', /smash-yoshi/);
     await board.focus();
     await page.keyboard.down('ArrowLeft');
     try { await expect(page.locator('#rock-status')).toHaveText('Rock ready'); }

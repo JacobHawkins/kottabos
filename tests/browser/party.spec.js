@@ -153,8 +153,26 @@ function followVisibleSafeFloor(page) {
 
 test('Chrome + Edge lobby, repeated refresh, dropped connection, close/reopen, duplicate tab, and explicit host leave', async ({ partyBrowsers }, testInfo) => {
   const { host, guest, newPlayer, baseURL } = partyBrowsers;
+  await host.emulateMedia({ reducedMotion: 'reduce' });
   await host.goto(baseURL);
   await expect(host.locator('#create-party')).toBeVisible();
+  const titleFrames = () => host.evaluate(() => {
+    const frame = id => document.getElementById(id).toDataURL();
+    return {
+      water: frame('home-village'),
+      glints: frame('glints'),
+      wave: parseFloat(getComputedStyle(document.querySelector('.join-panel'), '::before').backgroundPositionY),
+    };
+  });
+  const first = await titleFrames();
+  expect(first.wave).toBe(0);
+  await host.waitForTimeout(300);
+  expect(await titleFrames()).toEqual(first);
+  await host.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(async () => {
+    const next = await titleFrames();
+    return Object.keys(first).every(key => next[key] !== first[key]);
+  }).toBe(true);
   await host.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true });
   const code = await createParty(host, baseURL);
   expect(code).toMatch(/^[A-Z0-9]{4,8}$/);
@@ -234,7 +252,10 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
   const third = await newPlayer(0);
   await joinParty(third, baseURL, code, 'Dionysus');
   await countPlayers(host, 3);
-  const lobbySize = await host.locator('.stage').boundingBox();
+  await rendererReady(host);
+  const lobbySize = await host.locator('#game-container canvas').boundingBox();
+  expect(lobbySize.width).toBeGreaterThan(900);
+  expect(lobbySize.y + lobbySize.height).toBeLessThanOrEqual(1000);
   await startRound(host, [guest, third]);
   await expect(host.locator('#round-label')).toContainText('Round 1', { timeout: 25000 });
   await expect.poll(async () => (await snapshot(host)).phase).toBe('playing');
@@ -242,13 +263,13 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
   const guestId = (await snapshot(guest)).playerId;
   let stopSurvivors = [followVisibleSafeFloor(host), followVisibleSafeFloor(third)];
   try {
-    await test.step('The round expands the arena and exposes only compact game controls', async () => {
+    await test.step('The round keeps a large arena and exposes only compact game controls', async () => {
       await expect(host.locator('body')).toHaveClass(/is-playing/);
       await expect(host.locator('.party-sidebar')).toBeHidden();
       await expect(host.locator('#leave-button')).toBeVisible();
       await expect(host.locator('#connection-status')).toBeVisible();
       const stage = await host.locator('.stage').boundingBox();
-      expect(stage.width).toBeGreaterThan(lobbySize.width + 50);
+      expect(stage.width).toBeGreaterThan(900);
       expect(stage.y + stage.height).toBeLessThanOrEqual(1000);
       const canvas = await host.locator('#game-container canvas').boundingBox();
       expect((await snapshot(host)).tiles).toHaveLength(160);

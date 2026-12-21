@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
+import test from 'node:test';
+import { setupMusic } from '../client/music.js';
+import { GAME_CHOICES } from '../shared/party.js';
+
+function browser(t) {
+  const store = new Map();
+  const globals = {
+    window: new EventTarget(),
+    document: Object.assign(new EventTarget(), { cookie: 'kottabos.song=smash-yoshi' }),
+    localStorage: { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) },
+    Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+  }
+  return function openPage() {
+    const select = Object.assign(new EventTarget(), { replaceChildren(...items) { this.options = items; } });
+    const mute = Object.assign(new EventTarget(), { setAttribute() {} });
+    const audio = {
+      starts: 0,
+      async play() { this.starts++; this.paused = false; },
+      pause() { this.paused = true; },
+      removeAttribute(key) { delete this[key]; },
+      load() {},
+    };
+    const music = setupMusic(audio, mute, new EventTarget(), {}, select);
+    return {
+      audio, select,
+      show: (phase, gameId, round = 1) => music(phase ? { phase, gameId, round, players: {}, winnerIds: [] } : null, 'me'),
+      choose(value) { select.value = value; select.dispatchEvent(new Event('change')); },
+    };
+  };
+}
+
+test('each game loops its own theme from instructions through results, regardless of round or legacy song cookie', t => {
+  const { audio, select, show } = browser(t)();
+  const tracks = {
+    platform: 'ghost-fighter', rope: 'Mario-Castle', windup: 'full-metal', runner: 'banjo-peak',
+    pattern: 'zelda-deku', rocket: 'dragon-ball-z', maze: 'DK-Racing', territory: 'hunter-x-hunter',
+    bites: 'dk-walrus', brink: 'smash-yoshi',
+  };
+  assert.equal(audio.loop, true);
+  for (const game of GAME_CHOICES) {
+    const starts = audio.starts;
+    for (const phase of ['intro', 'countdown', 'playing', 'playing', 'results']) {
+      show(phase, game, 5);
+      assert.ok(audio.src.endsWith('/' + tracks[game] + '.mp3'), game);
+      assert.equal(audio.starts, starts + 1, game + ' keeps playing across state updates');
+      assert.equal(select.value, 'auto');
+    }
+    assert.ok(statSync(new URL(audio.src)).size > 0);
+    show('intro', game, 6);
+    assert.equal(audio.starts, starts + 1);
+  }
+  const starts = audio.starts;
+  for (const phase of ['final', 'lobby', 'gameVote', 'waiting']) {
+    show(phase, 'brink');
+    assert.ok(audio.src.endsWith('/samurai-x.mp3'));
+    assert.equal(select.options[0].text, 'Auto · Samurai X Theme');
+    assert.equal(audio.starts, starts + 1);
+  }
+  show(null);
+  assert.equal(audio.paused, true);
+  assert.equal(audio.src, undefined);
+});
+
+test('manual picks survive rejoining and Auto resets only the current game', t => {
+  const openPage = browser(t);
+  let page = openPage();
+  page.show('lobby');
+  page.choose('castle');
+  page.show('playing', 'rocket');
+  assert.ok(page.audio.src.endsWith('/dragon-ball-z.mp3'));
+  page.choose('last-light');
+  assert.ok(page.audio.src.endsWith('/brink.wav'));
+  page = openPage();
+  page.show('playing', 'rocket');
+  assert.equal(page.select.value, 'last-light');
+  assert.ok(page.audio.src.endsWith('/brink.wav'));
+  page.choose('auto');
+  assert.ok(page.audio.src.endsWith('/dragon-ball-z.mp3'));
+  page = openPage();
+  page.show('results', 'rocket');
+  assert.equal(page.select.value, 'auto');
+  assert.ok(page.audio.src.endsWith('/dragon-ball-z.mp3'));
+  page.show('gameVote', 'rocket');
+  assert.equal(page.select.value, 'castle');
+  assert.ok(page.audio.src.endsWith('/Mario-Castle.mp3'));
+});
