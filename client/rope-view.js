@@ -1,4 +1,5 @@
 import { pose } from './crew.js';
+import { jumpCue } from './jump-cue.js';
 import { fieldSurface, sceneryFrame } from './field-surface.js';
 import { CREAM, GOLD, INK, pillar, ridge } from './landscape.js';
 import { jumpHeight, STRIKES_OUT, WHEEL_POINTS } from '../shared/rope.js';
@@ -113,14 +114,79 @@ function temple(p, width, height) {
   };
 }
 
-export function drawCourt(g, wheel, state, now) {
+const words = { ready: 'READY', jump: 'JUMP!', air: 'IN AIR', clear: 'NICE!', miss: 'MISS', wait: 'WAIT' };
+const navy = 0x211934, mint = 0x69ffce;
+
+export function createJumpGuide(scene, button, chime) {
+  const text = scene.add.text(CX, CY - 6, '', {
+    fontFamily: 'PlayBlast, monospace', fontSize: '31px', fontStyle: 'bold',
+  }).setOrigin(.5).setDepth(3).setVisible(false);
+  let swing, clock, latency, sounded, previous;
+  let lastChime = -Infinity;
+  return (state, session, controls, now) => {
+    let prompt = null;
+    const player = controls.me;
+    if (state?.phase === 'playing' && session.connection === 'connected' && player) {
+      if (swing !== state.ropeSwing) {
+        swing = state.ropeSwing;
+        clock = now;
+        latency = session.latency;
+        sounded = false;
+      }
+      // Never back up the meter when the next network sample arrives.
+      clock = Math.max(clock, now);
+      prompt = jumpCue(state, player, clock, controls.visualJumpAt(player), latency);
+    } else {
+      swing = null;
+      lastChime = -Infinity;
+    }
+    const kind = prompt?.kind;
+    if (kind !== previous) {
+      previous = kind;
+      text.setVisible(Boolean(prompt));
+      if (prompt) {
+        text.setText(words[kind]).setColor(kind === 'jump' ? '#69ffce' : kind === 'miss' ? '#ff9385' : '#fff3c2');
+        button.dataset.cue = kind;
+      } else delete button.dataset.cue;
+    }
+    if (kind === 'jump' && !sounded) {
+      sounded = true;
+      // Stacked boosts can bring several contacts within one jump.
+      if (clock - lastChime >= 400) {
+        lastChime = clock;
+        chime();
+      }
+    }
+    return prompt;
+  };
+}
+
+function drawMeter(g, { kind, fill }) {
+  const jump = kind === 'jump';
+  const color = jump ? mint : kind === 'miss' ? 0xff9385 : 0xffcb60;
+  // A stepped bezel fits inside the rotating jewels even on small phones.
+  g.fillStyle(navy).fillRect(CX - 76, CY - 28, 152, 60).fillRect(CX - 70, CY - 34, 140, 72);
+  g.fillStyle(color).fillRect(CX - 70, CY - 31, 140, 62).fillRect(CX - 73, CY - 27, 146, 54);
+  g.fillStyle(navy).fillRect(CX - 67, CY - 28, 134, 56).fillRect(CX - 70, CY - 24, 140, 48);
+  g.fillStyle(0x514260).fillRect(CX - 60, CY + 14, 120, 8);
+  g.fillStyle(color).fillRect(CX - 60, CY + 14, 2 * Math.round(fill * 60), 8);
+  if (jump) {
+    for (const side of [-1, 1]) {
+      const x = CX + side * 56;
+      for (let i = 0; i < 4; i++) g.fillRect(x - 2 - i * 2, CY - 16 + i * 2, 4 + i * 4, 2);
+      g.fillRect(x - 3, CY - 8, 6, 10);
+    }
+  }
+}
+
+export function drawCourt(g, wheel, state, now, prompt) {
   const progress = Math.max(0, Math.min(1, (now - state.ropeStartMs) / (state.ropeHitMs - state.ropeStartMs)));
   const rotation = Math.PI / 2 + STEP * ((state.ropeSwing - 1) % WHEEL_POINTS + progress);
   const paint = fieldSurface(g.scene, 'temple', temple);
   paint(rotation, now);
-  // Keep the fixed timing notch below the moving jewels, clear of the jumpers.
-  const near = progress > .78, y = CY + RADIUS;
-  const ink = near ? 0xffffbb : 0xffb336;
+  if (prompt) drawMeter(wheel, prompt);
+  const jump = prompt?.kind === 'jump', y = CY + RADIUS;
+  const ink = jump ? mint : 0xffb336;
   g.fillStyle(0x29163a).fillRect(CX - 6, y - 35, 12, 12).fillRect(CX - 6, y + 19, 12, 12);
   g.fillStyle(ink).fillRect(CX - 2, y - 34, 4, 13).fillRect(CX - 2, y + 19, 4, 13);
   for (let i = 0; i < 6; i++) {
@@ -129,7 +195,13 @@ export function drawCourt(g, wheel, state, now) {
   for (let i = 0; i < 6; i++) {
     g.fillStyle(ink).fillRect(CX - 2 * i - 2, y + i * 2 + 20, 4 * i + 4, 2);
   }
-  if (near) wheel.lineStyle(3, ink).strokeCircle(CX, y, 22);
+  if (jump) {
+    // Follow the incoming jewel clockwise to the fixed six o'clock notch.
+    const angle = STEP * (1 - progress);
+    const x = CX + Math.sin(angle) * RADIUS, jewelY = CY + Math.cos(angle) * RADIUS;
+    wheel.lineStyle(7, navy).strokeCircle(x, jewelY, 23);
+    wheel.lineStyle(4, mint).strokeCircle(x, jewelY, 23);
+  }
 }
 
 export function drawRopePlayer(character, marks, player, local, slots, now, controls, state) {

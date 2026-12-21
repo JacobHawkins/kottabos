@@ -30,13 +30,15 @@ function browser(t) {
     const music = setupMusic(audio, mute, new EventTarget(), {}, select);
     return {
       audio, select,
-      show: (phase, gameId, round = 1) => music(phase ? { phase, gameId, round, players: {}, winnerIds: [] } : null, 'me'),
+      show: (phase, gameId, sessionRound = 1) => music.setRound(phase ? {
+        phase, gameId, sessionRound, round: 10 + sessionRound, players: {}, winnerIds: [],
+      } : null, 'me'),
       choose(value) { select.value = value; select.dispatchEvent(new Event('change')); },
     };
   };
 }
 
-test('each game loops its own theme from instructions through play, regardless of round or legacy song cookie', t => {
+test('each game loops uninterrupted through results, voting and waiting until another game starts', t => {
   const { audio, select, show } = browser(t)();
   const tracks = {
     platform: 'ghost-fighter', rope: 'Mario-Castle', windup: 'full-metal', runner: 'banjo-peak',
@@ -46,7 +48,7 @@ test('each game loops its own theme from instructions through play, regardless o
   assert.equal(audio.loop, true);
   for (const game of GAME_CHOICES) {
     const starts = audio.starts;
-    for (const phase of ['intro', 'countdown', 'playing', 'playing']) {
+    for (const phase of ['intro', 'countdown', 'playing', 'playing', 'results', 'gameVote', 'waiting']) {
       show(phase, game, 5);
       assert.ok(audio.src.endsWith('/' + tracks[game] + '.mp3'), game);
       assert.equal(audio.starts, starts + 1, game + ' keeps playing across state updates');
@@ -58,7 +60,7 @@ test('each game loops its own theme from instructions through play, regardless o
   }
   const starts = audio.starts;
   for (const phase of ['lobby', 'gameVote', 'waiting']) {
-    show(phase, 'brink');
+    show(phase, 'platform', 0);
     assert.ok(audio.src.endsWith('/samurai-x.mp3'));
     assert.equal(select.options[0].text, 'Auto · Samurai X Theme');
     assert.equal(audio.starts, starts + 1);
@@ -68,16 +70,18 @@ test('each game loops its own theme from instructions through play, regardless o
   assert.equal(audio.src, undefined);
 });
 
-test('Last Light loops through both standings screens and also starts if the host ends a game early', t => {
+test('only the final leaderboard defaults to Last Light, including when the host ends a game early', t => {
   const { audio, select, show } = browser(t)();
   show('playing', 'brink');
-  for (const phase of ['results', 'results', 'final']) {
-    show(phase, 'brink');
+  show('results', 'brink');
+  assert.ok(audio.src.endsWith('/smash-yoshi.mp3'));
+  for (let i = 0; i < 2; i++) {
+    show('final', 'brink');
     assert.equal(select.options[0].text, 'Auto · Last Light');
     assert.equal(select.value, 'auto');
     assert.ok(audio.src.endsWith('/brink.wav'));
     assert.equal(audio.loop, true);
-    assert.equal(audio.starts, 2, 'ending on round results should not restart the music');
+    assert.equal(audio.starts, 2, 'the final theme starts only once');
   }
   assert.ok(statSync(new URL(audio.src)).size > 0);
   show('lobby');
@@ -86,9 +90,13 @@ test('Last Light loops through both standings screens and also starts if the hos
   show('final', 'platform');
   assert.ok(audio.src.endsWith('/brink.wav'));
   assert.equal(audio.starts, 5);
+  show('gameVote', 'platform', 0);
+  assert.ok(audio.src.endsWith('/samurai-x.mp3'));
+  show('final', 'platform', 0);
+  assert.ok(audio.src.endsWith('/brink.wav'));
 });
 
-test('both leaderboards share one saved song and Auto resets it independently of games and voting', t => {
+test('rejoining restores separate songs for the first vote, between rounds and the final leaderboard', t => {
   const openPage = browser(t);
   let page = openPage();
   page.show('lobby');
@@ -96,23 +104,26 @@ test('both leaderboards share one saved song and Auto resets it independently of
   page.show('playing', 'rocket');
   page.choose('smash-yoshi');
   page.show('results', 'rocket');
+  assert.equal(page.select.value, 'smash-yoshi');
+  page.show('final', 'rocket');
   assert.equal(page.select.value, 'auto');
   page.choose('full-metal');
-  const starts = page.audio.starts;
-  page.show('final', 'rocket');
-  assert.ok(page.audio.src.endsWith('/full-metal.mp3'));
-  assert.equal(page.audio.starts, starts);
+  for (const phase of ['results', 'gameVote', 'waiting']) {
+    const recovered = openPage();
+    recovered.show(phase, 'rocket', 2);
+    assert.equal(recovered.select.value, 'smash-yoshi');
+    assert.ok(recovered.audio.src.endsWith('/smash-yoshi.mp3'));
+  }
   page = openPage();
   page.show('final');
   assert.equal(page.select.value, 'full-metal');
-  page.show('results', 'platform');
   assert.ok(page.audio.src.endsWith('/full-metal.mp3'));
   page.choose('auto');
   assert.ok(page.audio.src.endsWith('/brink.wav'));
   page = openPage();
   page.show('final');
   assert.equal(page.select.value, 'auto');
-  page.show('gameVote', 'rocket');
+  page.show('gameVote', 'platform', 0);
   assert.equal(page.select.value, 'castle');
   page.show('playing', 'rocket');
   assert.equal(page.select.value, 'smash-yoshi');
@@ -137,7 +148,7 @@ test('manual picks survive rejoining and Auto resets only the current game', t =
   page.show('intro', 'rocket');
   assert.equal(page.select.value, 'auto');
   assert.ok(page.audio.src.endsWith('/dragon-ball-z.mp3'));
-  page.show('gameVote', 'rocket');
+  page.show('gameVote', 'platform', 0);
   assert.equal(page.select.value, 'castle');
   assert.ok(page.audio.src.endsWith('/Mario-Castle.mp3'));
 });

@@ -92,7 +92,7 @@ async function ensureGame() {
   if (game || loadingGame) return;
   const loadingRoom = session.room;
   loadingGame = import('./game.js').then(({ createGame }) => {
-    if (session.state) game = createGame(session, controls, $('runner-cue'));
+    if (session.state) game = createGame(session, controls, $('runner-cue'), $('rope-action'), music.playJumpCue);
   }).catch(() => {
     // A late import failure must not replace a leave, ended-session or recovery notice.
     if (session.room === loadingRoom && session.state && session.connection === 'connected') {
@@ -116,7 +116,7 @@ function reset({ clearInvite }) {
       history.replaceState(history.state, '', url);
     }
   }
-  music(null);
+  music.setRound(null);
   $('stop-button').hidden = true;
   $('disband-confirm').close();
   $('manage-panel').hidePopover();
@@ -324,7 +324,7 @@ function renderControls(state, me, online) {
   button.disabled = !online || !me?.participating || state.phase !== 'playing' || pulled;
   $('rope-hint').textContent = !me?.participating ? 'You join on the next round.'
     : pulling ? 'Space or tap once per point to speed up the wheel.'
-    : 'Jump just before a symbol reaches the bottom marker.';
+    : 'When JUMP! lights up, press Space or tap once.';
   $('rope-hud').textContent = [`Point ${state.ropeSwing}`, me?.participating ? `${me.ropeDings}/${STRIKES_OUT} dings` : 'Spectating',
     `${state.ropePulls} ${state.ropePulls === 1 ? 'boost' : 'boosts'}`].join(' · ');
 }
@@ -385,7 +385,7 @@ function render(state) {
   $('party').hidden = false;
   $('leave-button').hidden = false;
   $('music-button').hidden = false;
-  music(state, session.playerId);
+  music.setRound(state, session.playerId);
   document.body.classList.toggle('in-session', state.phase !== 'lobby');
   const gallery = state.gameId === 'pattern' && state.phase === 'playing' && state.gameStage === 'gallery';
   document.body.classList.toggle('is-playing', ['countdown', 'playing'].includes(state.phase) && !gallery);

@@ -14,7 +14,7 @@ Edit flat colors, rectangle clusters and glyph rows in the modules below. In a s
 | Tile Takeover | [Mosaic court](../client/field-view.js) | Each ownership change repaints one slab. The inset uses the owner’s color. The bright drying bar reads the server’s unlock deadline. |
 | Bite Hunt | [Meadow and pickups](../client/field-view.js) | Keep tall flowers and butterflies on the banks. Center the cookie, berry and winged light stamps on the synchronized pickup positions. |
 | Draw the Pattern | [Tablet and gallery](../client/pattern-view.js) | The board and review cards share the same tablet. Preserve the 448-unit ink and target paths when editing the 224-pixel artwork. |
-| Jump Wheel | [Sunset temple](../client/rope-view.js) | Rotating jewels cross the fixed bottom notch at the published hit time. Keep the jumper silhouettes below that mark and the boosters on their own step. |
+| Jump Wheel | [Sunset temple](../client/rope-view.js) | The center meter fills to a green JUMP! with arrows. A matching ring tracks the jewel approaching the fixed bottom notch. Keep the jumper silhouettes below that mark and the boosters on their own step. |
 | Wind-up Rally | [Hills and spring carts](../client/arcade-view.js) | Use `windTrackY` for the rails, wheel contact and riders. The lineup determines the cached track colors and heights. |
 | Dash & Duck | [Canyon](../client/arcade-view.js) | The arrow direction identifies the action. Keep the cue zone, white line and runner feet tied to the [shared timing functions](../shared/arcade.js). |
 | Rocket Relay | [Planets, lanes and rocket](../client/rocket-view.js) | Keep the pilot centered in the window. Draw exhaust behind the hull, using the same distance scale for all racers. |

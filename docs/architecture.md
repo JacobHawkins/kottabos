@@ -118,6 +118,8 @@ The room awards the cached outcome once per round.
 
 Eight evenly spaced symbols rotate clockwise. Each contact deadline advances the wheel by one eighth of a turn. The server evaluates the shared 480 ms jump arc when the next symbol reaches the bottom marker. A third miss eliminates a jumper. Each eliminated participant may boost once per interval. The first interval lasts 1.8 seconds. Natural acceleration shortens each interval by 28 ms per elapsed second down to 100 ms. Each boost multiplies future intervals by 0.9, with a 40 ms minimum. Published contact deadlines stay fixed.
 
+`client/jump-cue.js` opens the local jump prompt 390 ms before contact and closes it with 90 ms left. It accounts for snapshot and input travel using up to 200 ms of round-trip latency. The wheel, button and chime share one signal. The guide hides for spectators and boosters and suppresses repeat jumps during the local jump arc. The server still judges each contact.
+
 ## Party rotation and standings
 
 The host starts play and can end the session during any active phase. The host sets game selection in the lobby. The room synchronizes that choice to every client and keeps it through recovery, host transfer and return to lobby. Party vote opens a five-second ballot for every registered game. Sequential uses the session round count modulo the registry length. True random draws uniformly from the full registry on each selection, allowing consecutive repeats. Each connected player can replace their vote until the ballot closes. The highest count wins, with a uniform draw among tied leaders. With no ballots the server advances from the previous game in registry order, starting with the platform. All three selection modes take the party directly to the selected game when two players are connected.
@@ -174,7 +176,7 @@ Tile Takeover and Bite Hunt share fixed-step movement and spaced starts. Tile Ta
 
 ## Local music
 
-One looping audio element follows the current phase and game ID. `client/music.js` selects the game's theme from introduction through play and the lobby theme during voting. Results and final standings share the leaderboard theme, Last Light. An unchanged track continues across phase updates. The browser stores a song override for each game, the lobby and the leaderboard alongside volume and mute in local storage. Selecting Auto clears the current override. Short Web Audio cues share the volume and mute controls. A user gesture can resume playback when browser autoplay rules require it. Hidden tabs pause audio.
+One looping audio element follows the current phase and game ID. `client/music.js` uses the lobby theme until the first round starts. The server retains the game ID through results, voting and waiting, so the same track continues without restarting until the next game begins. Only the final standings after End game default to Last Light. The browser stores a song override for each game, the lobby and the final leaderboard alongside volume and mute in local storage. Selecting Auto clears the current override. Short Web Audio cues share the volume and mute controls. A user gesture can resume playback when browser autoplay rules require it. Hidden tabs pause audio.
 
 ## Draw the Pattern
 

@@ -33,12 +33,11 @@ const DEFAULTS = {
 
 function musicScene(state) {
   if (!state) return null;
-  if (state.phase === 'results' || state.phase === 'final') return 'leaderboard';
-  // A previous game ID can linger while the party votes.
-  if (['intro', 'countdown', 'playing'].includes(state.phase) && Object.hasOwn(DEFAULTS, state.gameId)) {
-    return state.gameId;
-  }
-  return 'lobby';
+  if (state.phase === 'final') return 'leaderboard';
+  // The server keeps the previous game ID until the next round starts.
+  // Before round one the ID is just a placeholder, even on a fresh connection.
+  if (state.phase === 'lobby' || (['gameVote', 'waiting'].includes(state.phase) && !state.sessionRound)) return 'lobby';
+  return Object.hasOwn(DEFAULTS, state.gameId) ? state.gameId : 'lobby';
 }
 
 export function setupMusic(audio, mute, slider, status, select) {
@@ -127,7 +126,7 @@ export function setupMusic(audio, mute, slider, status, select) {
     save();
     update();
   });
-  // Short two- and three-note cues share the existing user-controlled gain.
+  // Sound cues share the player's volume and mute settings.
   function chime(notes) {
     if (!gain || context.state !== 'running' || document.hidden || muted) return;
     notes.forEach((hz, i) => {
@@ -145,7 +144,7 @@ export function setupMusic(audio, mute, slider, status, select) {
     });
   }
   apply();
-  return function setRound(state, playerId) {
+  function setRound(state, playerId) {
     const next = musicScene(state);
     if (scene !== next) {
       scene = next;
@@ -163,5 +162,6 @@ export function setupMusic(audio, mute, slider, status, select) {
     phase = state?.phase;
     gateOpen = state?.gateOpen;
     lastSpring = spring;
-  };
+  }
+  return { setRound, playJumpCue: () => chime([880]) };
 }

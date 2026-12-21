@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PartyState, PlayerState } from '../server/state.js';
 import { act, createRound, updateRound } from '../server/minigames/jump-rope.js';
 import { MAX_PLAYERS } from '../shared/constants.js';
+import { jumpCue } from '../client/jump-cue.js';
 
 function court(count) {
   const state = new PartyState();
@@ -27,6 +28,44 @@ function court(count) {
   }
   return { state, players, swing, action, tickTo };
 }
+
+test('the jump prompt leaves room for reaction and network transit as the wheel speeds up', () => {
+  for (const latency of [0, 75, 150]) {
+    for (const duration of [1800, 850, 500]) {
+      const { state, players: [a], action, tickTo } = court(2);
+      state.ropeHitMs = duration;
+      const prompt = time => jumpCue(state, a, time, a.jumpedAtMs, latency);
+      const signal = Math.max(0, duration - latency - 390);
+      if (signal > 0) {
+        assert.equal(prompt(signal - 1).kind, 'ready');
+        assert.ok(prompt(signal / 2).fill < 1);
+      }
+      assert.equal(prompt(signal).kind, 'jump');
+      assert.equal(prompt(duration - latency - 50).kind, 'wait');
+      tickTo(signal + latency + 190);
+      action(a, 'jump');
+      assert.equal(prompt(state.roundElapsedMs).kind, 'air');
+      tickTo(duration);
+      assert.equal(a.ropeDings, 0);
+      assert.equal(prompt(duration).kind, 'clear');
+    }
+  }
+});
+
+test('a miss gives feedback and unavailable players get no jump prompt', () => {
+  const { state, players: [a], swing } = court(2);
+  swing();
+  const cue = () => jumpCue(state, a, state.roundElapsedMs, -1, 0);
+  assert.equal(cue().kind, 'miss');
+  state.phase = 'countdown';
+  assert.equal(cue(), null);
+  state.phase = 'playing';
+  for (const flag of ['alive', 'participating', 'connected']) {
+    a[flag] = false;
+    assert.equal(cue(), null);
+    a[flag] = true;
+  }
+});
 
 test('three misses take a jumper out, successful jumps clear the rope, and only the final survivors score', () => {
   const { state, players: [a,b,c], swing, tickTo } = court(3);

@@ -44,7 +44,9 @@ test('a jumper can tap, use Space, recover after elimination and speed up the su
     await expect(button).toBeEnabled();
     await expect(page.locator('#game-container canvas')).toHaveAttribute('width', '640');
     const court = page.locator('#game-container');
-    await expect.poll(() => state().ropeHitMs - state().roundElapsedMs, { intervals: [20] }).toBeLessThan(220);
+    // Play the first beat using only the cue a phone player can see.
+    await expect(button).toHaveAttribute('data-cue', 'ready');
+    await page.waitForFunction(() => document.getElementById('rope-action').dataset.cue === 'jump');
     await court.tap();
     await expect.poll(() => jumper().jumpedAtMs).toBeGreaterThan(0);
     await expect.poll(() => state().ropeSwing).toBe(2);
@@ -59,6 +61,7 @@ test('a jumper can tap, use Space, recover after elimination and speed up the su
     }).toPass({ intervals: [100], timeout: 1800 });
     await page.screenshot({ path: testInfo.outputPath('jump-rope-court.png') });
     await expect(button).toHaveText('Boost', { timeout: 9000 });
+    await expect(button).not.toHaveAttribute('data-cue', /.+/);
     await expect(page.locator('#rope-hud')).toContainText('3/3 dings');
     await button.tap();
     await expect.poll(() => state().ropePulls).toBe(1);

@@ -66,7 +66,9 @@ Once eliminated in **Brink** or **Stay on the Platform**, tap or click the arena
 
 ## Jump Wheel
 
-Eight symbols rotate clockwise past a fixed marker at six o’clock. Press **Space**, tap the wheel, or press **Jump** just before a symbol reaches the marker. Each jump lasts 480 ms. Three misses put you out. Your button changes to **Boost**. Every eliminated player can boost once per passing symbol. Boosts stack with the wheel’s natural acceleration from the next interval onward.
+Watch the bar fill in the middle of the wheel. As soon as **JUMP!** lights up green, press **Space** or tap the wheel or **Jump now!** once. A short chime and a ring around the approaching symbol signal the same moment. You want to be in the air when the symbol reaches the bottom marker. Each jump lasts 480 ms.
+
+Three misses put you out. Your button changes to **Boost**. Every eliminated player can boost once per passing symbol. Boosts stack with the wheel’s natural acceleration from the next interval onward.
 
 The last jumper earns **3 points**. If the final jumpers get their third ding on the same pass, each earns **1 point**. Refresh restores your dings and your role. A mid-round arrival watches until the next countdown.
 
@@ -105,12 +107,12 @@ Move with WASD, arrow keys or the phone joystick in all three games.
 
 Each color has a distinct adventurer. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-Open **Music** to set the volume, mute or choose a song. **Auto** loops the game theme from instructions through play. Voting uses the lobby theme. Our original 16-second chiptune **Last Light** plays over both round results and the final leaderboard. Pick any of the 12 songs to change the music for the current game, lobby or leaderboard. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
+Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobby theme through the opening vote. Each game's theme then plays from its introduction through play, results and voting until the next game starts. When the host clicks **End game**, the final leaderboard plays our original 16-second chiptune **Last Light**. Pick any of the 12 songs to change the music for the current game, lobby or final leaderboard. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
 
 | Game | Theme |
 | --- | --- |
-| Party lobby and voting | Samurai X Theme |
-| Round results and final leaderboard | Last Light |
+| Party lobby and opening vote | Samurai X Theme |
+| Final leaderboard after End game | Last Light |
 | Stay on the Platform | Ghost Fighter |
 | Jump Wheel | Mario Castle |
 | Wind-up Rally | Full Metal |
