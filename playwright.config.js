@@ -15,7 +15,7 @@ export default defineConfig({
   outputDir: 'test-results',
   use: { baseURL },
   webServer: {
-    command: 'node scripts/dev.js',
+    command: 'node scripts/dev.js --browser-test',
     url: `${baseURL}/api/health`,
     timeout: 30_000,
     reuseExistingServer: false,

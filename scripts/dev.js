@@ -7,6 +7,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT m
 const server = await createAppServer({
   port,
   host: '127.0.0.1',
+  // Playwright creates fresh parties for isolated cases. Shorter rounds can
+  // put more than twelve creates in one minute on the same loopback address.
+  requestLimits: process.argv.includes('--browser-test') ? { create: 24 } : undefined,
   reconnectionSeconds: Number(process.env.RECONNECT_SECONDS || 120),
   introMs: process.env.INTRO_MS ? Number(process.env.INTRO_MS) : undefined,
   voteMs: process.env.VOTE_MS ? Number(process.env.VOTE_MS) : undefined,
