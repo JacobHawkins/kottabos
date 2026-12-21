@@ -25,7 +25,7 @@ Run `npm start` and refresh the browser. Review the selector, walking and foot c
 
 | Project | Runtime PNG | Contents |
 | --- | --- | --- |
-| crew | 384 × 1152 | 48 timeline frames of 384 × 24. Sixteen 24 × 24 costumes per frame in [player color order](../shared/constants.js). |
+| crew | 384 × 1200 | 50 timeline frames of 384 × 24. Sixteen 24 × 24 costumes per frame in [player color order](../shared/constants.js). |
 | greeters | 80 × 960 | Two 40 × 40 smiling greeters per row. The 24 frames play at 8 fps. The orange greeter waves half a cycle after the cyan greeter. |
 | village | 288 × 192 | 16 × 10 playable tiles plus one tile of padding on all sides. The runtime scale is 3. Switches, springs, gate, ball and water overlays use [village coordinates](../shared/lobby.js). |
 | tiles | 128 × 80 | Four 16 × 16 sandstone variants, three fractures and ice on the top row. Below are two 64 × 64 water patterns. |
@@ -45,5 +45,6 @@ The foot anchor is (12, 22) in each 24 × 24 costume. Select a row and use the s
 | 32–39 | Jump, fall, push, knockback | Two frames each at 190, 100, 120 and 90 ms respectively |
 | 40–45 | Stun, throw, victory | Two frames each at 150, 160 and 210 ms respectively |
 | 46, 47 | Out, duck | Held for the action |
+| 48, 49 | Lobby inhale and blink | The hood and shoulders rise one pixel for 900 ms of each 2.2-second cycle. Rows 0 and 1 hold the resting pose. |
 
-The [other eight scenes](field-art.md) use cached pixel drawings with live gameplay overlays. Edit [Last Light](../art/music/brink.js) and run `node art/music/brink.js` to regenerate the optional 16-second WAV. Web Audio cues in [music.js](../client/music.js) use the same mute and volume settings.
+The [other eight scenes](field-art.md) use cached pixel drawings with live gameplay overlays. Edit [Last Light](../art/music/brink.js) and run `node art/music/brink.js` to regenerate the leaderboard’s 16-second WAV. Web Audio cues in [music.js](../client/music.js) use the same mute and volume settings.

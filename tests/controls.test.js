@@ -56,13 +56,17 @@ test('joystick has a quiet center and bounded analog or diagonal movement', () =
   assert.ok(far.x > 0 && far.y > 0);
 });
 
+function walker(seat = 0) {
+  return { seat, sprite: { setFrame(frame) { this.frame = frame; this.row = Math.floor(frame / 16); } } };
+}
+
 test('diagonal lobby prediction keeps one facing and an even stride across server patches', t => {
   const { controls, session, window } = harness(t);
   const state = Object.assign(session.state, { phase: 'lobby', gameId: 'platform', tick: 0 });
   const me = Object.assign(controls.me, { x: 240, y: 144, jumpedAtMs: -1 });
-  const character = { number: '01', sprite: { setFrame(frame) { this.row = Math.floor(frame / 16); } } };
+  const character = walker();
   controls.reconcile();
-  animateWalker(character, me, state, controls.position(), 0, true, false);
+  animateWalker(character, me, state, controls.position(), 0, true, false, controls.direction());
   emit(window, 'keydown', { code: 'KeyD' });
   emit(window, 'keydown', { code: 'KeyS' });
   let server = { ...me };
@@ -81,14 +85,14 @@ test('diagonal lobby prediction keeps one facing and an even stride across serve
     const point = controls.position();
     const distance = Math.hypot(point.x - 240, point.y - 144);
     assert.ok(Math.abs(distance - PLAYER_SPEED * frame * dt / 1000) < .001);
-    assert.equal(animateWalker(character, me, state, point, frame * dt, true, false), 'walk');
+    assert.equal(animateWalker(character, me, state, point, frame * dt, true, false, controls.direction()), 'walk');
     const step = Math.floor((frame - 1) * dt / 110) % 4;
     assert.equal(character.sprite.row, [2, 0, 3, 0][step]);
   }
 });
 
 test('slow analog movement animates, holds a diagonal facing and turns immediately along a wall', () => {
-  const c = { number: '04', sprite: { setFrame(frame) { this.row = Math.floor(frame / 16); } } };
+  const c = walker(3);
   const state = { phase: 'lobby', round: 0 };
   const point = { x: 200, y: 200 };
   let time = 1000;
@@ -110,6 +114,47 @@ test('slow analog movement animates, holds a diagonal facing and turns immediate
   assert.equal(move(0, 0), 'idle');
   move(0, -1);
   assert.equal(c.sprite.row, 6, 'starts a new upward stride after resting');
+});
+
+test('releasing keys and touch faces the viewer through lobby prediction corrections', t => {
+  const { controls, session, window, pointer } = harness(t);
+  const state = Object.assign(session.state, { phase: 'lobby', gameId: 'platform', tick: 0 });
+  const me = Object.assign(controls.me, { x: 240, y: 144, jumpedAtMs: -1 });
+  const c = walker(11);
+  controls.reconcile();
+  const draw = (time) => animateWalker(c, me, state, controls.position(), time, true, false, controls.direction());
+  draw(500);
+  emit(window, 'keydown', { code: 'KeyD' });
+  controls.update(STEP_MS / 2);
+  const predicted = controls.position().x;
+  assert.equal(draw(517), 'walk');
+  assert.equal(c.facing, 'right');
+  emit(window, 'keyup', { code: 'KeyD' });
+  assert.ok(controls.position().x < predicted, 'a fractional step rolled back on release');
+  assert.equal(draw(533), 'idle');
+  assert.equal(c.facing, 'down');
+  pointer('pointerdown', 1, 70, 21);
+  controls.update(STEP_MS);
+  assert.equal(draw(567), 'walk');
+  assert.equal(c.facing, 'up');
+  pointer('pointerup');
+  for (const [index, x] of [240, 243, 242, 241].entries()) {
+    me.x = x;
+    controls.reconcile();
+    assert.equal(draw(583 + index * 50), 'idle');
+    assert.equal(c.facing, 'down');
+    assert.equal(c.sprite.frame % 16, 11);
+  }
+});
+
+test('village rest keeps a front-facing blink during both halves of a breath', () => {
+  const c = walker(), state = { phase: 'lobby', round: 0 };
+  for (const [time, row] of [[0, 1], [130, 0], [1300, 48], [2200, 0], [3570, 49], [3700, 48]]) {
+    assert.equal(animateWalker(c, {}, state, { x: 100, y: 100 }, time, true, false), 'idle');
+    assert.equal(c.sprite.row, row);
+  }
+  animateWalker(c, { alive: true }, { phase: 'playing', round: 1 }, { x: 100, y: 100 }, 3700, false, false);
+  assert.equal(c.sprite.row, 0, 'breathing is specific to the village');
 });
 
 test('prediction replays unacknowledged paint and Brink motion including velocity', t => {

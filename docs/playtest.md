@@ -6,7 +6,7 @@ Actual iPhone and another person's remote-network tests remain manual acceptance
 
 ## Invite and play
 
-Open [PlayBlast](https://playblast.onrender.com), enter a nickname and create a party for **2–12 players**. Copy its invitation link and share it yourself. Friends open that link on their phones/computers, enter nicknames and join. Each browser profile/device is a distinct player. Open only one active game tab per profile. The host presses Start once at least two players are connected; there is no ready check. Find your number/color in the roster; your character also has a white ring and YOU label. Numbers stay the same through refresh/recovery, and a dropped player's seat counts toward twelve until released or expired.
+Open [PlayBlast](https://playblast.onrender.com), enter a nickname and create a party for **2–12 players**. Copy its invitation link and share it yourself. Friends open that link on their phones/computers, enter nicknames and join. Each browser profile/device is a distinct player. Open only one active game tab per profile. The host presses Start once at least two players are connected; there is no ready check. Find your adventurer in the roster and the white ring and YOU label on the board. Your color stays the same through recovery, and a dropped player's seat counts toward twelve until released or expired.
 
 Use WASD/arrows on a computer. On a phone, drag the thumb control and release to stop. Use the Touch controls toggle if detection is wrong. Portrait and landscape are supported without fullscreen. In Stay on the Platform, every tile under a living player starts a 1.8-second warning, then falls. Leaving or revisiting never resets it. Keep moving onto unused tiles; there is no random pattern, safe final island or round deadline. A lone survivor earns three points; simultaneous final fallers tie for one each. The arena expands during play. Vote for a game each round. When Stay on the Platform wins, check that the guide appears immediately and the Courtyard has 16 columns and 10 rows. Check the whole board in both phone orientations. Try skipping instructions with a majority and waiting for the timer. Check the order of the results after staggered and simultaneous falls. Change a vote before the timer ends. Use the host skip setting, play another round, and turn instructions back on. Select **End game** during play. Check the final leaderboard after a refresh, return the whole party to the lobby, then try ending a second session and disbanding it.
 
@@ -28,7 +28,7 @@ Record date, service revision/region, phone model, iOS version, browser, approxi
 | Portrait and landscape | Arena, thumb control, host start/replay, scores and nickname keyboard usable |
 | Movement and stopping | Release outside control, extra finger, canceled gesture, rotation; no stuck movement |
 | Shared loop | Everyone sees same floor, elimination, results, cumulative score and replay |
-| Full twelve-person party | Distinct numbers/colors, readable phone roster, 12 starting positions, thirteenth join refused |
+| Full twelve-person party | Distinct colors and costumes, readable phone roster, 12 starting positions, thirteenth join refused |
 | Recovery at capacity | Refresh/drop at twelve restores the same identity and score without an extra seat |
 | Refresh repeatedly | Same identity/score, no duplicate roster entry |
 | Switch apps / lock screen | Input clears; return recovers while reservation remains |
@@ -48,8 +48,8 @@ For Draw the Pattern, trace a full outline on a keyboard and a phone, try submit
 - Track the eight symbols on a phone and a desktop. Compare the first few jumps with the faster end of a round.
 - Wind-up Rally: use touch and Space; compare rapid distinct taps with the displayed count, watch toys follow the hills and travel different distances, and confirm the farthest gets +1. Refresh during winding and during the race.
 - Dash & Duck: use Up/W to jump orange hurdles and Down/S to duck purple bars. Space must do nothing, including when a button has focus. Use the highlighted approach zone and watch the obstacle center cross your feet. Check that jumping and ducking keep the same arena dimensions. After three dings, aim at another runner and stun them. Check that the shot cooldown and target protection feel fair.
-- Check the [theme list](../README.md#player-colors-and-music) in the lobby and across three games. Pick a different song mid-round, revisit that game, then choose Auto. Check that the other device keeps its own music and volume.
-- Walk diagonally across the village and change direction. Check for a steady stride and stable facing. Verify that the title's waves, water and sparkles stop with reduced motion enabled.
+- Check the [theme list](../README.md#player-colors-and-music) in the lobby and across three games. Pick a different song mid-round, revisit that game, then choose Auto. Check that the other device keeps its own music and volume. Listen for Last Light on round results and final standings.
+- Walk diagonally across the village and change direction. Check for a steady stride and stable facing. Release the controls and check that your adventurer faces the viewer without a backward step. Verify that the title's waves, water and sparkles stop with reduced motion enabled.
 - Refresh or briefly disconnect in each game, including every post-elimination role. Identity, party/session points and elimination must persist. Try joystick movement with a second finger on the action button, then rotate the phone.
 
 Current automated phone checks use Chrome touch/viewport emulation. New-game balance, physical iPhone Safari, real network input latency and a family playtest remain human acceptance work.

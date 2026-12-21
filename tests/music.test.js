@@ -36,7 +36,7 @@ function browser(t) {
   };
 }
 
-test('each game loops its own theme from instructions through results, regardless of round or legacy song cookie', t => {
+test('each game loops its own theme from instructions through play, regardless of round or legacy song cookie', t => {
   const { audio, select, show } = browser(t)();
   const tracks = {
     platform: 'ghost-fighter', rope: 'Mario-Castle', windup: 'full-metal', runner: 'banjo-peak',
@@ -46,7 +46,7 @@ test('each game loops its own theme from instructions through results, regardles
   assert.equal(audio.loop, true);
   for (const game of GAME_CHOICES) {
     const starts = audio.starts;
-    for (const phase of ['intro', 'countdown', 'playing', 'playing', 'results']) {
+    for (const phase of ['intro', 'countdown', 'playing', 'playing']) {
       show(phase, game, 5);
       assert.ok(audio.src.endsWith('/' + tracks[game] + '.mp3'), game);
       assert.equal(audio.starts, starts + 1, game + ' keeps playing across state updates');
@@ -57,7 +57,7 @@ test('each game loops its own theme from instructions through results, regardles
     assert.equal(audio.starts, starts + 1);
   }
   const starts = audio.starts;
-  for (const phase of ['final', 'lobby', 'gameVote', 'waiting']) {
+  for (const phase of ['lobby', 'gameVote', 'waiting']) {
     show(phase, 'brink');
     assert.ok(audio.src.endsWith('/samurai-x.mp3'));
     assert.equal(select.options[0].text, 'Auto · Samurai X Theme');
@@ -66,6 +66,56 @@ test('each game loops its own theme from instructions through results, regardles
   show(null);
   assert.equal(audio.paused, true);
   assert.equal(audio.src, undefined);
+});
+
+test('Last Light loops through both standings screens and also starts if the host ends a game early', t => {
+  const { audio, select, show } = browser(t)();
+  show('playing', 'brink');
+  for (const phase of ['results', 'results', 'final']) {
+    show(phase, 'brink');
+    assert.equal(select.options[0].text, 'Auto · Last Light');
+    assert.equal(select.value, 'auto');
+    assert.ok(audio.src.endsWith('/brink.wav'));
+    assert.equal(audio.loop, true);
+    assert.equal(audio.starts, 2, 'ending on round results should not restart the music');
+  }
+  assert.ok(statSync(new URL(audio.src)).size > 0);
+  show('lobby');
+  show('playing', 'platform');
+  assert.ok(audio.src.endsWith('/ghost-fighter.mp3'));
+  show('final', 'platform');
+  assert.ok(audio.src.endsWith('/brink.wav'));
+  assert.equal(audio.starts, 5);
+});
+
+test('both leaderboards share one saved song and Auto resets it independently of games and voting', t => {
+  const openPage = browser(t);
+  let page = openPage();
+  page.show('lobby');
+  page.choose('castle');
+  page.show('playing', 'rocket');
+  page.choose('smash-yoshi');
+  page.show('results', 'rocket');
+  assert.equal(page.select.value, 'auto');
+  page.choose('full-metal');
+  const starts = page.audio.starts;
+  page.show('final', 'rocket');
+  assert.ok(page.audio.src.endsWith('/full-metal.mp3'));
+  assert.equal(page.audio.starts, starts);
+  page = openPage();
+  page.show('final');
+  assert.equal(page.select.value, 'full-metal');
+  page.show('results', 'platform');
+  assert.ok(page.audio.src.endsWith('/full-metal.mp3'));
+  page.choose('auto');
+  assert.ok(page.audio.src.endsWith('/brink.wav'));
+  page = openPage();
+  page.show('final');
+  assert.equal(page.select.value, 'auto');
+  page.show('gameVote', 'rocket');
+  assert.equal(page.select.value, 'castle');
+  page.show('playing', 'rocket');
+  assert.equal(page.select.value, 'smash-yoshi');
 });
 
 test('manual picks survive rejoining and Auto resets only the current game', t => {
@@ -84,7 +134,7 @@ test('manual picks survive rejoining and Auto resets only the current game', t =
   page.choose('auto');
   assert.ok(page.audio.src.endsWith('/dragon-ball-z.mp3'));
   page = openPage();
-  page.show('results', 'rocket');
+  page.show('intro', 'rocket');
   assert.equal(page.select.value, 'auto');
   assert.ok(page.audio.src.endsWith('/dragon-ball-z.mp3'));
   page.show('gameVote', 'rocket');

@@ -5,7 +5,7 @@ import { MAX_PLAYERS } from '../../shared/constants.js';
 
 // Two actual browser applications plus ten independent SDK sockets. Phone
 // dimensions/touch are emulated; this is not twelve physical-phone evidence.
-test('twelve-player party fits phone layouts, keeps numbered identities and replays', async ({ baseURL }, testInfo) => {
+test('twelve-player party fits phone layouts, keeps distinct costumes and replays', async ({ baseURL }, testInfo) => {
   const chrome = await chromium.launch({ channel: 'chrome' });
   const edge = await chromium.launch({ channel: process.env.TEST_GUEST_BROWSER || 'msedge' });
   const phone = await chrome.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -25,8 +25,8 @@ test('twelve-player party fits phone layouts, keeps numbered identities and repl
   };
   const noOverflow = async () => expect(await host.evaluate(() =>
     document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
-  const badges = page => page.locator('.player-row').evaluateAll(rows => Object.fromEntries(rows.map(row =>
-    [row.dataset.playerId, row.querySelector('.avatar').textContent])));
+  const colors = page => page.locator('.player-row').evaluateAll(rows => Object.fromEntries(rows.map(row =>
+    [row.dataset.playerId, getComputedStyle(row.querySelector('.avatar')).backgroundColor])));
   try {
     await host.goto(baseURL);
     await host.locator('#nickname').fill('Phone party host');
@@ -42,9 +42,10 @@ test('twelve-player party fits phone layouts, keeps numbered identities and repl
       await expect(page.locator('.player-row')).toHaveCount(12);
       await expect(page.locator('#player-count')).toHaveText('12 / 12');
     }
-    const originalBadges = await badges(host);
-    expect(new Set(Object.values(originalBadges)).size).toBe(12);
-    expect(Object.values(originalBadges).sort()).toEqual(Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')));
+    const originalColors = await colors(host);
+    expect(new Set(Object.values(originalColors)).size).toBe(12);
+    expect(await colors(guest)).toEqual(originalColors);
+    await expect(host.locator('.avatar')).toHaveText(Array(12).fill(''));
     // Every colored identity marker is painted inside the board, not merely
     // present in a DOM roster; the sprite suite checks the shared artwork.
     await expect.poll(() => host.evaluate(({ width, height }) => {
@@ -86,10 +87,10 @@ test('twelve-player party fits phone layouts, keeps numbered identities and repl
     await departing.leave();
     bots.delete(departing);
     await expect(host.locator('.player-row')).toHaveCount(11);
-    for (const [id, badge] of Object.entries(await badges(host))) expect(badge).toBe(originalBadges[id]);
+    for (const [id, color] of Object.entries(await colors(host))) expect(color).toBe(originalColors[id]);
     await joinBot(code, 'Replacement friend');
     await expect(host.locator('.player-row')).toHaveCount(12);
-    expect(new Set(Object.values(await badges(host))).size).toBe(12);
+    expect(new Set(Object.values(await colors(host))).size).toBe(12);
 
     await expect(host.locator('#ready-button')).toHaveCount(0);
     await expect(host.locator('#start-button')).toBeEnabled();
@@ -106,11 +107,11 @@ test('twelve-player party fits phone layouts, keeps numbered identities and repl
     await host.locator('#return-lobby').tap();
     await expect(guest.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     const identity = await host.locator('.player-row').filter({ hasText: 'Phone party host (you)' }).getAttribute('data-player-id');
-    const beforeRefresh = await badges(host);
+    const beforeRefresh = await colors(host);
     await host.reload();
     await expect(host.locator('#connection-status')).toHaveAttribute('data-state', 'connected');
     await expect(host.locator(`.player-row[data-player-id="${identity}"]`)).toContainText('(you)');
-    expect(await badges(host)).toEqual(beforeRefresh);
+    expect(await colors(host)).toEqual(beforeRefresh);
     await expect(guest.locator('#start-button')).toBeVisible();
     await expect(host.locator('#start-button')).toBeHidden();
     expect(errors).toEqual([]);

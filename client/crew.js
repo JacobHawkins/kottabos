@@ -13,7 +13,7 @@ const actions = {
 const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 
 export function pose(character, action, time, facing = 'down') {
-  const seat = Number(character.number) - 1;
+  const { seat } = character;
   const base = directions[facing] || 0;
   let row;
   if (action === 'walk' || action === 'run') {
@@ -24,16 +24,27 @@ export function pose(character, action, time, facing = 'down') {
     const sequence = actions[action];
     row = sequence[1 + (reduce?.matches ? 0 : Math.floor(time / sequence[0]) % (sequence.length - 1))];
   } else {
-    row = base + Number(!reduce?.matches && (time + seat * 347) % 3570 < 130);
+    // The last two cels raise the shoulders and hood by one pixel. Keep
+    // blinking independent of the breath and stagger both across the party.
+    const inhale = action === 'rest' && !reduce?.matches && (time + seat * 257) % 2200 >= 1300;
+    const blink = !reduce?.matches && (time + seat * 347) % 3570 < 130;
+    row = (inhale ? 48 : base) + Number(blink);
   }
   character.sprite.setFrame(row * 16 + seat);
 }
 
-function trackMotion(c, player, state, position, time) {
+function trackMotion(c, player, state, position, time, direction) {
   if (c.phase !== state.phase || c.round !== state.round) {
     Object.assign(c, { phase: state.phase, round: state.round, facing: 'down',
       movingUntil: 0, strideStart: time, alive: player.alive });
   } else {
+    // Releasing a key can retract a fractional preview, and lifting a thumb
+    // clears the pending queue. Only animate travel along held lobby axes.
+    if (direction) {
+      if (!direction.x && !direction.y) c.movingUntil = 0;
+      if ((position.x - c.lastX) * direction.x <= 0) c.lastX = position.x;
+      if ((position.y - c.lastY) * direction.y <= 0) c.lastY = position.y;
+    }
     const dx = position.x - c.lastX, dy = position.y - c.lastY;
     // Retain the last sample until even a slow analog walk has traveled
     // half a pixel. Measuring each frame alone misses high-refresh movement.
@@ -48,8 +59,8 @@ function trackMotion(c, player, state, position, time) {
   c.lastY = position.y;
 }
 
-export function animateWalker(c, player, state, position, time, village, field) {
-  trackMotion(c, player, state, position, time);
+export function animateWalker(c, player, state, position, time, village, field, direction = null) {
+  trackMotion(c, player, state, position, time, direction);
   const now = state.roundElapsedMs;
   if (c.alive && !player.alive) c.fell = time;
   c.alive = player.alive;
@@ -64,6 +75,8 @@ export function animateWalker(c, player, state, position, time, village, field) 
   if (state.phase === 'results' && state.winnerIds.includes(player.id)) action = 'cheer';
   const elapsed = action === 'throw' ? now - player.actionAtMs
     : action === 'walk' || action === 'run' ? time - c.strideStart : time;
-  pose(c, action, elapsed, c.facing);
+  const resting = village && action === 'idle';
+  if (resting) c.facing = 'down';
+  pose(c, resting ? 'rest' : action, elapsed, c.facing);
   return action;
 }

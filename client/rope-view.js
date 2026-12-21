@@ -135,7 +135,8 @@ export function drawCourt(g, wheel, state, now) {
 export function drawRopePlayer(character, marks, player, local, slots, now, controls, state) {
   const group = player.alive ? slots.jumpers : slots.pullers;
   const index = group.indexOf(player.id);
-  const spread = Math.min(49, 462 / Math.max(1, group.length - 1));
+  const gaps = Math.max(1, group.length - 1);
+  const spread = player.alive ? Math.min(49, 462 / gaps) : Math.min(60, 544 / gaps);
   const x = CX + (index - (group.length - 1) / 2) * spread;
   const ground = player.alive ? 349 : 396;
   const lift = player.alive ? jumpHeight(controls.visualJumpAt(player), now) * 33 : 0;
@@ -148,7 +149,17 @@ export function drawRopePlayer(character, marks, player, local, slots, now, cont
   character.container.setPosition(x, ground - lift).setRotation(0).setScale(player.alive ? .9 : .68)
     .setDepth(ground + Number(local)).setAlpha(player.connected ? 1 : .5);
   character.ring.setVisible(local);
-  character.label.setVisible(local && player.alive && lift < 12).setPosition(0, -53).setText('YOU');
+  character.label.setVisible(local);
+  if (local) {
+    const label = character.label.setText('YOU');
+    // Leave the timing notch clear at the apex of a centre jump. Boosters
+    // use the space beside them so the label never covers a jumper's dings.
+    const offset = (x - CX) / character.container.scaleX;
+    const clearance = Math.max(0, 19 + label.width / 2 - Math.abs(offset));
+    const shift = Math.min(1, Math.max(0, (lift - 4) / 10)) * clearance;
+    if (player.alive) label.setPosition(offset < 0 ? -shift : shift, -56);
+    else label.setPosition(40, -19);
+  }
   if (player.alive) for (let i = 0; i < STRIKES_OUT; i++) {
     const pipX = x + (i - 1) * 10;
     marks.fillStyle(0x301c34).fillCircle(pipX, ground + 12, 5);

@@ -269,12 +269,13 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
       await expect(host.locator('#leave-button')).toBeVisible();
       await expect(host.locator('#connection-status')).toBeVisible();
       const stage = await host.locator('.stage').boundingBox();
-      expect(stage.width).toBeGreaterThan(900);
       expect(stage.y + stage.height).toBeLessThanOrEqual(1000);
       const canvas = await host.locator('#game-container canvas').boundingBox();
       expect((await snapshot(host)).tiles).toHaveLength(160);
-      expect(Math.abs(canvas.width - stage.width)).toBeLessThan(4);
-      expect(canvas.height).toBeLessThanOrEqual(stage.height);
+      expect(canvas.width).toBeGreaterThan(1150);
+      expect(canvas.height).toBeLessThanOrEqual(stage.height + 1);
+      expect(canvas.width).toBeLessThanOrEqual(stage.width + 1);
+      expect(Math.min(stage.width - canvas.width, stage.height - canvas.height)).toBeLessThan(4);
     });
 
     await test.step('Moving arms new tiles and disconnecting leaves a vulnerable character', async () => {

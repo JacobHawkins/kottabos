@@ -247,13 +247,12 @@ function drawDriver(character, g, p, state, local, position, now) {
   character.container.setPosition(x, feet).setDepth(10 + y).setScale(scale);
   character.ring.setVisible(false);
   character.base.setVisible(false);
-  character.badge.setVisible(false);
   const charging = state.gameStage === 'winding' || state.gameStage === 'fueling';
   const metric = charging ? p.charge + (rocket ? ' fuel' : ' winds') : p.distance + (rocket ? ' m' : ' cm');
   // Adjacent hills can bring the cars close. Put each readout beside its driver
   // and keep it on the lane's center line through the whole race.
   const label = character.label.setVisible(true).setFontSize(Math.round((count > 8 ? 15 : 18) / scale));
-  label.setText((local ? 'YOU ' : '') + character.number + ' · ' + metric);
+  label.setText(local ? 'YOU · ' + metric : metric);
   const offset = (x < 340 ? 1 : -1) * (label.width / 2 + (rocket && x >= 340 ? 52 : 34) / scale);
   label.setPosition(offset, (ARCADE_PAD + p.lane - 12 - feet) / scale);
 }
@@ -271,7 +270,6 @@ export function drawArcadePlayer(character, g, p, state, local, position, now = 
   if (!p.alive) {
     character.sprite.setVisible(false);
     character.base.setVisible(false);
-    character.badge.setVisible(false);
     character.container.setScale(1);
     if (local) g.lineStyle(6, 0x18182f, .9).strokeCircle(x, y, 28);
     g.lineStyle(local ? 3 : 2, paint, local ? 1 : .55).strokeCircle(x, y, 28);
@@ -298,8 +296,7 @@ export function drawArcadePlayer(character, g, p, state, local, position, now = 
   const size = duck ? runnerSize * .8 : runnerSize;
   character.container.setScale(size);
   character.sprite.setY(-lift / size);
-  character.badge.setVisible(false);
-  const label = (local ? 'YOU' : character.number) + ' · ' + p.hits + '/3';
+  const label = (local ? 'YOU · ' : '') + p.hits + '/3';
   character.label.setVisible(true).setFontSize(Math.round(15 / size)).setText(label).setPosition(-69 / size, -16 / size);
   if (stunned) g.lineStyle(3, 0xfff099).strokeCircle(x, y - 20, 17);
   if (hit) {

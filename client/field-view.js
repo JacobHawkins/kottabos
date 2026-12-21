@@ -3,15 +3,7 @@ import { TILE_LOCK_MS } from '../shared/arena.js';
 import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
 import { canopy, frame, pillar, CREAM, GOLD, INK } from './landscape.js';
 
-const DIGITS = [
-  ['###', '#.#', '#.#', '#.#', '###'], ['.#.', '##.', '.#.', '.#.', '###'],
-  ['###', '..#', '###', '#..', '###'], ['###', '..#', '.##', '..#', '###'],
-  ['#.#', '#.#', '###', '..#', '..#'], ['###', '#..', '###', '..#', '###'],
-  ['###', '#..', '###', '#.#', '###'], ['###', '..#', '..#', '.#.', '.#.'],
-  ['###', '#.#', '###', '#.#', '###'], ['###', '#.#', '###', '..#', '###'],
-];
-
-function slab({ box, stamp }, x, y, seat, variant) {
+function slab({ box }, x, y, seat, variant) {
   const paint = seat ? PLAYER_COLORS[seat - 1] : ['#677895', '#677895', '#64738c', '#6f7f99'][variant];
   box(INK, x, y, 32, 32);
   box(paint, x + 1, y + 1, 30, 30);
@@ -30,15 +22,11 @@ function slab({ box, stamp }, x, y, seat, variant) {
     return;
   }
 
-  // Dark outlines on the seat number keep lookalike colors distinguishable.
+  // Inset shine leaves the owner's paint color clear across the tile.
   box('#35254655', x + 3, y + 3, 25, 23);
   box(paint, x + 4, y + 4, 23, 21);
   box('#ffffff85', x + 5, y + 5, 7);
   box('#ffffff85', x + 5, y + 6, 2, 2);
-  for (const [i, digit] of [Math.floor(seat / 10), seat % 10].entries()) {
-    stamp(DIGITS[digit], { '#': '#ffffff78' }, x + 9 + 8 * i, y + 11, 2);
-    stamp(DIGITS[digit], { '#': INK }, x + 9 + 8 * i, y + 10, 2);
-  }
 }
 
 function mosaic(p, pad, width, height) {
