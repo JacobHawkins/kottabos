@@ -34,7 +34,7 @@ process.on('SIGINT', () => stop().then(() => process.exit(0)));
 process.on('SIGTERM', () => stop().then(() => process.exit(0)));
 try {
   await server.listen();
-  console.info(`\nKottabos is ready: http://127.0.0.1:${port}\nOpen the same URL in Chrome and Edge. Press Ctrl+C to stop.\n`);
+  console.info(`\nPlayBlast is ready: http://127.0.0.1:${port}\nOpen the same URL in Chrome and Edge. Press Ctrl+C to stop.\n`);
 } catch (error) {
   console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Stop the other server or set PORT.` : error.message);
   await stop();

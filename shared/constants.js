@@ -7,11 +7,11 @@ export const INPUT_QUEUE_LIMIT = 6;
 export const MAX_PLAYERS = 12;
 
 export const ARENA = Object.freeze({
-  columns: 7,
-  rows: 7,
+  columns: 16,
+  rows: 10,
   tileSize: 64,
-  width: 448,
-  height: 448,
+  width: 1024,
+  height: 640,
 });
 
 export const PLAYER_SPEED = 150;

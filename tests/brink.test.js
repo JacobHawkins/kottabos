@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { games } from '../server/minigames/index.js';
 import { PartyState, PlayerState } from '../server/state.js';
 import { STEP_MS, TILE_SAFE, TILE_WARNING, TILE_GONE, TILE_WARNING_MS } from '../shared/constants.js';
+import { tileIndexAt } from '../shared/movement.js';
 import { BRINK, BRINK_SPEED, ROCK_COOLDOWN_MS, ROCK_FLIGHT_MS, ROCK_IMPACT_MS,
   brinkBounds } from '../shared/brink.js';
 
@@ -97,7 +98,7 @@ for (const gameId of ['platform', 'brink']) {
     a.connected = false;
     throwAt(a);
     a.connected = true;
-    for (const phase of ['results', 'gameVote', 'mapVote', 'final', 'lobby', 'waiting', 'intro', 'countdown']) {
+    for (const phase of ['results', 'gameVote', 'final', 'lobby', 'waiting', 'intro', 'countdown']) {
       state.phase = phase;
       throwAt(a);
     }
@@ -168,7 +169,7 @@ test('a platform throw cannot restart or postpone an occupied floor deadline', (
   const { state, players: [a, b], step, throwAt } = setup('platform');
   a.alive = false;
   step();
-  const tile = Math.floor(b.x / 64) + Math.floor(b.y / 64) * 7;
+  const tile = tileIndexAt(b);
   assert.equal(state.tiles[tile], TILE_WARNING);
   throwAt(a, { x: b.x, y: b.y });
   for (let i = 0; i < 54; i++) step();

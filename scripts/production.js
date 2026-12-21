@@ -26,7 +26,7 @@ process.on('SIGINT', () => stop().then(() => process.exit(0)));
 process.on('SIGTERM', () => stop().then(() => process.exit(0)));
 try {
   await server.listen();
-  console.info(`Kottabos production server listening on port ${port}. Parties live only in this process.`);
+  console.info(`PlayBlast production server listening on port ${port}. Parties live only in this process.`);
 } catch (error) {
   console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use.` : 'Production server could not start. Check configuration.');
   await stop();

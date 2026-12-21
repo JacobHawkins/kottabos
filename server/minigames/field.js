@@ -1,13 +1,26 @@
 import { arenaFor } from '../../shared/arena.js';
 import { movePlayer } from '../../shared/movement.js';
 import { prepare } from './arcade-common.js';
-import { mapSpawns } from './maps.js';
+
+// Place each additional seat on the tile farthest from the nearest player.
+function fieldSpawns({ columns, rows, tileSize }, count) {
+  const floor = Array.from({ length: columns * rows }, (_, i) => ({
+    x: (i % columns + .5) * tileSize,
+    y: (Math.floor(i / columns) + .5) * tileSize,
+  }));
+  const chosen = [floor.shift()];
+  while (chosen.length < count && floor.length) {
+    const distances = floor.map(p => Math.min(...chosen.map(s => (s.x - p.x) ** 2 + (s.y - p.y) ** 2)));
+    chosen.push(floor.splice(distances.indexOf(Math.max(...distances)), 1)[0]);
+  }
+  return chosen;
+}
 
 export function prepareField(state, options) {
   const round = prepare(state, options);
   round.arena = arenaFor(state);
   for (let i = 0; i < state.rows * state.columns; i++) state.tiles.push(0);
-  const starts = mapSpawns(state, round.participantIds.length);
+  const starts = fieldSpawns(round.arena, round.participantIds.length);
   round.participantIds.forEach((id, i) => {
     Object.assign(state.players.get(id), starts[i], { fieldScore: 0 });
   });

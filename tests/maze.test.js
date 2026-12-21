@@ -10,7 +10,7 @@ function setup(count = 2, courseIndex = 0) {
   const state = new PartyState({ phase: 'playing', gameId: 'maze' });
   const racers = Array.from({ length: count }, (_, i) => new PlayerState({ id: String(i), name: 'Runner ' + i }));
   for (const p of racers) state.players.set(p.id, p);
-  const round = createRound(state, 'ignored', () => courseIndex);
+  const round = createRound(state, () => courseIndex);
   function step(dtMs = STEP_MS, inputs = new Map()) { return updateRound(state, round, { dtMs, inputs }); }
   return { state, round, racers, step };
 }

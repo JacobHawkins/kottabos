@@ -29,7 +29,7 @@ test('phone visitors can read every game guide and join directly from an invitat
   }
 });
 
-test('game and map votes, unique adventurers, majority skip, standings and per-round music', async ({ baseURL }) => {
+test('game vote leads straight to the platform guide, with unique adventurers, majority skip, standings and per-round music', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: 'chrome' });
   const errors = [];
   try {
@@ -92,10 +92,13 @@ test('game and map votes, unique adventurers, majority skip, standings and per-r
     await late.goto(invite);
     await late.locator('#nickname').fill('Iris');
     await host.locator('#start-button').click();
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
     await expect(host.locator('[data-choice]')).toHaveCount(Object.keys(MINIGAMES).length);
     await expect(guest.locator('#stop-button')).toBeHidden();
     await guest.locator('[data-choice="platform"]').click();
-    await host.locator('[data-choice="classic"]').click();
+    await expect(host.locator('#phase-label')).not.toHaveAttribute('data-phase', 'gameVote');
+    expect(await host.locator('#vote-panel').isVisible()).toBe(false);
+    await expect(host.locator('#round-label')).toHaveText('Round 1 · Courtyard');
     await expect(guest.locator('#intro-help')).toContainText('joystick');
     await host.locator('#skip-intro').click();
     await expect(guest.locator('#skip-intro')).toContainText('1/2');

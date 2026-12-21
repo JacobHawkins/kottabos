@@ -79,13 +79,26 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     };
     const cdp = await phone.newCDPSession(host);
     const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    // The wide courtyard enlarges badges on phones, shifting the center of
+    // their colored pixels. Compare travel from each screen's starting point.
+    const startingPositions = async () => Promise.all([host, guest].map(async page => {
+      await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
+      await expect.poll(() => characterPosition(page, 'Phone'), { intervals: [30] }).not.toBeNull();
+      return characterPosition(page, 'Phone');
+    }));
+    const expectSharedMove = async (start, remoteStart, end) => {
+      const travel = end.x - start.x;
+      await expect.poll(async () => {
+        const remote = await characterPosition(guest, 'Phone');
+        return remote ? Math.abs(remote.x - remoteStart.x - travel) : Infinity;
+      }, { intervals: [30] }).toBeLessThan(6);
+    };
     // Each check uses a fresh host-started round. Idle players correctly lose
     // their spawn tile after 1.8 seconds, so controls are exercised promptly.
     await startRound();
     let { center, right, second } = await joystickPoints();
     await expect(host.locator('#game-container canvas')).toBeVisible();
-    await expect.poll(() => characterPosition(host, 'Phone')).not.toBeNull();
-    const before = await characterPosition(host, 'Phone');
+    const [before, remoteBefore] = await startingPositions();
     const scrollBefore = await host.evaluate(() => scrollY);
     await touch('touchStart', [center]);
     await host.waitForTimeout(150);
@@ -108,11 +121,12 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     expect(await host.evaluate(() => scrollY)).toBe(scrollBefore);
     await touch('touchEnd', []);
     // The other screen receives the same movement through the real server.
-    await expect.poll(async () => Math.abs((await characterPosition(guest, 'Phone'))?.x - stopped.x), { intervals: [30] }).toBeLessThan(6);
+    await expectSharedMove(before, remoteBefore, stopped);
     await finishRound();
 
     await startRound();
     ({ center, right, second } = await joystickPoints());
+    const [beforeCancel, remoteBeforeCancel] = await startingPositions();
     await touch('touchStart', [right]);
     await host.waitForTimeout(100);
     await touch('touchCancel', []);
@@ -122,7 +136,7 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     await host.waitForTimeout(180);
     expect(Math.abs((await characterPosition(host, 'Phone')).x - canceled.x)).toBeLessThan(3);
     await expect(host.locator('#touch-toggle')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(async () => Math.abs((await characterPosition(guest, 'Phone'))?.x - canceled.x), { intervals: [50] }).toBeLessThan(6);
+    await expectSharedMove(beforeCancel, remoteBeforeCancel, canceled);
     const desktopBefore = await characterPosition(guest, 'Keyboard');
     await guest.locator('#game-container').focus();
     await guest.keyboard.down('ArrowLeft');

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ARENA, PLAYER_COLORS } from '../shared/constants.js';
+import { PLAYER_COLORS } from '../shared/constants.js';
+import { VILLAGE } from '../shared/lobby.js';
 import { arenaFor, inFieldGame } from '../shared/arena.js';
 import { drawMeadow, drawTerritory } from './field-view.js';
 import { drawMaze } from './maze-view.js';
@@ -20,7 +21,6 @@ import heroes from './assets/pixel/crew.png';
 import tiles from './assets/pixel/tiles.png';
 
 const PADDING = 48;
-const SIZE = ARENA.width + PADDING * 2;
 const toColor = (color) => Number.parseInt(color.replace('#', ''), 16);
 
 function createCharacter(scene, color, number, seat) {
@@ -245,8 +245,8 @@ export function createGame(session, controls, cue) {
   const game = new Phaser.Game({
     type: Phaser.CANVAS,
     parent: 'game-container',
-    width: SIZE,
-    height: SIZE,
+    width: VILLAGE.width + PADDING * 2,
+    height: VILLAGE.height + PADDING * 2,
     backgroundColor: '#10212c',
     banner: false,
     pixelArt: true,

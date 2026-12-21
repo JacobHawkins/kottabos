@@ -1,4 +1,5 @@
 import { schema, t } from '@colyseus/schema';
+import { VILLAGE } from '../shared/lobby.js';
 
 // The schema builder runs directly in JavaScript: no decorators or compilation.
 export const PlayerState = schema({
@@ -78,18 +79,18 @@ export const PartyState = schema({
   patternGallery: t.array(PatternAttempt),
   sessionRound: t.number().default(0),
   gameId: t.string().default('platform'),
-  mapName: t.string().default('Classic'),
+  mapName: t.string().default('Village'),
   ball: t.ref(BallState),
   plates: t.uint8().default(0),
   gateOpen: t.boolean().default(false),
-  columns: t.number().default(7),
-  rows: t.number().default(7),
+  columns: t.number().default(VILLAGE.columns),
+  rows: t.number().default(VILLAGE.rows),
   phaseEndsAt: t.number().default(0),
   roundElapsedMs: t.number().default(0),
   gameStage: t.string().default(''),
   stageEndsMs: t.number().default(0),
   gameEndsMs: t.number().default(0),
-  cellSize: t.number().default(64),
+  cellSize: t.number().default(VILLAGE.tileSize),
   laneCount: t.uint8().default(0),
   entities: t.array(EntityState),
   rocks: t.array(RockState),

@@ -3,7 +3,7 @@
 # The dashboard-created service needs its GitHub integration/settings configured separately.
 services:
   - type: web
-    name: kottabos
+    name: playblast
     runtime: node
     plan: free
     numInstances: 1

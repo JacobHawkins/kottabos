@@ -88,13 +88,17 @@ test('only the lobby host sets game selection; sequential wraps, replays restart
   host.send('gameSelection', 'sequential');
   await until(() => guest.state.gameSelection === 'sequential');
   host.send('start');
-  await until(() => state.phase === 'mapVote');
+  await until(() => !['lobby', 'waiting'].includes(state.phase));
+  assert.equal(state.phase, 'intro', 'sequential selection goes straight to instructions');
   host.send('gameSelection', 'random');
   const order = [...GAME_CHOICES, GAME_CHOICES[0]];
   for (const [index, gameId] of order.entries()) {
     await until(() => state.phase === 'playing' && state.sessionRound === index + 1);
     assert.equal(state.gameSelection, 'sequential');
     assert.equal(state.gameId, gameId);
+    if (gameId === 'platform') {
+      assert.deepEqual([state.columns, state.rows, state.cellSize, state.tiles.length], [16, 10, 64, 160]);
+    }
     for (let tick = 0; state.phase === 'playing' && tick < 2700; tick++) room.step();
     assert.equal(state.phase, 'results');
   }
@@ -103,8 +107,9 @@ test('only the lobby host sets game selection; sequential wraps, replays restart
   host.send('returnLobby');
   await until(() => state.phase === 'lobby');
   host.send('start');
-  await until(() => state.phase === 'mapVote');
-  assert.equal(state.sessionRound, 0);
+  await until(() => state.phase === 'intro');
+  assert.equal(state.sessionRound, 1);
+  assert.equal(state.gameId, 'platform');
   await host.leave();
   await until(() => guest.state.hostId === [...state.players.keys()][0] && state.players.size === 1);
   guest.send('stop');
@@ -117,8 +122,8 @@ test('only the lobby host sets game selection; sequential wraps, replays restart
     guest.send('gameSelection', 'random');
     await until(() => peer.state.gameSelection === 'random');
     guest.send('start');
-    await until(() => state.phase !== 'lobby');
-    assert.notEqual(state.phase, 'gameVote');
+    await until(() => !['lobby', 'waiting'].includes(state.phase));
+    assert.equal(state.phase, 'intro', 'random selection goes straight to instructions');
     await until(() => state.phase === 'playing');
     assert.ok(order.includes(state.gameId));
   } finally { await peer.leave(); }

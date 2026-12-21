@@ -1,60 +1,51 @@
 import {
-  TILE_GONE, TILE_SAFE, TILE_WARNING, TILE_WARNING_MS,
+  ARENA, TILE_GONE, TILE_SAFE, TILE_WARNING, TILE_WARNING_MS,
 } from '../../shared/constants.js';
-import { tileIndexInArena } from '../../shared/movement.js';
+import { tileIndexAt } from '../../shared/movement.js';
 import { movePlatform } from '../../shared/brink.js';
 import { fall, impactRocks, prepareRocks, throwRock } from './rocks.js';
-import { prepareMap, mapSpawns } from './maps.js';
 
 import { livingIds, finishRound } from './last-standing.js';
 export { finishRound, throwRock as act };
 
-const SPAWNS = [
-  // Tile centers around the inset perimeter, in opposite pairs. The first four
-  // retain the original corner starts; the full set has quarter-turn symmetry
-  // and at least one tile of separation without giving anyone a central start.
-  { x: 96, y: 96 },
-  { x: 352, y: 352 },
-  { x: 352, y: 96 },
-  { x: 96, y: 352 },
-  { x: 160, y: 96 },
-  { x: 288, y: 352 },
-  { x: 352, y: 160 },
-  { x: 96, y: 288 },
-  { x: 288, y: 96 },
-  { x: 160, y: 352 },
-  { x: 352, y: 288 },
-  { x: 96, y: 160 },
-];
+// Start in opposite pairs, one tile in from the rim with room to move.
+const SPAWNS = [[1, 1], [14, 1], [5, 1], [10, 1], [1, 3], [14, 3]].flatMap(([column, row]) => {
+  const x = (column + .5) * ARENA.tileSize, y = (row + .5) * ARENA.tileSize;
+  return [{ x, y }, { x: ARENA.width - x, y: ARENA.height - y }];
+});
 
-/** Prepare participants and floor at countdown start; the party owns phase changes. */
-export function createRound(state, map = 'classic') {
-  const arena = prepareMap(state, map);
+/** Prepare the full courtyard before instructions, regardless of the previous game. */
+export function createRound(state) {
+  const { columns, rows, tileSize } = ARENA;
+  Object.assign(state, { columns, rows, cellSize: tileSize, mapName: 'Courtyard' });
+  state.tiles.length = 0;
+  state.tileGoneAtMs.length = 0;
+  for (let i = 0; i < columns * rows; i++) {
+    state.tiles.push(TILE_SAFE);
+    state.tileGoneAtMs.push(0);
+  }
   prepareRocks(state);
-  const spawns = map === 'classic' ? SPAWNS : mapSpawns(state, state.players.size);
   const participantIds = [];
   for (const [id, player] of state.players) {
     player.participating = Boolean(player.connected);
     player.alive = player.participating;
     if (player.participating) {
-      const spawn = spawns[participantIds.length];
-      player.x = spawn.x;
-      player.y = spawn.y;
+      Object.assign(player, SPAWNS[participantIds.length]);
       participantIds.push(id);
     }
   }
   state.roundElapsedMs = 0;
   return {
     participantIds,
-    arena,
+    arena: ARENA,
     elapsedMs: 0,
     lastEliminatedIds: [],
     outcome: null,
   };
 }
 
-function triggerFloor(state, player, elapsedMs, arena) {
-  const tile = tileIndexInArena(player, arena);
+function triggerFloor(state, player, elapsedMs) {
+  const tile = tileIndexAt(player);
   if (tile >= 0 && state.tiles[tile] === TILE_SAFE) {
     state.tiles[tile] = TILE_WARNING;
     // Public, elapsed-round deadlines let every client display the same warning
@@ -75,7 +66,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
 
   // This runs only after countdown. Warn spawn/current tiles before applying
   // input, so moving immediately cannot avoid starting their countdowns.
-  for (const id of before) triggerFloor(state, state.players.get(id), round.elapsedMs, round.arena);
+  for (const id of before) triggerFloor(state, state.players.get(id), round.elapsedMs);
   round.elapsedMs += stepMs;
   state.roundElapsedMs = round.elapsedMs;
 
@@ -83,7 +74,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     const player = state.players.get(id);
     const input = player.connected ? inputs.get(id) : undefined;
     Object.assign(player, movePlatform(player, input, stepMs, round.arena));
-    triggerFloor(state, player, round.elapsedMs, round.arena);
+    triggerFloor(state, player, round.elapsedMs);
   }
   if (state.rocks?.length) impactRocks(state, round.elapsedMs - stepMs, before.map(id => state.players.get(id)));
   for (let tile = 0; tile < state.tiles.length; tile += 1) {
@@ -97,7 +88,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   const eliminated = [];
   for (const id of before) {
     const player = state.players.get(id);
-    const tile = tileIndexInArena(player, round.arena);
+    const tile = tileIndexAt(player);
     if (tile < 0 || state.tiles[tile] === TILE_GONE) {
       fall(player, state.roundElapsedMs);
       eliminated.push(id);

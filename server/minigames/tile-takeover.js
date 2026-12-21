@@ -1,5 +1,5 @@
 import { PLAYER_COLORS, ARENA } from '../../shared/constants.js';
-import { LARGE_BOARD, PAINT_SPEED, TILE_LOCK_MS } from '../../shared/arena.js';
+import { PAINT_SPEED, TILE_LOCK_MS } from '../../shared/arena.js';
 import { tileIndexInArena } from '../../shared/movement.js';
 import { rankedResult } from './arcade-common.js';
 import { prepareField, advanceField } from './field.js';
@@ -7,7 +7,8 @@ import { prepareField, advanceField } from './field.js';
 export { TILE_LOCK_MS };
 
 export function createRound(state) {
-  const round = prepareField(state, { ...LARGE_BOARD, size: ARENA.tileSize, name: 'Mosaic court', duration: 35_000 });
+  const { columns, rows, tileSize } = ARENA;
+  const round = prepareField(state, { columns, rows, size: tileSize, name: 'Mosaic court', duration: 35_000 });
   round.speed = PAINT_SPEED;
   // Reuse the board's per-cell deadline array to restore wet paint on rejoin.
   for (let i = 0; i < state.tiles.length; i++) state.tileGoneAtMs.push(0);
