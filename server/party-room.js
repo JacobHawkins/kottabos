@@ -84,7 +84,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.onMessage('input', (client, input) => this.acceptInput(client, input));
       this.onMessage('action', (client, input) => {
         const accepted = games[this.state.gameId].act?.(this.state, this.playerFor(client), input, this.roundGame);
-        if (accepted && this.state.gameId === 'ferry') this.sendFerryChoice(client);
+        if (accepted) this.sendPrivateProgress(client);
       });
       this.onMessage('clearInputs', (client) => this.clearInputs(client.userData?.playerId));
       this.onMessage('identify', (client) => this.sendWelcome(client));
@@ -203,15 +203,22 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     sendWelcome(client) {
       client.send('welcome', { playerId: client.userData.playerId, reconnectionSeconds, instanceId });
-      if (this.state.gameId === 'ferry') this.sendFerryChoice(client);
+      this.sendPrivateProgress(client);
     }
 
-    // A living passenger's ticket stays off the shared state until the reveal.
-    sendFerryChoice(client) {
-      const { phase, gameStage, round, ferryBell } = this.state;
-      if (phase !== 'playing' || gameStage !== 'boarding') return;
-      const boat = this.roundGame.choices.get(client.userData.playerId);
-      if (boat !== undefined) client.send('ferryChoice', { round, bell: ferryBell, boat });
+    // Restore only the caller's unfinished picks. Everyone sees them at reveal.
+    sendPrivateProgress(client) {
+      const { phase, gameId, gameStage, round, ferryBell, echo } = this.state;
+      if (phase !== 'playing') return;
+      if (gameId === 'ferry' && gameStage === 'boarding') {
+        const boat = this.roundGame.choices.get(client.userData.playerId);
+        if (boat !== undefined) client.send('ferryChoice', { round, bell: ferryBell, boat });
+      } else if (gameId === 'echo' && gameStage === 'recall') {
+        const player = this.playerFor(client);
+        if (!player?.participating || !player.alive) return;
+        const answer = games.echo.privateAnswer(this.state, player, this.roundGame);
+        client.send('echoAnswer', { round, verse: echo.verse, answer });
+      }
     }
 
     // Authenticated HTTP leave covers a dropped WebSocket while HTTP is still

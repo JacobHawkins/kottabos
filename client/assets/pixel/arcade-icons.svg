@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 24" shape-rendering="crispEdges">
+  <!-- Suspended roof and two stacked rooms -->
+  <path fill="#291d3f" d="M10 0h3v3h2v2h3v2h4v4h-3v5h2v7H3v-7h2v-5H2V7h4V5h3V3h1z"/>
+  <path fill="#ff7950" d="M4 8h16v2H4zm3-2h10v2H7zm3-2h4v2h-4z"/>
+  <path fill="#ffde8d" d="M7 11h10v4H7zm-2 6h14v4H5z"/>
+  <path fill="#537ba7" d="M9 12h2v2H9zm4 0h2v2h-2zm-6 6h2v2H7zm5 0h4v3h-4z"/>
+  <!-- Apple and music note -->
+  <g transform="translate(24)">
+    <path fill="#291d3f" d="M3 8h5V4h3v4h5v3h2v7h-2v4H4v-2H2v-3H1v-6h2z"/>
+    <path fill="#ef4566" d="M5 9h3v2h4V9h3v3h2v5h-2v3H5v-2H3v-7h2z"/>
+    <path fill="#fff5c4" d="M5 12h2v4H5z"/>
+    <path fill="#7bea8e" d="M2 2h5v2h2v3H5V5H2z"/>
+    <path fill="#ffdc64" d="M18 1h5v4h-3v6h-4V8h2z"/>
+  </g>
+  <!-- Crescent moon and a star -->
+  <g transform="translate(48)">
+    <path fill="#251e42" d="M8 1h7v4h-3v7h3v2h8v4h-3v3h-3v2H7v-2H4v-3H1V7h3V4h4z"/>
+    <path fill="#b1ccff" d="M9 3h3v2h-2v7h2v2h2v2h7v2h-3v2h-3v1H8v-2H5v-3H3V8h2V6h4z"/>
+    <path fill="#fff3af" d="M17 1h2v3h3v3h-3v3h-2V7h-3V4h3zM5 8h3v4H5z"/>
+  </g>
+  <!-- Pearl in a shell -->
+  <g transform="translate(72)">
+    <path fill="#241f46" d="M1 6h3V4h3V2h10v2h3v2h3v8h-3v3h2v3h-5v2H7v-2H2v-3h2v-3H1z"/>
+    <path fill="#bc73dd" d="M3 7h3V5h3V4h6v1h3v2h3v5h-3v3H6v-3H3zM5 17h14v2H5z"/>
+    <path fill="#fff0d3" d="M10 8h4v2h2v5h-2v1h-4v-1H8v-5h2z"/>
+    <path fill="#77e9f2" d="M10 14h4v-2h2v3h-2v1h-4zM7 19h10v2H7z"/>
+  </g>
+  <!-- Stitched patch -->
+  <g transform="translate(96)">
+    <path fill="#251f42" d="M2 2h20v20H2z"/>
+    <path fill="#ff876a" d="M4 4h8v8H4zm8 8h8v8h-8z"/>
+    <path fill="#74d5c0" d="M12 4h8v8h-8zM4 12h8v8H4z"/>
+    <path fill="none" stroke="#fff0bb" stroke-width="2" stroke-dasharray="3 2" d="M6 6h12v12H6z"/>
+  </g>
+  <!-- Field camera -->
+  <g transform="translate(120)">
+    <path fill="#201935" d="M1 6h6V3h10v3h6v15H1z"/>
+    <path fill="#ffc76e" d="M3 8h18v10H3zm6-3h6v3H9z"/>
+    <path fill="#52335a" d="M7 10h3V8h5v2h2v6h-2v2H9v-2H7z"/>
+    <path fill="#55bcd3" d="M9 11h6v4H9z"/>
+    <path fill="#fff3d1" d="M9 11h2v2H9zm9-2h2v2h-2z"/>
+  </g>
+  <!-- Steel ball and flippers -->
+  <g transform="translate(144)">
+    <path fill="#261f3d" d="M8 1h8v2h2v8h-2v2H8v-2H6V3h2zM0 13h5v2h4v2h2v6H7v-2H3v-2H0zm24 0h-5v2h-4v2h-2v6h4v-2h4v-2h3z"/>
+    <path fill="#8b9edd" d="M9 3h6v2h1v4h-2v2h-4V9H8V5h1z"/>
+    <path fill="#fffad8" d="M9 4h4v2H9z"/>
+    <path fill="#ff6383" d="M1 15h4v2h4v3H7v-1H4v-2H1z"/>
+    <path fill="#66f4ec" d="M23 15h-4v2h-4v3h2v-1h3v-2h3z"/>
+  </g>
+</svg>

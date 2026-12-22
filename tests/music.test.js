@@ -29,7 +29,7 @@ function browser(t) {
     };
     const music = setupMusic(audio, mute, new EventTarget(), {}, select);
     return {
-      audio, select,
+      audio, select, music, mute,
       show: (phase, gameId, sessionRound = 1) => music.setRound(phase ? {
         phase, gameId, sessionRound, round: 10 + sessionRound, players: {}, winnerIds: [],
       } : null, 'me'),
@@ -38,6 +38,42 @@ function browser(t) {
   };
 }
 
+test('Echo plays a single note per beat, gives ghosts a soft echo and respects mute', t => {
+  const openPage = browser(t);
+  const sounds = [], levels = [];
+  const node = () => ({ connect: other => other });
+  window.AudioContext = class {
+    state = 'running';
+    currentTime = 1;
+    destination = {};
+    createMediaElementSource() { return node(); }
+    createGain() {
+      return { ...node(), gain: { setValueAtTime() {}, setTargetAtTime(v) { levels.push(v); },
+        linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} } };
+    }
+    createOscillator() {
+      return { ...node(), frequency: {}, start() { sounds.push(this.frequency.value); }, stop() {} };
+    }
+  };
+  const { show, music, mute } = openPage();
+  show('intro', 'echo');
+  window.dispatchEvent(new Event('click'));
+  const cue = (beat, note, ghost = false) => music.setRound({
+    gameId: 'echo', phase: 'playing', round: 3, gameStage: 'listen', players: {}, roundElapsedMs: 500,
+    echo: { verse: 1, beat, note, noteEndsMs: 900, ghost },
+  });
+  cue(1, 0); cue(1, 0); cue(2, 0);
+  cue(3, 2, true);
+  assert.deepEqual(sounds, [523, 523, 392, 392]);
+  music.playFruit(1);
+  mute.dispatchEvent(new Event('click'));
+  cue(4, 3);
+  music.playFruit(2);
+  assert.deepEqual(sounds, [523, 523, 392, 392, 659]);
+  show('intro', 'moon');
+  assert.deepEqual(levels, [.18, 1]);
+});
+
 test('each game loops uninterrupted through results, voting and waiting until another game starts', t => {
   const { audio, select, show } = browser(t)();
   const tracks = {
@@ -45,6 +81,8 @@ test('each game loops uninterrupted through results, voting and waiting until an
     pattern: 'zelda-deku', rocket: 'dragon-ball-z', maze: 'DK-Racing', territory: 'hunter-x-hunter',
     bites: 'dk-walrus', brink: 'smash-yoshi',
     fuse: 'DK-Racing', ferry: 'dk-walrus', heist: 'zelda-deku',
+    stack: 'banjo-peak', echo: 'smash-yoshi', moon: 'dragon-ball-z',
+    dive: 'dk-walrus', patch: 'Mario-Castle', safari: 'hunter-x-hunter', pinball: 'full-metal',
   };
   assert.equal(audio.loop, true);
   for (const game of GAME_CHOICES) {
@@ -133,7 +171,9 @@ test('rejoining restores separate songs for the first vote, between rounds and t
 test('games sharing a song keep independent overrides across rejoin', t => {
   const openPage = browser(t);
   const page = openPage();
-  for (const [game, original] of [['fuse', 'maze'], ['ferry', 'bites'], ['heist', 'pattern']]) {
+  for (const [game, original] of [['fuse', 'maze'], ['ferry', 'bites'], ['heist', 'pattern'],
+    ['stack', 'runner'], ['echo', 'brink'], ['moon', 'rocket'], ['dive', 'bites'],
+    ['patch', 'rope'], ['safari', 'territory'], ['pinball', 'windup']]) {
     page.show('intro', game);
     const song = page.audio.src;
     page.choose('castle');

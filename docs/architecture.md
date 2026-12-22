@@ -1,6 +1,6 @@
 # Architecture and implementation decisions
 
-One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders the village, observatory and 13 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
+One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders the village, observatory and 20 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
 
 ## JavaScript and dependency choices
 
@@ -199,6 +199,18 @@ At the bell, uncommitted players receive a random boat. Only boats with living p
 The 45-second game uses six alternating sweeps. The server and renderer use shared cover geometry, movement, dock bounds and reflection paths. A carried gem belongs to a player until banked, spilled or released on departure. Carried value reduces speed. The server ranks players by banked value, including eliminated players. A five-point ruby appears at 35 seconds.
 
 The first three synchronized entities represent shoreline mirrors. Each eliminated player can reserve one mirror per sweep, and each mirror can be turned once per sweep. The server recomputes the target sweep to allow at least 1.2 seconds of preview and rejects stale requests. Cover blocks direct and reflected beams. The dock protects runners and each sweep can cost at most one heart.
+
+## Games with timed actions
+
+The shared party registry drives the 20-game ballot, guide, rotation and random draw. The room dispatches actions to the active rules module under `server/minigames/`. Each action is checked against the participant, role, round and current game state. The shared helpers describe valid choices for the HTML panel in `client/choice-controls.js` and map inputs to actions. Phaser renders each board in its own view. These games disable walking input.
+
+- **Stack Shack** uses the simulation clock to place a moving room on each player's tower. The server compares the loaded center against the previous roof, records overhangs and resolves votes for the next room. Standings compare floor count, then centered drops.
+- **Echo Orchard** publishes one beat at a time. The server keeps the full tune and each player's answer private until the reveal. A private `echoAnswer` message restores the accepted prefix on reconnect. Round, verse and note position checks prevent duplicates. During the reveal, a rotating eliminated player may insert one ghost into the next playback. The browser lowers the music for the fruit sounds. The same beat and ghost cues are visible with sound muted.
+- **Moonshot** stores bounded aim vectors from board drags. All ships launch on the same clock. The server integrates both gravity sources, contacts and star collection using the trajectory helpers in `shared/moon.js`. An eliminated pilot chooses an orbit before the next aim period. The server checks the landing radius at the end of each flight.
+- **Deep Dive** runs six 7.2-second dives. The server keeps the strike time private until the 920 ms warning. It locks pearl placements at 2.6 seconds, computes haul from depth and banks only trips that finish by the strike. The nested `DiveState` and `EchoState` schemas group game-specific data separately from the party's top-level fields.
+- **Patchwork Panic** validates quarter turns and locks the first stitch on each piece. The reveal compares the final rotation with the target, charges a heart for misses and tallies fits. Votes from eliminated participants determine the next piece.
+- **Shutter Safari** evaluates every subject's position at shutter time. Film counts guard against replaying an exposure. Players who finish their film can call a bird when the board is clear of birds and their cooldown has expired.
+- **Pinball Panic** resolves circular goal contacts, flipper direction, protected goals and bumper pulses in short simulation steps. The server groups eliminations within a tick before ranking survival.
 
 ## Local music
 

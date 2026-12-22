@@ -13,6 +13,13 @@ export const WIND_BURST = 8;
 export const WIND_PER_SECOND = 30;
 const rocks = 'Once out, tap or click the board to throw a rock. You can also aim with WASD or arrows and press Enter.';
 export const GAME_HELP = {
+  dive: 'You dive automatically. Deeper pearls pay more, but it takes longer to swim back. Tap Surface or press Space to bank your haul before the shark strikes. Two bites and you’re out. Place gold pearls to tempt other divers.',
+  patch: 'Rotate the patch to fit the hole, then Stitch. Tap the buttons or use left, right and Enter. You have three hearts. Once out, vote on the next pattern.',
+  safari: 'Tap the board or press Space to snap a photo. Time your eight shots to catch rare animals in the center of the frame. Once you’re out of film, whistle to attract a rare bird.',
+  pinball: 'Defend your goal with the left and right flippers. Tap the buttons or use A and D or the arrow keys. Once out, activate a bumper to send the ball toward another player.',
+  stack: 'Tap the board or Drop, or press Space, to stack a room. Aim for the center. A miss costs a heart. Build the most floors in ten tries. Centered landings break ties. Once out, vote on the next room.',
+  echo: 'Watch the trees light up. Repeat the tune by tapping the trees or pressing 1–4. Skip hollow ghost fruit. A wrong verse costs a heart. Once out, take turns choosing a ghost for the next verse.',
+  moon: 'Drag back from your ship and release to aim. Everyone launches at once. Curve around the planet to collect stars. Finish outside the ring and lose a shield. Once out, take turns choosing the moon’s orbit.',
   fuse: 'Run into someone to pass the firecracker. Use WASD, arrows or the joystick. The carrier runs faster and loses a heart at zero. You get a short shield after passing. Once out, drag across the board to blow players along that path.',
   ferry: 'Pick a boat with a tap or 1–3. Switch in secret until the bell. Riders on the busiest occupied boat lose a heart. The wave hits the first tied boat in its path. Once out, add a visible ghost before the last two seconds.',
   heist: 'Collect gems with WASD, arrows or the joystick. Bank them at the bottom dock. Heavy bags slow you down. Hide behind boats and rocks. The beam spills your bag and costs a heart. Once out, tap a mirror button or press 1–3 to redirect the light.',

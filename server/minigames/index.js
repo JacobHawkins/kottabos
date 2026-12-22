@@ -12,5 +12,13 @@ import * as bites from './bite-hunt.js';
 import * as fuse from './fuse.js';
 import * as ferry from './ferry.js';
 import * as heist from './heist.js';
+import * as stack from './stack.js';
+import * as echo from './echo.js';
+import * as moon from './moon.js';
+import * as dive from './dive.js';
+import * as patch from './patch.js';
+import * as safari from './safari.js';
+import * as pinball from './pinball.js';
 
-export const games = { platform, rope, windup, runner, pattern, rocket, maze, territory, bites, brink, fuse, ferry, heist };
+export const games = { platform, rope, windup, runner, pattern, rocket, maze, territory, bites, brink,
+  fuse, ferry, heist, stack, echo, moon, dive, patch, safari, pinball };

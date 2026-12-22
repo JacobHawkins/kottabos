@@ -1,5 +1,6 @@
 import { chromium, expect, test } from '@playwright/test';
 import { MINIGAMES } from '../../shared/party.js';
+import { GAME_HELP } from '../../shared/arcade.js';
 
 test('phone visitors can read every game guide and join directly from an invitation', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: 'chrome' });
@@ -11,7 +12,7 @@ test('phone visitors can read every game guide and join directly from an invitat
     await expect(guides.locator('summary')).toHaveText(Object.values(MINIGAMES));
     const last = guides.last();
     await last.locator('summary').tap();
-    await expect(last.locator('p')).toContainText('joystick');
+    await expect(last.locator('p')).toHaveText(GAME_HELP[Object.keys(MINIGAMES).at(-1)]);
     await host.keyboard.press('Escape');
     await host.locator('#nickname').fill('Iris');
     await host.locator('#nickname').press('Enter');

@@ -7,6 +7,13 @@ import { drawMaze } from './maze-view.js';
 import { drawFuse, fuseControls, markFusePlayer } from './fuse-view.js';
 import { drawFerry, drawFerryPlayer } from './ferry-view.js';
 import { drawHeist, markHeistPlayer } from './heist-view.js';
+import { drawStack } from './stack-view.js';
+import { drawEcho } from './echo-view.js';
+import { drawMoon, moonControls } from './moon-view.js';
+import { drawDive } from './dive-view.js';
+import { drawPatch } from './patch-view.js';
+import { drawSafari } from './safari-view.js';
+import { drawPinball } from './pinball-view.js';
 
 import { drawPattern } from './pattern-view.js';
 import { inArcade, runnerCue } from '../shared/arcade.js';
@@ -26,6 +33,9 @@ import heroes from './assets/pixel/crew.png';
 import tiles from './assets/pixel/tiles.png';
 
 const PADDING = 48;
+// These games paint their own players instead of the shared walking sprites.
+const boards = { stack: drawStack, echo: drawEcho, moon: drawMoon, dive: drawDive,
+  patch: drawPatch, safari: drawSafari, pinball: drawPinball };
 const toColor = (color) => Number.parseInt(color.replace('#', ''), 16);
 
 function createCharacter(scene, seat) {
@@ -65,9 +75,11 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       this.board = this.add.graphics();
       this.aim = rockControls(this.game.canvas, session, PADDING);
       this.wind = fuseControls(this.game.canvas, session, PADDING);
+      this.launch = moonControls(this.game.canvas, session, PADDING);
       this.events.once('shutdown', () => {
         this.aim.destroy();
         this.wind.destroy();
+        this.launch.destroy();
       });
       this.projectiles = this.add.graphics().setDepth(2000);
       this.ropeLayer = this.add.graphics();
@@ -120,6 +132,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       const rope = inRopeArena(state);
       const arcade = inArcade(state);
       const field = inFieldGame(state);
+      const drawBoard = field && boards[state.gameId];
       const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
       const width = pattern ? arena.width : rope ? COURT_WIDTH : arena.width + (arcade ? ARCADE_PAD : PADDING) * 2;
       const height = pattern ? arena.height : rope ? COURT_HEIGHT : arena.height + (arcade ? ARCADE_PAD : PADDING) * 2;
@@ -164,6 +177,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       else if (field && state.gameId === 'fuse') drawFuse(graphics, state, PADDING, arcadeNow, session.playerId);
       else if (field && state.gameId === 'ferry') drawFerry(graphics, state, PADDING, arcadeNow, session.playerId, session.ferryChoice);
       else if (field && state.gameId === 'heist') drawHeist(graphics, state, PADDING, arcadeNow, session.playerId);
+      else if (drawBoard) drawBoard(graphics, state, PADDING, arcadeNow, session.playerId, session.echoAnswer);
       else if (field) drawMaze(graphics, state, PADDING);
       else {
         this.floor.image.setVisible(true);
@@ -186,7 +200,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       }
       players.forEach((player) => {
         let character = this.characters.get(player.id);
-        if (pattern) {
+        if (pattern || drawBoard) {
           character?.container.setVisible(false);
           return;
         }
@@ -310,7 +324,13 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
   resizeObserver.observe(document.getElementById('game-container'));
   return {
     capture: (state) => scene?.capture(state),
-    destroy: () => { scene?.aim?.destroy(); scene?.wind?.destroy(); resizeObserver.disconnect(); game.destroy(true); },
+    destroy: () => {
+      scene?.aim?.destroy();
+      scene?.wind?.destroy();
+      scene?.launch?.destroy();
+      resizeObserver.disconnect();
+      game.destroy(true);
+    },
     get fps() { return scene?.fps || 0; },
     get sceneCount() { return game.scene.scenes.length; },
     get renderedCharacters() { return scene ? Object.fromEntries([...scene.characters].map(([id, value]) => [id, {

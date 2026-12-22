@@ -40,7 +40,12 @@ if (import.meta.env.DEV) {
   document.querySelector('.site-footer').insertAdjacentHTML('beforebegin', '<details id="diagnostics" hidden><summary>Local diagnostics <span id="diagnostic-summary"></span></summary><div class="diagnostic-content"><output id="diagnostic-values"></output><button id="simulate-drop" class="secondary">Test a 3-second connection drop</button><p>Development tools. Scores and floor hazards keep running while disconnected.</p></div></details>');
 }
 let session, controls, game, loadingGame, renderChoices;
-const outRoles = { fuse: 'Casting gusts', ferry: 'Placing ghosts', heist: 'Turning mirrors' };
+const outRoles = { fuse: 'Casting gusts', ferry: 'Placing ghosts', heist: 'Turning mirrors',
+  stack: 'Building crew', echo: 'Ghost keeper', moon: 'Moon pilot', dive: 'Placing pearls',
+  patch: 'Choosing patterns', safari: 'Calling wildlife', pinball: 'Triggering bumpers' };
+const stageLabels = { winding: 'WINDING', swing: 'DROP WINDOW', settle: 'LANDING', listen: 'WATCH',
+  recall: 'REPEAT', reveal: 'REVEAL', aim: 'LAUNCH IN', flight: 'IN FLIGHT', orbit: 'ORBIT PICK',
+  descend: 'DIVE TIME', danger: 'SHARK!', splash: 'REST', turn: 'SECONDS LEFT' };
 let lastRoster = '';
 let clockOffset = 0;
 const invitationCode = new URL(location.href).searchParams.get('room')?.toUpperCase() || '';
@@ -287,6 +292,8 @@ function renderOptions(state, me, host, online) {
 function renderControls(state, me, online) {
   renderChoices(state, me);
   $('party').classList.toggle('gusting', state.gameId === 'fuse' && state.phase === 'playing' && me?.participating && !me.alive);
+  $('party').classList.toggle('launching', state.gameId === 'moon' && state.phase === 'playing' &&
+    state.gameStage === 'aim' && me?.participating && me.alive);
   const rope = inRopeArena(state);
   const arcade = inArcade(state);
   const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
@@ -328,7 +335,7 @@ function renderControls(state, me, online) {
     $('rope-controls').hidden = true;
     $('game-container').setAttribute('aria-label', MINIGAMES[id] + '. ' + GAME_HELP[id]);
     $('rope-hud').hidden = false;
-    $('rope-hud').textContent = fieldStatus(state, me, session.ferryChoice);
+    $('rope-hud').textContent = fieldStatus(state, me, session);
     return;
   }
   if (arcade) { renderArcade(state, me, online); return; }
@@ -473,15 +480,17 @@ function renderClock() {
   const deadline = state.gameId === 'heist' ? state.gameEndsMs : state.stageEndsMs;
   const remaining = Math.max(0, Math.ceil((deadline - state.roundElapsedMs) / 1000));
   $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing ||
-    timed && state.gameId === 'fuse' && remaining <= 2));
+    timed && (state.gameId === 'fuse' && remaining <= 2 || state.gameStage === 'danger')));
   if (brink) {
     $('timer-value').textContent = brink.closing ? '→ ←' : Math.ceil(brink.remainingMs / 1000) + 's';
     $('timer-label').textContent = brink.closing ? 'CLOSING' : 'EDGE MOVES IN';
   } else if (timed) {
-    $('timer-value').textContent = String(remaining);
+    const warning = state.gameId === 'dive' && state.gameStage === 'danger';
+    $('timer-value').textContent = warning ? (Math.ceil((state.dive.biteAt - state.roundElapsedMs) / 100) / 10).toFixed(1)
+      : String(remaining);
     $('timer-label').textContent = state.gameId === 'fuse' ? 'FUSE POPS IN'
       : state.gameId === 'ferry' ? (state.gameStage === 'boarding' ? 'BELL IN' : 'REVEAL')
-        : state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT';
+        : stageLabels[state.gameStage] || 'SECONDS LEFT';
   } else if (state.phase === 'playing') {
     $('timer-value').textContent = String(survivors).padStart(2, '0');
     $('timer-label').textContent = 'STILL STANDING';
@@ -532,7 +541,7 @@ if (tabClaim === 'claimed') {
   });
   controls = new Controls(session, { joystick: $('joystick'), toggle: $('touch-toggle'), panel: $('touch-controls'), hint: $('touch-hint'),
     arena: $('game-container'), actionButton: $('rope-action'), secondaryButton: $('duck-action') });
-  renderChoices = setupChoices($('number-controls'), session);
+  renderChoices = setupChoices($('number-controls'), session, $('game-container'), music.playFruit);
   PLAYER_COLORS.forEach((color, i) => $('color-choice').add(new Option(colorNames[i], color)));
   $('color-choice').onchange = () => render(session.state);
   $('lock-color').onclick = () => session.send('color', $('color-choice').value);

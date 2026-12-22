@@ -20,11 +20,18 @@ Try the village ball, springs and gate on two devices. Check that a friend joini
 
 In Brink, compare a gentle push with a running collision. Watch the edge warning and try to steer back into bounds. In both survival arenas, try a throw after elimination. Scroll the phone screen, then tap a target. Only the tap should throw. Reload during flight and check the cooldown. A late spectator should have no targeting controls.
 
-Check that all 13 vote buttons fit on a phone in both orientations. Try the three games after Brink in sequential mode. Listen for the assigned themes and confirm that changing Last Ferry's song leaves Bite Hunt's song alone.
+Check that all 20 vote buttons fit on a phone in both orientations. Try the ten games after Brink in sequential mode. Listen for the assigned themes and confirm that changing Last Ferry's song leaves Bite Hunt's song alone.
 
 - In **Pass the Fuse**, tag a rival, stay together, then separate and try a return pass. Watch who loses a heart at zero. Drag a gust with a mouse and a finger after elimination. Refresh during the cooldown and check that you remain out.
 - In **Last Ferry**, change your pick before the bell and refresh. Check that a second screen reveals no living picks. Try a tied crossing in both wave directions. After losing three hearts, claim a ghost seat and check that survivors have two seconds to react.
 - In **Lighthouse Heist**, carry two gems, bank them, then get caught while carrying another. Try the shadow of a boat. Stay in play long enough to find the ruby. After elimination, try reserving the same mirror as another player and check your banked total at the end.
+- In **Stack Shack**, aim for the gold marker on a Greenhouse, compare a centered drop with an overhang and vote for a Bakery after losing three hearts.
+- In **Echo Orchard**, listen to one verse, mute the next and repeat it using just the lights. Refresh halfway through an answer. Check on a second screen that the notes stay private until reveal. Choose a ghost when out and verify that the survivors can skip it.
+- In **Moonshot**, drag back from the ship with both touch and mouse. Change your aim. Watch everyone launch together. Lose two shields and move the moon on your turn.
+- In **Deep Dive**, surface early, then stay down until the shark strikes. Verify the first haul stays banked. After two bites, change the gold pearl depth before it locks and check the bonus on another screen.
+- In **Patchwork Panic**, turn both ways and stitch a fit. Try a wrong rotation and a timeout. After elimination, choose a pattern and check the next cutout.
+- In **Shutter Safari**, take a photo with an animal in the gold strip and compare it to one near the frame edge. Use all eight shots, then whistle while another player still has film.
+- In **Pinball Panic**, try both flippers, lose two hearts and trigger a bumper. Watch the warning and the deflection on another screen. Check the goal markers with twelve seats.
 
 ## Acceptance sheet (owner fills in)
 
@@ -51,7 +58,7 @@ Two-minute reservations begin when the server detects disconnection. Background 
 
 ## Minigame playtest
 
-For Draw the Pattern, trace a full outline on a keyboard and a phone, try submitting a partial outline, and check accuracy, ties and timeout. Look for the five-point star. Try a large closed house on a different prompt and look for +1 creativity. Try a straight line as a control. Refresh mid-trace and verify the trail returns. Vote for each game, then let 13 ballots expire without votes to check the rotation. Record the player count, devices/browsers and whether participants used separate networks.
+For Draw the Pattern, trace a full outline on a keyboard and a phone, try submitting a partial outline, and check accuracy, ties and timeout. Look for the five-point star. Try a large closed house on a different prompt and look for +1 creativity. Try a straight line as a control. Refresh mid-trace and verify the trail returns. Vote for each game, then let 20 ballots expire without votes to check the rotation. Record the player count, devices/browsers and whether participants used separate networks.
 
 - Track the eight symbols on a phone and a desktop. Compare the first few jumps with the faster end of a round.
 - In **Wind-up Rally**, compare rapid clicks and taps on **Wind!** with the count. Focus the button and press Space and Enter. Neither key nor tapping the track should add a wind. Refresh during winding and during the race.

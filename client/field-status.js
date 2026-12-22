@@ -1,6 +1,13 @@
 import { GUST_COOLDOWN_MS } from '../shared/fuse.js';
 import { MIRRORS, heistAction, onDock, sheltered } from '../shared/heist.js';
 import { BOAT_NAMES, GHOST_LOCK_MS } from '../shared/ferry.js';
+import { stackStatus } from '../shared/stack.js';
+import { echoStatus } from '../shared/echo.js';
+import { moonStatus } from '../shared/moon.js';
+import { diveStatus } from '../shared/dive.js';
+import { patchStatus } from '../shared/patch.js';
+import { safariStatus } from '../shared/safari.js';
+import { pinballStatus } from '../shared/pinball.js';
 
 export function fuseStatus(state, me) {
   if (!me?.participating) return 'Spectating';
@@ -46,11 +53,18 @@ export function ferryStatus(state, me, choice) {
   return [choice == null ? 'Pick a boat' : 'Pick saved', lives, wave].join(' · ');
 }
 
-export function fieldStatus(state, me, choice) {
+export function fieldStatus(state, me, session) {
   if (!me?.participating) return 'Spectating';
   if (state.gameId === 'fuse') return fuseStatus(state, me);
-  if (state.gameId === 'ferry') return ferryStatus(state, me, choice);
+  if (state.gameId === 'ferry') return ferryStatus(state, me, session.ferryChoice);
   if (state.gameId === 'heist') return heistStatus(state, me);
+  if (state.gameId === 'stack') return stackStatus(state, me);
+  if (state.gameId === 'echo') return echoStatus(state, me, session.echoAnswer);
+  if (state.gameId === 'moon') return moonStatus(state, me);
+  if (state.gameId === 'dive') return diveStatus(state, me);
+  if (state.gameId === 'patch') return patchStatus(state, me);
+  if (state.gameId === 'safari') return safariStatus(state, me);
+  if (state.gameId === 'pinball') return pinballStatus(state, me);
   if (state.gameId === 'maze') {
     if (me.finishedAtMs >= 0) return `Finished in ${(me.finishedAtMs / 1000).toFixed(2)}s`;
     if (!me.alive) return `Gave up · Best ${me.distance}%`;
