@@ -7,6 +7,7 @@ import { drawMaze } from './maze-view.js';
 import { drawFuse, fuseControls, markFusePlayer } from './fuse-view.js';
 import { drawFerry, drawFerryPlayer } from './ferry-view.js';
 import { drawHeist, markHeistPlayer } from './heist-view.js';
+import { drawGhosts } from './ghosts-view.js';
 import { drawStack } from './stack-view.js';
 import { drawEcho } from './echo-view.js';
 import { drawMoon, moonControls } from './moon-view.js';
@@ -177,6 +178,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       else if (field && state.gameId === 'fuse') drawFuse(graphics, state, PADDING, arcadeNow, session.playerId);
       else if (field && state.gameId === 'ferry') drawFerry(graphics, state, PADDING, arcadeNow, session.playerId, session.ferryChoice);
       else if (field && state.gameId === 'heist') drawHeist(graphics, state, PADDING, arcadeNow, session.playerId);
+      else if (field && state.gameId === 'ghosts') drawGhosts(graphics, state, PADDING, arcadeNow, session.playerId, this.projectiles);
       else if (drawBoard) drawBoard(graphics, state, PADDING, arcadeNow, session.playerId, session.echoAnswer);
       else if (field) drawMaze(graphics, state, PADDING);
       else {

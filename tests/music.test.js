@@ -83,6 +83,7 @@ test('each game loops uninterrupted through results, voting and waiting until an
     fuse: 'DK-Racing', ferry: 'dk-walrus', heist: 'zelda-deku',
     stack: 'banjo-peak', echo: 'smash-yoshi', moon: 'dragon-ball-z',
     dive: 'dk-walrus', patch: 'Mario-Castle', safari: 'hunter-x-hunter', pinball: 'full-metal',
+    ghosts: 'ghost-fighter',
   };
   assert.equal(audio.loop, true);
   for (const game of GAME_CHOICES) {
@@ -173,7 +174,7 @@ test('games sharing a song keep independent overrides across rejoin', t => {
   const page = openPage();
   for (const [game, original] of [['fuse', 'maze'], ['ferry', 'bites'], ['heist', 'pattern'],
     ['stack', 'runner'], ['echo', 'brink'], ['moon', 'rocket'], ['dive', 'bites'],
-    ['patch', 'rope'], ['safari', 'territory'], ['pinball', 'windup']]) {
+    ['patch', 'rope'], ['safari', 'territory'], ['pinball', 'windup'], ['ghosts', 'platform']]) {
     page.show('intro', game);
     const song = page.audio.src;
     page.choose('castle');

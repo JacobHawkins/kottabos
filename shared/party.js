@@ -1,9 +1,13 @@
-export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
+const freeForAll = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
   windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern',
   rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt', brink: 'Brink',
   fuse: 'Pass the Fuse', ferry: 'Last Ferry', heist: 'Lighthouse Heist',
   stack: 'Stack Shack', echo: 'Echo Orchard', moon: 'Moonshot',
   dive: 'Deep Dive', patch: 'Patchwork Panic', safari: 'Shutter Safari', pinball: 'Pinball Panic' });
+
+const coOp = Object.freeze({ ghosts: 'Ghostlight Guild' });
+export const GAME_CATEGORIES = Object.freeze({ 'Free-for-all': freeForAll, 'Co-op': coOp });
+export const MINIGAMES = Object.freeze(Object.assign({}, ...Object.values(GAME_CATEGORIES)));
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
 export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
 export const INTRO_MS = 8000;
@@ -11,6 +15,10 @@ export const RESULTS_MS = 6000;
 export const VOTE_MS = 5000;
 export const DISBAND_CODE = 4012;
 export const KICK_CODE = 4011;
+
+export function isCoop(gameId) {
+  return Object.hasOwn(coOp, gameId);
+}
 
 export function canChooseColor(phase) {
   return ['lobby', 'gameVote', 'waiting'].includes(phase);

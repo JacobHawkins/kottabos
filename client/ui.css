@@ -101,6 +101,7 @@ button:active:enabled { filter: brightness(.92); transform: translateY(2px); }
 .icon-patch { background-position: 66.6667% 0; }
 .icon-safari { background-position: 83.3333% 0; }
 .icon-pinball { background-position: 100% 0; }
+.icon-ghosts { background: url('/client/assets/pixel/ghosts.svg') center / contain no-repeat; }
 .icon-book { background-position: 0 100%; }
 .icon-games { background-position: 25% 100%; }
 .icon-music { background-position: 50% 100%; }
@@ -330,6 +331,7 @@ select:disabled { opacity: .9; }
 .handbook ol { padding-left: 1.5em; }
 .handbook li, #game-list p { margin-bottom: 16px; font-size: 15px; line-height: 1.6; }
 .handbook li::marker, .handbook strong { color: var(--gold); }
+#game-list h3 { color: var(--gold); }
 #game-list details { border-top: 1px solid var(--line); }
 #game-list summary, #intro-title { display: flex; align-items: center; gap: 12px; }
 #game-list summary { min-height: 48px; font-weight: 600; list-style: none; }
@@ -409,11 +411,13 @@ select:disabled { opacity: .9; }
   background: url('/client/assets/pixel/crew.png') var(--portrait) 0 / 1600% 5000% no-repeat;
 }
 #color-preview { box-shadow: 0 3px var(--player-color); }
-.intermission tr[data-winner=true] td::before { background-position-y: calc(4400% / 49); }
+.intermission tr[data-winner=true] td::before,
+#team-results [data-winner=true] .avatar::before { background-position-y: calc(4400% / 49); }
 @media (prefers-reduced-motion: no-preference) {
   #color-preview { animation: walk 640ms steps(1) infinite; }
   .join-panel::before, .join-panel::after { animation: greet 3s steps(24, jump-none) infinite; }
-  .intermission tr[data-winner=true] td::before { animation: cheer 560ms steps(1) infinite; }
+  .intermission tr[data-winner=true] td::before,
+  #team-results [data-winner=true] .avatar::before { animation: cheer 560ms steps(1) infinite; }
   .avatar::before { animation: blink 4s steps(1) infinite; }
   .player-row:nth-child(even) .avatar::before { animation-delay: -1.7s; }
 }
@@ -599,11 +603,29 @@ select:disabled { opacity: .9; }
   background: url('/client/assets/pixel/cup.png') center / contain no-repeat;
   image-rendering: pixelated;
 }
+#results-panel.coop #result-text::before { background-image: url('/client/assets/pixel/ghosts.svg'); }
+#team-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+  margin: 22px 0 0;
+}
+#team-results li { display: grid; justify-items: center; text-align: center; gap: 6px; font-weight: 600; }
+#team-results li[data-winner=true] { color: var(--gold); }
+#team-results small { color: var(--muted); }
+@media (max-width: 650px), (max-height: 480px) {
+  #team-results { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 7px; margin-top: 10px; font-size: 13px; }
+  #team-results li { gap: 2px; }
+  #team-results .avatar { margin-top: 30px; width: 24px; height: 3px; }
+  #team-results .avatar::before { width: 32px; height: 32px; top: -30px; left: -4px; }
+}
 .in-session .masthead { position: sticky; top: 0; min-height: 52px; z-index: 3; }
 .in-session .party-sidebar, .in-session:not(.is-playing) :is(.play-area,.arena-footer) { display: none; }
 .in-session #party { display: block; max-width: 860px; margin: auto; width: 100%; }
 .intermission, .vote-panel { padding: clamp(18px,3.5vw,36px); overflow-wrap: anywhere; }
-.intermission h2, .vote-panel h2 { margin-bottom: 12px; }
+.intermission h2 { margin-bottom: 12px; }
 .intermission p, .vote-panel p { line-height: 1.6; color: var(--muted); margin-bottom: 20px; }
 .intermission table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
 .intermission td, .intermission th { padding: 10px 4px; border-bottom: 1px solid #b9c3bd3f; overflow-wrap: anywhere; }
@@ -620,6 +642,15 @@ select:disabled { opacity: .9; }
 }
 #final-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 #skip-all { margin-top: 8px; }
+.vote-group h2 { color: var(--gold); font-size: 19px; margin-bottom: 8px; }
+.vote-group + .vote-group { margin-top: 14px; }
+.vote-group:has(button:only-child) { display: flex; align-items: center; gap: 14px; }
+.vote-group:has(button:only-child) h2 { color: #a7ffe5; margin: 0; }
+.vote-group:has(button:only-child) .vote-options { flex: 1; }
+.vote-options button:only-child { grid-column: 1 / -1; }
+.vote-options button:only-child[aria-pressed=false] {
+  background: #493976; border-color: #bdabfb; box-shadow: inset 0 -3px #312654;
+}
 .vote-options { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vote-options button {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -657,7 +688,9 @@ select:disabled { opacity: .9; }
   .vote-options button { font-size: 14px; padding: 7px 10px; gap: 6px; min-height: 44px; }
   .vote-options small { font-size: 12px; }
   .vote-panel p { margin-bottom: 12px; line-height: 1.35; font-size: 13px; }
-  .intermission h2, .vote-panel h2 { font-size: 21px; margin-bottom: 6px; }
+  .intermission h2 { font-size: 21px; margin-bottom: 6px; }
+  .vote-group h2 { font-size: 16px; margin-bottom: 5px; }
+  .vote-group + .vote-group { margin-top: 8px; }
   .intermission table { font-size: 13px; }
   .intermission td[data-portrait]::before { display: block; width: 24px; height: 24px; }
   .pattern-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
@@ -675,7 +708,8 @@ select:disabled { opacity: .9; }
   .vote-panel { padding: 12px; }
   #party[data-phase=gameVote] .vote-options .icon, #vote-hint { display: none; }
   #party[data-phase=gameVote] .vote-options button { min-height: 46px; gap: 2px; padding: 3px 5px; }
-  .vote-panel h2 { font-size: 18px; }
+  .vote-group h2 { font-size: 15px; margin-bottom: 4px; }
+  .vote-group + .vote-group { margin-top: 5px; }
   #vote-color { margin-top: 8px; }
 }
 @media(max-width: 370px), (max-width: 649px) and (max-height: 739px) {
@@ -702,7 +736,16 @@ select:disabled { opacity: .9; }
   #skip-all { margin: 0; }
   #party[data-phase=gameVote] .vote-options { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
   #party[data-phase=gameVote] .vote-options button { justify-content: space-between; font-size: clamp(11px,1.8vw,13px); min-height: 44px; }
-  #vote-title { display: none; }
+  #party[data-phase=gameVote] .vote-panel { padding: 8px 12px; }
+}
+/* On short phones the timer shares the co-op row to keep all 21 picks in reach. */
+@media(max-height: 370px) and (orientation: landscape) {
+  #party[data-phase=gameVote] .arena-column { position: relative; }
+  #party[data-phase=gameVote] .arena-heading { position: absolute; top: 11px; right: 13px; }
+  #party[data-phase=gameVote] .arena-heading > div:first-child { display: none; }
+  #party[data-phase=gameVote] .vote-group:first-child { padding-right: 110px; }
+  #party[data-phase=gameVote] .vote-group + .vote-group { margin-top: 2px; }
+  #party[data-phase=gameVote] .vote-options { gap: 3px; }
 }
 
 /* Keep every live board, timer and action within the available viewport. */

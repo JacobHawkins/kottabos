@@ -8,6 +8,24 @@ import { diveStatus } from '../shared/dive.js';
 import { patchStatus } from '../shared/patch.js';
 import { safariStatus } from '../shared/safari.js';
 import { pinballStatus } from '../shared/pinball.js';
+import { ghostTeams } from '../shared/ghosts.js';
+
+function ghostStatus(state, me) {
+  const { caught, total, required } = state.ghosts;
+  const count = `${caught}/${total} caught · `;
+  if (!me?.participating) return count + 'Spectating';
+  if (Object.values(state.players).filter(p => p.connected && p.participating).length < 2) {
+    return count + 'A teammate needs to reconnect';
+  }
+  const teams = ghostTeams(state);
+  const mine = teams.find(t => t.catcher === me || t.lights.includes(me));
+  if (mine?.catcher) return count + (mine.catcher === me ? 'Trapping! Stay in the ring' : 'Keep your light on the ghost!');
+  if (state.gameStage === 'royal' && (!mine || mine.lights.length < required)) {
+    return count + `Crowned ghost · Gather ${required} players`;
+  }
+  if (mine) return count + (mine.lights.length < required ? 'Frozen! A friend can trap it' : 'Step into the ring');
+  return count + (teams.some(t => t.frozen && !t.catcher) ? 'Enter a lit ring to trap a ghost' : 'Move near a ghost to freeze it');
+}
 
 export function fuseStatus(state, me) {
   if (!me?.participating) return 'Spectating';
@@ -54,6 +72,7 @@ export function ferryStatus(state, me, choice) {
 }
 
 export function fieldStatus(state, me, session) {
+  if (state.gameId === 'ghosts') return ghostStatus(state, me);
   if (!me?.participating) return 'Spectating';
   if (state.gameId === 'fuse') return fuseStatus(state, me);
   if (state.gameId === 'ferry') return ferryStatus(state, me, session.ferryChoice);

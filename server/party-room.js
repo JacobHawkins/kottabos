@@ -4,7 +4,7 @@ import { Room, ServerError } from '@colyseus/core';
 import { PartyState, PlayerState, Standing } from './state.js';
 import { MAX_PLAYERS, PATCH_HZ, PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
 import { normalizeInput } from '../shared/movement.js';
-import { canChooseColor, canMoveInParty, KICK_CODE, DISBAND_CODE, GAME_CHOICES, GAME_SELECTION, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
+import { canChooseColor, canMoveInParty, isCoop, KICK_CODE, DISBAND_CODE, GAME_CHOICES, GAME_SELECTION, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
 import { games } from './minigames/index.js';
 import { openVillage, placeInLobby, updateVillage } from './lobby.js';
 import { winningChoice } from './voting.js';
@@ -422,6 +422,16 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     }
 
     publishStandings(result) {
+      if (isCoop(this.state.gameId)) {
+        for (const entry of this.roundGame.entries) {
+          const points = result.pointsByPlayer[entry.id] ?? 0;
+          const team = result.winnerIds.includes(entry.id) ? 'Team win' : 'Team loss';
+          const outcome = !this.state.players.has(entry.id) ? 'Left round'
+            : points ? team + ' · ' + result.metricsByPlayer[entry.id].label : 'Round canceled';
+          this.state.standings.push(new Standing({ ...entry, place: 0, points, outcome }));
+        }
+        return;
+      }
       // Points strictly increase with placement. Sort the actual awards so a
       // post-game role (e.g. throwing rocks after finishing) cannot change rank.
       const rows = this.roundGame.entries.map(entry => {

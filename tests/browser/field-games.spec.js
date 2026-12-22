@@ -102,7 +102,35 @@ async function bites(page, room, me) {
   await expect(hud).toContainText('Your bites ' + me.fieldScore + ' pts');
 }
 
-for (const [gameId, play] of Object.entries({ maze, territory, bites })) {
+async function ghosts(page, room, me) {
+  const state = room.state;
+  const partner = [...state.players.values()].find(p => p.id !== me.id);
+  const hud = page.locator('#rope-hud');
+  await expect(page.locator('#timer-label')).toHaveText('MIDNIGHT IN');
+  await expect(hud).toContainText('0/7 caught');
+  await nudgeRight(page, me, 28);
+  // Let the partner find and freeze a moving wisp, then bring the phone
+  // player into flashlight range without standing on the trap.
+  const wisp = state.entities[0];
+  let seq = 0;
+  const bot = setInterval(() => {
+    const x = wisp.x - partner.x, y = wisp.y - partner.y;
+    const distance = Math.hypot(x, y);
+    if (distance > 28) room.send('input', { x: x / distance, y: y / distance, seq: ++seq });
+  }, 33);
+  try {
+    await expect.poll(() => Math.hypot(wisp.x - partner.x, wisp.y - partner.y)).toBeLessThan(40);
+  } finally { clearInterval(bot); }
+  await walkTo(page, me, 'x', wisp.x + (wisp.x < 288 ? 86 : -86));
+  await walkTo(page, me, 'y', wisp.y);
+  await expect(hud).toContainText('1/7 caught');
+  await expect.poll(() => state.entities[0]?.id).not.toBe(wisp.id);
+  await page.reload();
+  await expect(hud).toContainText('1/7 caught');
+  await expect(page.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');
+}
+
+for (const [gameId, play] of Object.entries({ maze, territory, bites, ghosts })) {
   test(MINIGAMES[gameId] + ' starts by vote and responds to player movement', async ({ baseURL }) => {
     const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
     let room;
