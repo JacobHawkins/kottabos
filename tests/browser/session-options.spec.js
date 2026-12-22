@@ -8,7 +8,9 @@ test('phone visitors can read every game guide and join directly from an invitat
     const host = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
     await host.goto(baseURL);
     await host.getByRole('button', { name: 'Minigames' }).tap();
-    const guides = host.locator('#game-list details');
+    const category = host.locator('#game-list section').filter({ has: host.getByRole('heading', { name: 'Free-for-all (20)' }) });
+    await expect(category.getByRole('heading')).toBeInViewport({ ratio: 1 });
+    const guides = category.locator('details');
     await expect(guides.locator('summary')).toHaveText(Object.values(MINIGAMES));
     const last = guides.last();
     await last.locator('summary').tap();
@@ -48,6 +50,7 @@ test('an empty ballot pauses until the first phone vote immediately chooses the 
       await expect(page.locator('#timer-value')).toHaveText('PAUSED');
       await expect(page.locator('#timer-label')).toHaveText('FIRST VOTE WINS');
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
+      await expect(page.locator('#phase-label')).toHaveText('Free-for-all');
     }
     await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
     await expect(guest.locator('#timer-value')).toBeInViewport({ ratio: 1 });

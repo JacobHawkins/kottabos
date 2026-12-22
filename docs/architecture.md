@@ -202,7 +202,9 @@ The first three synchronized entities represent shoreline mirrors. Each eliminat
 
 ## Games with timed actions
 
-The shared party registry drives the 20-game ballot, guide, rotation and random draw. The room dispatches actions to the active rules module under `server/minigames/`. Each action is checked against the participant, role, round and current game state. The shared helpers describe valid choices for the HTML panel in `client/choice-controls.js` and map inputs to actions. Phaser renders each board in its own view. These games disable walking input.
+`GAME_CATEGORIES` in `shared/party.js` groups all 20 current games under **Free-for-all**. The guide lists games by category and the ballot shows the category when there is only one. The flat `MINIGAMES` and `GAME_CHOICES` exports preserve the same IDs and order for voting, sequential play and random draws.
+
+The room dispatches actions to the active rules module under `server/minigames/`. Each action is checked against the participant, role, round and current game state. The shared helpers describe valid choices for the HTML panel in `client/choice-controls.js` and map inputs to actions. Phaser renders each board in its own view. These games disable walking input.
 
 - **Stack Shack** uses the simulation clock to place a moving room on each player's tower. The server compares the loaded center against the previous roof, records overhangs and resolves votes for the next room. Standings compare floor count, then centered drops.
 - **Echo Orchard** publishes one beat at a time. The server keeps the full tune and each player's answer private until the reveal. A private `echoAnswer` message restores the accepted prefix on reconnect. Round, verse and note position checks prevent duplicates. During the reveal, a rotating eliminated player may insert one ghost into the next playback. The browser lowers the music for the fruit sounds. The same beat and ghost cues are visible with sound muted.

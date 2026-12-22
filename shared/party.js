@@ -1,9 +1,12 @@
-export const MINIGAMES = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
+const freeForAll = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
   windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern',
   rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt', brink: 'Brink',
   fuse: 'Pass the Fuse', ferry: 'Last Ferry', heist: 'Lighthouse Heist',
   stack: 'Stack Shack', echo: 'Echo Orchard', moon: 'Moonshot',
   dive: 'Deep Dive', patch: 'Patchwork Panic', safari: 'Shutter Safari', pinball: 'Pinball Panic' });
+
+export const GAME_CATEGORIES = Object.freeze({ 'Free-for-all': freeForAll });
+export const MINIGAMES = Object.freeze(Object.assign({}, ...Object.values(GAME_CATEGORIES)));
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
 export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
 export const INTRO_MS = 8000;

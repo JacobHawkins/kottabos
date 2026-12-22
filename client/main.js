@@ -3,7 +3,7 @@ import { Controls } from './controls.js';
 import { setupChoices } from './choice-controls.js';
 import { fieldStatus } from './field-status.js';
 import { renderPatternGallery } from './pattern-view.js';
-import { canChooseColor, MINIGAMES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
+import { canChooseColor, MINIGAMES, GAME_CATEGORIES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
 import { inArcade, GAME_HELP, nextFuelSide, SPEED_SHOT_MS } from '../shared/arcade.js';
 import { setupMusic } from './music.js';
 import { setupTitle } from './title.js';
@@ -66,15 +66,27 @@ function gameIcon(id) {
   return icon;
 }
 
-for (const id of GAME_CHOICES) {
-  const entry = document.createElement('details');
-  const title = document.createElement('summary');
-  title.append(gameIcon(id), MINIGAMES[id]);
-  const body = document.createElement('p');
-  body.textContent = GAME_HELP[id];
-  entry.append(title, body);
-  $('game-list').append(entry);
+const categories = Object.keys(GAME_CATEGORIES);
+const ballotTitle = categories.length === 1 ? categories[0] : 'Game vote';
+for (const category of categories) {
+  const games = Object.entries(GAME_CATEGORIES[category]);
+  const section = document.createElement('section');
+  const heading = document.createElement('h3');
+  heading.textContent = `${category} (${games.length})`;
+  section.append(heading);
+  for (const [id, name] of games) {
+    const entry = document.createElement('details');
+    const title = document.createElement('summary');
+    title.append(gameIcon(id), name);
+    const body = document.createElement('p');
+    body.textContent = GAME_HELP[id];
+    entry.append(title, body);
+    section.append(entry);
+  }
+  $('game-list').append(section);
+}
 
+for (const id of GAME_CHOICES) {
   const button = document.createElement('button');
   button.className = 'secondary';
   button.dataset.choice = id;
@@ -436,7 +448,7 @@ function render(state) {
     const guide = lobbyGuide(state);
     if (guide !== villageGuide.textContent) villageGuide.textContent = guide;
   } else $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : 'Party session';
-  $('phase-label').textContent = { lobby: 'Party lobby', gameVote: 'Game vote', intro: 'How to play',
+  $('phase-label').textContent = { lobby: 'Party lobby', gameVote: ballotTitle, intro: 'How to play',
     waiting: 'Waiting for players', countdown: MINIGAMES[state.gameId], playing: MINIGAMES[state.gameId], results: 'Round results', final: 'Final leaderboard' }[state.phase];
   $('phase-label').dataset.phase = state.phase;
   if (gallery) $('phase-label').textContent = 'Shape results';

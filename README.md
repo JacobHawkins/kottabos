@@ -1,6 +1,6 @@
 # PlayBlast
 
-PlayBlast is a browser party game for **two to twelve people**. Create a private party, share its code, and play 20 minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
+PlayBlast is a browser party game for **two to twelve people**. All 20 minigames are **Free-for-all**. Everyone competes for their own score across rounds. Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
 
 **Play:** [playblast.onrender.com](https://playblast.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 

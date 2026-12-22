@@ -330,6 +330,7 @@ select:disabled { opacity: .9; }
 .handbook ol { padding-left: 1.5em; }
 .handbook li, #game-list p { margin-bottom: 16px; font-size: 15px; line-height: 1.6; }
 .handbook li::marker, .handbook strong { color: var(--gold); }
+#game-list h3 { color: var(--gold); }
 #game-list details { border-top: 1px solid var(--line); }
 #game-list summary, #intro-title { display: flex; align-items: center; gap: 12px; }
 #game-list summary { min-height: 48px; font-weight: 600; list-style: none; }
