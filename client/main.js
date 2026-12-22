@@ -3,7 +3,7 @@ import { Controls } from './controls.js';
 import { setupChoices } from './choice-controls.js';
 import { fieldStatus } from './field-status.js';
 import { renderPatternGallery } from './pattern-view.js';
-import { canChooseColor, MINIGAMES, GAME_CATEGORIES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
+import { canChooseColor, isCoop, MINIGAMES, GAME_CATEGORIES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
 import { inArcade, GAME_HELP, nextFuelSide, SPEED_SHOT_MS } from '../shared/arcade.js';
 import { setupMusic } from './music.js';
 import { setupTitle } from './title.js';
@@ -66,36 +66,44 @@ function gameIcon(id) {
   return icon;
 }
 
-const categories = Object.keys(GAME_CATEGORIES);
-const ballotTitle = categories.length === 1 ? categories[0] : 'Game vote';
-for (const category of categories) {
-  const games = Object.entries(GAME_CATEGORIES[category]);
+// Put the smaller co-op section first so it stays visible on short screens.
+for (const [category, group] of Object.entries(GAME_CATEGORIES).reverse()) {
+  const games = Object.entries(group);
   const section = document.createElement('section');
   const heading = document.createElement('h3');
   heading.textContent = `${category} (${games.length})`;
   section.append(heading);
+  const ballot = document.createElement('section');
+  ballot.className = 'vote-group';
+  const title = document.createElement('h2');
+  title.textContent = category;
+  const options = document.createElement('div');
+  options.className = 'vote-options';
+  options.setAttribute('role', 'group');
+  options.setAttribute('aria-label', category);
+  ballot.append(title, options);
   for (const [id, name] of games) {
     const entry = document.createElement('details');
-    const title = document.createElement('summary');
-    title.append(gameIcon(id), name);
+    const summary = document.createElement('summary');
+    summary.append(gameIcon(id), name);
     const body = document.createElement('p');
     body.textContent = GAME_HELP[id];
-    entry.append(title, body);
+    entry.append(summary, body);
     section.append(entry);
+
+    const button = document.createElement('button');
+    button.className = 'secondary';
+    button.dataset.choice = id;
+    const label = document.createElement('span');
+    label.textContent = name;
+    button.append(gameIcon(id), label, document.createElement('small'));
+    button.onclick = () => session.send('vote', { phase: 'gameVote', round: session.state.round, choice: id });
+    options.append(button);
   }
   $('game-list').append(section);
+  $('vote-options').append(ballot);
 }
-
-for (const id of GAME_CHOICES) {
-  const button = document.createElement('button');
-  button.className = 'secondary';
-  button.dataset.choice = id;
-  const label = document.createElement('span');
-  label.textContent = MINIGAMES[id];
-  button.append(gameIcon(id), label, document.createElement('small'));
-  button.onclick = () => session.send('vote', { phase: 'gameVote', round: session.state.round, choice: id });
-  $('vote-options').append(button);
-}
+const voteButtons = $('vote-options').querySelectorAll('button');
 
 // Each color has its own column. CSS selects a pose by changing rows.
 function setCharacter(target, color) {
@@ -237,6 +245,26 @@ function renderRoster(state) {
   }));
   $('player-count').textContent = `${players.length} / ${MAX_PLAYERS}`;
   const final = state.phase === 'final';
+  if (state.phase === 'results') {
+    const coop = isCoop(state.gameId);
+    $('results-panel').classList.toggle('coop', coop);
+    $('standings').closest('table').hidden = coop;
+    $('team-results').hidden = !coop;
+    if (coop) {
+      $('team-results').replaceChildren(...state.standings.map(entry => {
+        const member = document.createElement('li');
+        member.dataset.winner = String(state.winnerIds.includes(entry.id));
+        const portrait = document.createElement('span');
+        portrait.className = 'avatar';
+        setCharacter(portrait, entry.color);
+        const award = document.createElement('small');
+        award.textContent = entry.points ? '+' + entry.points : entry.outcome;
+        member.append(portrait, entry.name, award);
+        return member;
+      }));
+      return;
+    }
+  }
   if (final || state.phase === 'results') {
     const table = final ? $('final-standings') : $('standings');
     table.replaceChildren(...state.standings.map(entry => {
@@ -292,7 +320,7 @@ function renderOptions(state, me, host, online) {
     ? 'Change your vote until time runs out. With no votes, the party pauses.'
     : 'Take a break or pick a game. The first vote starts the next round.';
   if ($('vote-hint').textContent !== hint) $('vote-hint').textContent = hint;
-  for (const button of $('vote-options').children) {
+  for (const button of voteButtons) {
     const choice = button.dataset.choice;
     const count = Object.values(state.players).filter(p => p.vote === choice).length;
     const total = count === 1 ? '1 vote' : count + ' votes';
@@ -448,7 +476,7 @@ function render(state) {
     const guide = lobbyGuide(state);
     if (guide !== villageGuide.textContent) villageGuide.textContent = guide;
   } else $('round-label').textContent = active ? `Round ${state.sessionRound} · ${state.mapName}` : 'Party session';
-  $('phase-label').textContent = { lobby: 'Party lobby', gameVote: ballotTitle, intro: 'How to play',
+  $('phase-label').textContent = { lobby: 'Party lobby', gameVote: 'Game vote', intro: 'How to play',
     waiting: 'Waiting for players', countdown: MINIGAMES[state.gameId], playing: MINIGAMES[state.gameId], results: 'Round results', final: 'Final leaderboard' }[state.phase];
   $('phase-label').dataset.phase = state.phase;
   if (gallery) $('phase-label').textContent = 'Shape results';
@@ -496,7 +524,7 @@ function renderClock() {
   const deadline = state.gameId === 'heist' ? state.gameEndsMs : state.stageEndsMs;
   const remaining = Math.max(0, Math.ceil((deadline - state.roundElapsedMs) / 1000));
   $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing ||
-    timed && (state.gameId === 'fuse' && remaining <= 2 || state.gameStage === 'danger')));
+    timed && (state.gameId === 'fuse' && remaining <= 2 || state.gameId === 'ghosts' && remaining <= 10 || state.gameStage === 'danger')));
   const paused = state.phase === 'gameVote' && state.phaseEndsAt === 0;
   $('timer-value').classList.toggle('paused', paused);
   if (paused) {
@@ -510,6 +538,7 @@ function renderClock() {
     $('timer-value').textContent = warning ? (Math.ceil((state.dive.biteAt - state.roundElapsedMs) / 100) / 10).toFixed(1)
       : String(remaining);
     $('timer-label').textContent = state.gameId === 'fuse' ? 'FUSE POPS IN'
+      : state.gameId === 'ghosts' ? 'MIDNIGHT IN'
       : state.gameId === 'ferry' ? (state.gameStage === 'boarding' ? 'BELL IN' : 'REVEAL')
         : stageLabels[state.gameStage] || 'SECONDS LEFT';
   } else if (state.phase === 'playing') {

@@ -42,6 +42,7 @@ const DEFAULTS = {
   patch: 'castle',
   safari: 'hunter-x-hunter',
   pinball: 'full-metal',
+  ghosts: 'ghost-fighter',
 };
 
 function musicScene(state) {
@@ -69,7 +70,7 @@ export function setupMusic(audio, mute, slider, status, select) {
   let track = '', scene = null, generation = 0;
   let context, gain, backing;
   let lastCue, listening = false;
-  let phase, gateOpen, lastSpring, waterfallLit, pianoNotes, litStars;
+  let phase, gateOpen, lastSpring, waterfallLit, pianoNotes, litStars, caught;
   audio.loop = true;
   function apply() {
     mute.setAttribute('aria-pressed', String(muted));
@@ -182,6 +183,9 @@ export function setupMusic(audio, mute, slider, status, select) {
       lastCue = cue.id;
     }
     if (!quiet) lastCue = null;
+    const count = next === 'ghosts' && state.phase === 'playing' ? state.ghosts?.caught : undefined;
+    if (count > caught) chime(count === state.ghosts.total - 1 ? [392, 494, 587, 784] : [784, 1047]);
+    caught = count;
     const spring = state?.players[playerId]?.jumpedAtMs;
     if (phase === 'lobby' && state?.phase === 'lobby') {
       if (state.gateOpen && !gateOpen) chime([523, 659, 784]);

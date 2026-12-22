@@ -13,6 +13,7 @@ export const WIND_BURST = 8;
 export const WIND_PER_SECOND = 30;
 const rocks = 'Once out, tap or click the board to throw a rock. You can also aim with WASD or arrows and press Enter.';
 export const GAME_HELP = {
+  ghosts: 'Clear the manor together before midnight! Move with WASD, arrows or the joystick. Get near a ghost to freeze it with your flashlight. A teammate steps into its ring to trap it. Hold until the ring fills. Gather around the crowned ghost for the final catch.',
   dive: 'You dive automatically. Deeper pearls pay more, but it takes longer to swim back. Tap Surface or press Space to bank your haul before the shark strikes. Two bites and you’re out. Place gold pearls to tempt other divers.',
   patch: 'Rotate the patch to fit the hole, then Stitch. Tap the buttons or use left, right and Enter. You have three hearts. Once out, vote on the next pattern.',
   safari: 'Tap the board or press Space to snap a photo. Time your eight shots to catch rare animals in the center of the frame. Once you’re out of film, whistle to attract a rare bird.',

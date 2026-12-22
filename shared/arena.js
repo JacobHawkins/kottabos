@@ -5,7 +5,7 @@ export const PAINT_SPEED = 220;
 
 export function inFieldGame(state) {
   return ['maze', 'territory', 'bites', 'fuse', 'ferry', 'heist', 'stack', 'echo', 'moon',
-    'dive', 'patch', 'safari', 'pinball'].includes(state?.gameId) &&
+    'dive', 'patch', 'safari', 'pinball', 'ghosts'].includes(state?.gameId) &&
     ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
 }
 

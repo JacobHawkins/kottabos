@@ -1,5 +1,5 @@
 import { chromium, expect, test } from '@playwright/test';
-import { MINIGAMES } from '../../shared/party.js';
+import { GAME_CATEGORIES, MINIGAMES } from '../../shared/party.js';
 import { GAME_HELP } from '../../shared/arcade.js';
 
 test('phone visitors can read every game guide and join directly from an invitation', async ({ baseURL }) => {
@@ -8,13 +8,16 @@ test('phone visitors can read every game guide and join directly from an invitat
     const host = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
     await host.goto(baseURL);
     await host.getByRole('button', { name: 'Minigames' }).tap();
-    const category = host.locator('#game-list section').filter({ has: host.getByRole('heading', { name: 'Free-for-all (20)' }) });
-    await expect(category.getByRole('heading')).toBeInViewport({ ratio: 1 });
-    const guides = category.locator('details');
-    await expect(guides.locator('summary')).toHaveText(Object.values(MINIGAMES));
-    const last = guides.last();
-    await last.locator('summary').tap();
-    await expect(last.locator('p')).toHaveText(GAME_HELP[Object.keys(MINIGAMES).at(-1)]);
+    for (const [name, games] of Object.entries(GAME_CATEGORIES).reverse()) {
+      const heading = host.getByRole('heading', { name: `${name} (${Object.keys(games).length})` });
+      const category = host.locator('#game-list section').filter({ has: heading });
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(category.locator('summary')).toHaveText(Object.values(games));
+      const last = category.locator('details').last();
+      await last.locator('summary').tap();
+      await expect(last.locator('p')).toHaveText(GAME_HELP[Object.keys(games).at(-1)]);
+      await last.locator('summary').tap();
+    }
     await host.keyboard.press('Escape');
     await host.locator('#nickname').fill('Iris');
     await host.locator('#nickname').press('Enter');
@@ -50,10 +53,15 @@ test('an empty ballot pauses until the first phone vote immediately chooses the 
       await expect(page.locator('#timer-value')).toHaveText('PAUSED');
       await expect(page.locator('#timer-label')).toHaveText('FIRST VOTE WINS');
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
-      await expect(page.locator('#phase-label')).toHaveText('Free-for-all');
+      await expect(page.getByRole('group', { name: 'Free-for-all' }).getByRole('button')).toHaveCount(20);
+      await expect(page.getByRole('group', { name: 'Co-op' }).getByRole('button')).toContainText('Ghostlight Guild');
     }
     await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
     await expect(guest.locator('#timer-value')).toBeInViewport({ ratio: 1 });
+    await guest.setViewportSize({ width: 568, height: 320 });
+    await expect(guest.locator('[data-choice=ghosts]')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('[data-choice=pinball]')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
     await guest.locator('[data-choice=pinball]').tap();
     // Both Playwright servers use a 1500 ms ballot. Don't wait out a second one.
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'intro', { timeout: 1200 });

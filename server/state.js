@@ -109,6 +109,10 @@ export const DiveState = schema({
   wave: t.uint8(), biteAt: t.number(), bonuses: t.array('uint8'),
 }, 'DiveState');
 
+export const GhostState = schema({
+  caught: t.uint8(), total: t.uint8(), required: t.uint8(),
+}, 'GhostState');
+
 export const PartyState = schema({
   code: t.string().default(''),
   hostId: t.string().default(''),
@@ -150,6 +154,7 @@ export const PartyState = schema({
   waveFromRight: t.boolean().default(false),
   sunkBoat: t.int8().default(-1),
   echo: t.ref(EchoState),
+  ghosts: t.ref(GhostState),
   entities: t.array(EntityState),
   rocks: t.array(RockState),
   ropeSwing: t.number().default(0),

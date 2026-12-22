@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#212041" />
     <link rel="stylesheet" href="/client/ui.css" />
-    <meta name="description" content="Play 20 free-for-all minigames with 2–12 people in your browser on a phone or computer." />
+    <meta name="description" content="Play 20 free-for-all minigames or hunt ghosts together in Ghostlight Guild. For 2–12 players on phones and computers." />
     <meta name="application-name" content="PlayBlast" />
     <meta name="apple-mobile-web-app-title" content="PlayBlast" />
     <meta property="og:site_name" content="PlayBlast" />
     <meta property="og:title" content="PlayBlast · Party games for 2–12 players" />
-    <meta property="og:description" content="Challenge your friends to 20 free-for-all minigames on phones or computers." />
+    <meta property="og:description" content="Team up in Ghostlight Guild or challenge your friends to 20 free-for-all minigames." />
     <link rel="icon" type="image/png" href="/client/assets/pixel/cup.png" />
     <title>PlayBlast · Party games for 2–12 players</title>
   </head>
@@ -32,6 +32,7 @@
           <li><strong>Get together.</strong> Pick a nickname, create a party and share the invite link or six-letter code. Each player uses a separate browser or phone.</li>
           <li><strong>Pick your color.</strong> Lock in a color and look for the YOU label over your character. Try the spring pads or kick the ball around the village. The host can start as soon as two players are in.</li>
           <li><strong>Free-for-all.</strong> Everyone plays for their own score. Earn 1 point each round, plus 1 for every player you beat. Tied players earn the same points.</li>
+          <li><strong>Co-op.</strong> In Ghostlight Guild, hunt together. Everyone earns 3 points for clearing the manor or 1 if time runs out.</li>
           <li><strong>See who wins.</strong> End the session from the host’s screen to see the final scores.</li>
         </ol>
         <p class="muted">Lost your connection? Reopen the game in the same browser within two minutes to reclaim your spot.</p>
@@ -136,9 +137,8 @@
         <section class="arena-column">
           <div class="arena-heading"><div><div id="round-label" class="eyebrow">Free play</div><h1 id="phase-label">Party lobby</h1><div id="runner-cue" hidden></div></div><div class="round-clock"><span id="timer-value">—</span><span id="timer-label">HOST STARTS THE ROUND</span></div></div>
           <section id="vote-panel" class="panel vote-panel" hidden>
-            <h2 id="vote-title">Pick the next game</h2>
             <p id="vote-hint" role="status"></p>
-            <div id="vote-options" class="vote-options"></div>
+            <div id="vote-options"></div>
             <details id="vote-color"><summary>Change your character</summary><div id="vote-color-slot"></div></details>
           </section>
           <section id="intro-panel" class="panel intermission" hidden>
@@ -150,6 +150,7 @@
           </section>
           <section id="results-panel" class="panel intermission" hidden>
             <h2 id="result-text"></h2>
+            <ul id="team-results" aria-label="Team results" hidden></ul>
             <section id="pattern-winners" hidden><h3></h3><div class="pattern-grid"></div></section>
             <table><caption class="sr-only">Round standings</caption><thead><tr><th>Place</th><th>Player</th><th>Result</th><th>Points</th></tr></thead><tbody id="standings"></tbody></table>
           </section>

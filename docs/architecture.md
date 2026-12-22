@@ -1,6 +1,6 @@
 # Architecture and implementation decisions
 
-One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders the village, observatory and 20 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
+One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders the village, observatory and 21 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
 
 ## JavaScript and dependency choices
 
@@ -110,7 +110,7 @@ Eliminated players in Brink and Stay on the Platform, plus finishers and withdra
 
 The server chooses a random origin outside the court and publishes the origin, target, owner and impact deadline. At 850 ms the server applies one impulse along the incoming direction to living players within 36 units. Impact effects remain visible for 300 ms. Each thrower has a 4.5-second cooldown. A hit grants 1.6 seconds of rock immunity. Rejoining restores projectiles, velocity and deadlines.
 
-## Placement scoring
+## Free-for-all scoring
 
 `server/minigames/scoring.js` gives each eligible player one point plus the number of opponents with a strictly lower ranking value. Ties share the same award, even at the bottom. All ties for last earn one point.
 - Survival games rank by elimination time, with survivors above everyone who fell. Jump Wheel uses the exact contact deadline, so simultaneous misses share a rank even during catch-up.
@@ -126,11 +126,13 @@ Eight evenly spaced symbols rotate clockwise. Each contact deadline advances the
 
 ## Party rotation and standings
 
+`GAME_CATEGORIES` in `shared/party.js` groups 20 free-for-all games and one co-op game. The guide and ballot show Co-op first. The flat `MINIGAMES` and `GAME_CHOICES` exports put Ghostlight Guild after Pinball Panic to preserve the existing sequential order. Category labels are never valid votes.
+
 The host starts play and can end the session during any active phase. The host sets game selection in the lobby. The room synchronizes that choice to every client and keeps it through recovery, host transfer and return to lobby. Party vote opens a five-second ballot for every registered game. Sequential uses the session round count modulo the registry length. True random draws uniformly from the full registry on each selection, allowing consecutive repeats. Each connected player can replace their vote until the ballot closes. The highest count wins, with a uniform draw among tied leaders. If the timer expires with no votes, the server keeps the room in `gameVote` with `phaseEndsAt` set to zero. The first valid vote then locks in the game immediately. For a message received between the deadline and the next simulation tick, the server resolves any on-time votes before considering the new pick. All three selection modes take the party directly to the selected game when two players are connected.
 
 The room waits for two connected players before it captures participants and opens the eight-second instruction screen. Connected party members can each vote to skip. A strict majority or the deadline opens the three-second countdown. Every ballot carries its phase and round. Disconnected seats retain their game votes. The skip threshold is recomputed from currently connected players.
 
-The room keeps each participant’s name, color and identity for the standings even after they leave. It sorts the round awards in descending order and gives tied players the same place number. Departures appear after the scoring players with zero points. The synchronized standings remain visible for six seconds, including through recovery. Then the server selects the next game using the lobby setting. End game freezes a session leaderboard for everyone, including earlier participants who left. The host can return the party to its lobby or disband it and invalidate all reservations. Disband sends a final message before closing the sockets. Browsers receiving that message or the disband close code stop retries, forget the saved seat and remove the old invitation from the URL. During a network interruption the browser also checks the room lookup endpoint, so an absent player can discover that the room closed. Choosing to skip instructions is a host setting shared by the whole room and survives host transfer and replay.
+The room keeps each participant’s name, color and identity for the standings even after they leave. In free-for-all games, it sorts the round awards in descending order and gives tied players the same place number. Departures appear after the scoring players with zero points. The synchronized standings remain visible for six seconds, including through recovery. Then the server selects the next game using the lobby setting. End game freezes a session leaderboard for everyone, including earlier participants who left. The host can return the party to its lobby or disband it and invalidate all reservations. Disband sends a final message before closing the sockets. Browsers receiving that message or the disband close code stop retries, forget the saved seat and remove the old invitation from the URL. During a network interruption the browser also checks the room lookup endpoint, so an absent player can discover that the room closed. Choosing to skip instructions is a host setting shared by the whole room and survives host transfer and replay.
 
 ## Identity and connection recovery
 
@@ -200,9 +202,15 @@ The 45-second game uses six alternating sweeps. The server and renderer use shar
 
 The first three synchronized entities represent shoreline mirrors. Each eliminated player can reserve one mirror per sweep, and each mirror can be turned once per sweep. The server recomputes the target sweep to allow at least 1.2 seconds of preview and rejects stale requests. Cover blocks direct and reflected beams. The dock protects runners and each sweep can cost at most one heart.
 
-## Games with timed actions
+## Ghostlight Guild
 
-`GAME_CATEGORIES` in `shared/party.js` groups all 20 current games under **Free-for-all**. The guide lists games by category and the ballot shows the category when there is only one. The flat `MINIGAMES` and `GAME_CHOICES` exports preserve the same IDs and order for voting, sequential play and random draws.
+The room starts a 50-second co-op hunt. `server/minigames/ghosts.js` spawns two wisps per starting player plus two more, followed by one crowned ghost. Up to one wisp per pair can roam at once. Each simulation step moves connected hunters and computes teams with `shared/ghosts.js`. A hunter targets only the nearest ghost within 150 units. One light freezes a wisp. The closest additional hunter within 54 units traps it. Roles can swap without losing progress while coverage holds. Losing coverage empties the trap.
+
+The final ghost requires two to four connected participants, including the trapper. Ordinary traps take 850 ms, the last takes 1.5 seconds. Server entities carry positions and trap progress. The nested `ghosts` state holds the total, catch count and current group requirement. The client draws beams from synchronized positions. A disconnected hunter contributes no light or trap. The clock keeps running.
+
+Co-op standings omit individual places. All remaining participants, including reserved seats, receive the same award and share a win on the final catch. Midnight awards one point each with no winners. Permanent departures get zero, and fewer than two remaining participants cancel the hunt without an award. The regular room guard applies the outcome once and preserves the session leaderboard.
+
+## Games with timed actions
 
 The room dispatches actions to the active rules module under `server/minigames/`. Each action is checked against the participant, role, round and current game state. The shared helpers describe valid choices for the HTML panel in `client/choice-controls.js` and map inputs to actions. Phaser renders each board in its own view. These games disable walking input.
 
