@@ -1,5 +1,5 @@
 import { arenaFor } from '../shared/arena.js';
-import { brinkBounds, ROCK_FLIGHT_MS, ROCK_IMPACT_MS, ROCK_RADIUS } from '../shared/brink.js';
+import { brinkBounds, throwingRocks, ROCK_FLIGHT_MS, ROCK_IMPACT_MS, ROCK_RADIUS } from '../shared/brink.js';
 
 const directions = {
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
@@ -13,8 +13,7 @@ function margin(state) {
 function thrower(session) {
   const s = session.state;
   const player = s?.players[session.playerId];
-  if (session.connection === 'connected' && s?.phase === 'playing' && ['platform', 'brink'].includes(s.gameId)
-      && player?.connected && player.participating && !player.alive) return player;
+  if (session.connection === 'connected' && player?.connected && throwingRocks(s, player)) return player;
 }
 
 export function rockControls(canvas, session, pad) {

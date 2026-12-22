@@ -8,7 +8,7 @@ export const ARCADE_PAD = 20;
 const color = c => Number.parseInt(c.replace('#', ''), 16);
 const runnerScale = count => Math.min(1.5, 448 / count / 46);
 
-export function arcadeHeadline(state, now = state.roundElapsedMs) {
+export function arcadeHeadline(state, now, me) {
   const left = Math.max(0, Math.ceil((state.stageEndsMs - now) / 1000));
   if (state.gameId === 'rocket') {
     if (state.phase === 'countdown' || state.phase === 'intro') return 'LAUNCH RANGE · START ON LEFT';
@@ -17,7 +17,7 @@ export function arcadeHeadline(state, now = state.roundElapsedMs) {
   }
   if (state.phase === 'countdown') return state.gameId === 'windup' ? 'GET READY TO WIND!' : 'GET READY · ↑ / W JUMPS · ↓ / S DUCKS';
   return state.gameId === 'windup' ? state.gameStage === 'winding' ? `WIND YOUR TOY · ${left}s` : `OVER THE HILLS! · ${left}s`
-    : `${runnerCue(state, now)} · ${left}s`;
+    : `${runnerCue(state, now, me)} · ${left}s`;
 }
 
 function drawTrack({ box }, lane, count, paint, local) {
@@ -155,12 +155,13 @@ function obstacle(g, entity, now, y, s) {
 }
 
 function drawSprint(g, state, now, localId) {
-  const next = state.entities.filter(e => e.due > now).sort((a, b) => a.due - b.due)[0];
   const scale = runnerScale(state.laneCount);
-  const scroll = sceneryFrame(now, 16) * 2 % 40;
   const pad = ARCADE_PAD, width = state.columns * state.cellSize, contact = pad + RUNNER_X;
   for (const p of Object.values(state.players)) {
     if (!p.participating || !p.alive) continue;
+    const hazards = state.entities.filter(e => e.owner === p.id);
+    const next = hazards.find(e => e.due > now);
+    const scroll = sceneryFrame(now * p.runSpeed, 16) * 2 % 40;
     const y = pad + p.lane, paint = color(p.color), local = p.id === localId;
     g.fillStyle(0x151934, .72).fillRect(pad, y - 32 * scale, width, 32 * scale);
     g.fillStyle(paint, local ? .21 : .055).fillRect(pad, y - 32 * scale, width, 32 * scale);
@@ -170,9 +171,13 @@ function drawSprint(g, state, now, localId) {
     for (let i = 0; i < 16; i++) {
       const x = pad + (i * 40 + 40 - scroll);
       g.fillStyle(0x1b1834).fillRect(x - 2, y, 2, 5);
+      if (p.runSpeed > 1) {
+        g.lineStyle(2, 0xffcf50, p.immuneUntilMs > now ? 1 : .65);
+        for (const dy of [-1, 1]) g.lineBetween(x, y - 9 * scale, x - 5, y + (-9 + dy * 4) * scale);
+      }
     }
     if (next) {
-      const cueWidth = RUNNER_CUE_MS / next.power * 510;
+      const cueWidth = Math.min(width, runnerObstacleX(next, next.due - RUNNER_CUE_MS)) - RUNNER_X;
       const ready = next.due - now <= RUNNER_CUE_MS;
       const cueColor = next.kind === 'hurdle' ? 0xffa145 : 0xbb84ff;
       g.fillStyle(cueColor, ready ? .42 : .15).fillRect(contact, y - 30 * scale, cueWidth, 30 * scale);
@@ -180,7 +185,7 @@ function drawSprint(g, state, now, localId) {
     }
     // The contact line passes precisely through the runner's feet.
     g.lineStyle(2, 0xffffff, .8).lineBetween(contact, y - 33 * scale, contact, y + 4);
-    for (const e of state.entities) obstacle(g, e, now, y, scale);
+    for (const e of hazards) obstacle(g, e, now, y, scale);
   }
 }
 
@@ -287,18 +292,18 @@ export function drawArcadePlayer(character, g, p, state, local, position, now = 
   const laneRoom = 448 / state.laneCount - 6;
   const runnerSize = Math.min(.7 * scale, laneRoom / 64);
   const lift = jumpArc(p.jumpedAtMs, now) * Math.min(25 * scale, laneRoom - runnerSize * 43);
-  const stunned = p.stunnedUntilMs > now;
   const hit = p.dingAtMs >= 0 && now >= p.dingAtMs && now - p.dingAtMs < 300;
   const duck = p.duckUntilMs > now;
-  const action = stunned ? 'stun' : hit ? 'hit' : lift ? 'jump' : duck ? 'duck' : 'run';
+  const action = hit ? 'hit' : lift ? 'jump' : duck ? 'duck' : 'run';
   const winner = state.phase === 'results' && state.winnerIds.includes(p.id);
   pose(character, winner ? 'cheer' : state.phase === 'playing' ? action : 'idle', now, 'right');
   const size = duck ? runnerSize * .8 : runnerSize;
   character.container.setScale(size);
   character.sprite.setY(-lift / size);
-  const label = (local ? 'YOU · ' : '') + p.hits + '/3';
-  character.label.setVisible(true).setFontSize(Math.round(15 / size)).setText(label).setPosition(-69 / size, -16 / size);
-  if (stunned) g.lineStyle(3, 0xfff099).strokeCircle(x, y - 20, 17);
+  const label = (local ? 'YOU ' : '') + p.hits + '/3' + (p.runSpeed > 1 ? ' ' + p.runSpeed + '×' : '');
+  const fontSize = local && p.runSpeed > 1 ? 13 : 15;
+  character.label.setVisible(true).setFontSize(Math.round(fontSize / size)).setText(label).setPosition(-69 / size, -16 / size);
+  if (p.immuneUntilMs > now) g.lineStyle(3, 0xfff099).strokeEllipse(x, y, 40 * scale, 13 * scale);
   if (hit) {
     g.lineStyle(3, 0xff775e, 1 - (now - p.dingAtMs) / 300).strokeCircle(x, y - 12, 21);
   }

@@ -82,7 +82,10 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         if (this.isHost(client) && typeof value === 'boolean') this.state.skipIntros = value;
       });
       this.onMessage('input', (client, input) => this.acceptInput(client, input));
-      this.onMessage('action', (client, input) => games[this.state.gameId].act?.(this.state, this.playerFor(client), input, this.roundGame));
+      this.onMessage('action', (client, input) => {
+        const accepted = games[this.state.gameId].act?.(this.state, this.playerFor(client), input, this.roundGame);
+        if (accepted) this.sendPrivateProgress(client);
+      });
       this.onMessage('clearInputs', (client) => this.clearInputs(client.userData?.playerId));
       this.onMessage('identify', (client) => this.sendWelcome(client));
       this.onMessage('ping', (client, data) => {
@@ -166,9 +169,6 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     onLeave(client) {
       const id = client.userData?.playerId;
-      const entry = this.roundGame?.entries.get(id);
-      if (entry && entry.outAt === null) entry.outAt = this.state.roundElapsedMs;
-      if (entry) entry.left = true;
       const departing = this.state.players.get(id);
       if (departing && this.sessionMembers?.has(id)) this.rememberMember(departing);
       this.state.players.delete(id);
@@ -203,6 +203,22 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     sendWelcome(client) {
       client.send('welcome', { playerId: client.userData.playerId, reconnectionSeconds, instanceId });
+      this.sendPrivateProgress(client);
+    }
+
+    // Restore only the caller's unfinished picks. Everyone sees them at reveal.
+    sendPrivateProgress(client) {
+      const { phase, gameId, gameStage, round, ferryBell, echo } = this.state;
+      if (phase !== 'playing') return;
+      if (gameId === 'ferry' && gameStage === 'boarding') {
+        const boat = this.roundGame.choices.get(client.userData.playerId);
+        if (boat !== undefined) client.send('ferryChoice', { round, bell: ferryBell, boat });
+      } else if (gameId === 'echo' && gameStage === 'recall') {
+        const player = this.playerFor(client);
+        if (!player?.participating || !player.alive) return;
+        const answer = games.echo.privateAnswer(this.state, player, this.roundGame);
+        client.send('echoAnswer', { round, verse: echo.verse, answer });
+      }
     }
 
     // Authenticated HTTP leave covers a dropped WebSocket while HTTP is still
@@ -309,15 +325,19 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     vote(client, ballot) {
       const { phase, round, phaseEndsAt } = this.state;
       const p = this.playerFor(client);
-      if (!p?.connected || !ballot || ballot.phase !== phase || ballot.round !== round || Date.now() >= phaseEndsAt) return;
+      if (!p?.connected || !ballot || ballot.phase !== phase || ballot.round !== round) return;
       const choices = phase === 'gameVote' ? GAME_CHOICES : phase === 'intro' ? ['skip'] : [];
-      if (choices.includes(ballot.choice)) p.vote = ballot.choice;
+      if (!choices.includes(ballot.choice)) return;
+      if (Date.now() < phaseEndsAt) p.vote = ballot.choice;
+      else if (phase === 'gameVote') this.closeGameVote(ballot.choice);
     }
 
-    closeGameVote() {
-      const previous = this.state.sessionRound ? GAME_CHOICES.indexOf(this.state.gameId) : -1;
-      const fallback = GAME_CHOICES[(previous + 1) % GAME_CHOICES.length];
-      this.selectGame(winningChoice(this.state.players.values(), GAME_CHOICES, fallback));
+    closeGameVote(firstLateVote = null) {
+      // A vote can arrive between the deadline and the next simulation step.
+      // Count on-time picks first. Only an empty ballot accepts that vote.
+      const game = winningChoice(this.state.players.values(), GAME_CHOICES) ?? firstLateVote;
+      if (game) this.selectGame(game);
+      else this.state.phaseEndsAt = 0;
     }
 
     startRound() {
@@ -341,10 +361,10 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.gameStage = '';
       this.state.gameEndsMs = this.state.stageEndsMs = 0;
       this.roundGame = games[this.state.gameId].createRound(this.state);
-      this.roundGame.entries = new Map(this.roundGame.participantIds.map(id => {
+      this.roundGame.entries = this.roundGame.participantIds.map(id => {
         const { name, color } = this.state.players.get(id);
-        return [id, { id, name, color, outAt: null, left: false }];
-      }));
+        return { id, name, color };
+      });
       if (this.state.skipIntros) this.beginCountdown();
       else this.openVote('intro', introMs);
     }
@@ -402,20 +422,20 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     }
 
     publishStandings(result) {
-      const ranked = result.reason === 'ranked';
-      const rows = [...this.roundGame.entries.values()].map(entry => {
+      // Points strictly increase with placement. Sort the actual awards so a
+      // post-game role (e.g. throwing rocks after finishing) cannot change rank.
+      const rows = this.roundGame.entries.map(entry => {
         const winner = result.winnerIds.includes(entry.id);
-        const survived = entry.outAt === null;
-        const metric = result.metricsByPlayer?.[entry.id];
-        const status = entry.left ? 'Left round' : ranked ? metric?.label ?? 'No score' : survived ? 'Survived' : 'Out';
-        const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner') + (ranked ? ' · ' + status : '') : status;
-        return { ...entry, outcome, tier: winner ? 2 : survived ? 1 : 0,
-          value: ranked && survived ? metric?.value ?? 0 : entry.outAt ?? 0, points: result.pointsByPlayer[entry.id] ?? 0 };
-      }).sort((a, b) => b.tier - a.tier || b.value - a.value);
+        const points = result.pointsByPlayer[entry.id] ?? 0;
+        const status = points ? result.metricsByPlayer[entry.id].label : 'Left round';
+        const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner')
+          + (result.reason === 'ranked' ? ' · ' + status : '') : status;
+        return { ...entry, outcome, points };
+      }).sort((a, b) => b.points - a.points);
       let place = 1;
-      rows.forEach(({ id, name, color, outcome, points, tier, value }, i) => {
-        if (i && (rows[i - 1].tier !== tier || rows[i - 1].value !== value)) place = i + 1;
-        this.state.standings.push(new Standing({ id, name, color, place, outcome, points }));
+      rows.forEach((row, i) => {
+        if (i && rows[i - 1].points !== row.points) place = i + 1;
+        this.state.standings.push(new Standing({ ...row, place }));
       });
     }
 
@@ -436,7 +456,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.serverTime = now;
       this.state.tick += 1;
       if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) this.selectNextGame();
-      if (this.state.phase === 'gameVote' && now >= this.state.phaseEndsAt) this.closeGameVote();
+      if (this.state.phase === 'gameVote' && this.state.phaseEndsAt && now >= this.state.phaseEndsAt) this.closeGameVote();
       if (this.state.phase === 'waiting' && this.connectedCount() >= 2) this.startRound();
       if (this.state.phase === 'intro') {
         const voters = [...this.state.players.values()].filter(p => p.connected);
@@ -467,9 +487,6 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         return;
       }
       const result = games[this.state.gameId].updateRound(this.state, this.roundGame, { dtMs: STEP_MS, inputs });
-      for (const entry of this.roundGame.entries.values()) {
-        if (entry.outAt === null && !this.state.players.get(entry.id)?.alive) entry.outAt = this.state.roundElapsedMs;
-      }
       if (!result || this.awardedRound === this.state.round) return;
       this.awardedRound = this.state.round;
       this.state.phase = 'results';

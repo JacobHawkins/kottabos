@@ -1,0 +1,77 @@
+import { GUST_COOLDOWN_MS } from '../shared/fuse.js';
+import { MIRRORS, heistAction, onDock, sheltered } from '../shared/heist.js';
+import { BOAT_NAMES, GHOST_LOCK_MS } from '../shared/ferry.js';
+import { stackStatus } from '../shared/stack.js';
+import { echoStatus } from '../shared/echo.js';
+import { moonStatus } from '../shared/moon.js';
+import { diveStatus } from '../shared/dive.js';
+import { patchStatus } from '../shared/patch.js';
+import { safariStatus } from '../shared/safari.js';
+import { pinballStatus } from '../shared/pinball.js';
+
+export function fuseStatus(state, me) {
+  if (!me?.participating) return 'Spectating';
+  if (me.alive) {
+    const role = state.carrierId === me.id ? 'You have the fuse! Tag someone' : 'Dodge the carrier';
+    return role + ' · ' + me.hearts + (me.hearts === 1 ? ' heart' : ' hearts');
+  }
+  const wait = me.actionAtMs + GUST_COOLDOWN_MS - state.roundElapsedMs;
+  if (wait > 0) return 'Gust in ' + (Math.ceil(wait / 100) / 10).toFixed(1) + 's';
+  if (state.entities.some(e => e.kind === 'gust')) return 'Gust in play · Wait for the arrows to clear';
+  return 'Drag across the board to send a gust';
+}
+
+function heistStatus(state, me) {
+  if (!me?.participating) return 'Spectating';
+  const bank = 'Banked ' + me.fieldScore;
+  if (!me.alive) {
+    const mine = state.entities.find(m => m.kind === 'mirror' && m.owner === me.id && m.due > state.roundElapsedMs);
+    const ready = MIRRORS.some((_, i) => heistAction(state, me, i));
+    const cue = ready ? 'Turn a mirror' : mine ? 'Reflection in ' + Math.ceil((mine.due - state.roundElapsedMs) / 1000) + 's'
+      : 'Mirrors locked';
+    return 'Out · ' + bank + ' · ' + cue;
+  }
+  const cue = state.roundElapsedMs - me.hitAtMs < 900 ? 'Caught!'
+    : onDock(me) ? 'Safe on dock' : sheltered(me) ? 'In shadow'
+      : state.entities.some(e => e.kind === 'ruby' && !e.owner && e.due <= state.roundElapsedMs) ? 'Ruby +5'
+        : me.haul ? 'Bank below ↓' : 'Collect gems';
+  return bank + ' · Haul ' + me.haul + ' · ' + me.hearts + '♥ · ' + cue;
+}
+
+export function ferryStatus(state, me, choice) {
+  if (state.gameStage === 'reveal') return BOAT_NAMES[state.sunkBoat] + ' sinks! Passengers lose one heart.';
+  if (!me?.participating) return 'Spectating · Join the next round';
+  const left = state.stageEndsMs - state.roundElapsedMs;
+  const seconds = ms => Math.max(0, Math.ceil(ms / 100) / 10).toFixed(1) + 's';
+  if (!me.alive) {
+    if (left <= GHOST_LOCK_MS) return 'Ghosts locked · Bell in ' + seconds(left);
+    return (me.ferryBoat < 0 ? 'Place a ghost' : 'Ghost on ' + BOAT_NAMES[me.ferryBoat]) +
+      ' · Locks in ' + seconds(left - GHOST_LOCK_MS);
+  }
+  const wave = state.waveFromRight ? 'Ties from right' : 'Ties from left';
+  const lives = me.hearts + (me.hearts === 1 ? ' heart' : ' hearts');
+  return [choice == null ? 'Pick a boat' : 'Pick saved', lives, wave].join(' · ');
+}
+
+export function fieldStatus(state, me, session) {
+  if (!me?.participating) return 'Spectating';
+  if (state.gameId === 'fuse') return fuseStatus(state, me);
+  if (state.gameId === 'ferry') return ferryStatus(state, me, session.ferryChoice);
+  if (state.gameId === 'heist') return heistStatus(state, me);
+  if (state.gameId === 'stack') return stackStatus(state, me);
+  if (state.gameId === 'echo') return echoStatus(state, me, session.echoAnswer);
+  if (state.gameId === 'moon') return moonStatus(state, me);
+  if (state.gameId === 'dive') return diveStatus(state, me);
+  if (state.gameId === 'patch') return patchStatus(state, me);
+  if (state.gameId === 'safari') return safariStatus(state, me);
+  if (state.gameId === 'pinball') return pinballStatus(state, me);
+  if (state.gameId === 'maze') {
+    if (me.finishedAtMs >= 0) return `Finished in ${(me.finishedAtMs / 1000).toFixed(2)}s`;
+    if (!me.alive) return `Gave up · Best ${me.distance}%`;
+    if (me.stunnedUntilMs > state.roundElapsedMs) return 'Fell! Returning to the bridge…';
+    return `Best progress ${me.distance}% · Follow the bridges to the flag`;
+  }
+  const lead = Math.max(0, ...Object.values(state.players).filter(p => p.participating).map(p => p.fieldScore));
+  return state.gameId === 'territory' ? `Your tiles ${me.fieldScore} · Leader ${lead}`
+    : `Your bites ${me.fieldScore} pts · Leader ${lead} · Crumb 1 / Berry 3 / Firefly 7`;
+}

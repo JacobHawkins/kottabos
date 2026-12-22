@@ -41,6 +41,29 @@ async function maze(page, room, me) {
   await expect(hud).toContainText('Best progress');
   expect(me.alive).toBe(true);
   await expect(page.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');
+  const giveUp = page.getByRole('button', { name: 'Give up' });
+  await expect(giveUp).toBeInViewport();
+  await giveUp.tap();
+  const status = page.locator('#rock-status');
+  await expect(status).toHaveText('Rock ready');
+  await expect(page.locator('#rock-hud')).toContainText('Gave up');
+  await expect(giveUp).toBeHidden();
+  await expect(page.locator('#joystick')).toBeHidden();
+  const board = page.locator('#game-container canvas');
+  await board.tap();
+  await expect.poll(() => room.state.rocks[0]?.owner, { intervals: [25] }).toBe(me.id);
+  const ready = me.rockReadyMs;
+  await expect(status).toContainText('Rock in');
+  await page.reload();
+  await expect(page.locator('#rock-hud')).toContainText('Gave up');
+  await expect(giveUp).toBeHidden();
+  expect(me.rockReadyMs).toBe(ready);
+  await expect(status).toHaveText('Rock ready');
+  await board.click();
+  await expect.poll(() => me.rockReadyMs).toBeGreaterThan(ready);
+  room.send('action', { action: 'giveUp', round: room.state.round });
+  await expect.poll(() => room.state.phase).toBe('results');
+  expect(me.roundPoints).toBe(2);
 }
 
 async function territory(page, room, me) {

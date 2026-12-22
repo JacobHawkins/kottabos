@@ -1,6 +1,10 @@
 import { schema, t } from '@colyseus/schema';
 import { VILLAGE } from '../shared/lobby.js';
 
+export const StackRoom = schema({
+  kind: t.uint8(), x: t.int16(), centered: t.boolean(),
+}, 'StackRoom');
+
 // The schema builder runs directly in JavaScript: no decorators or compilation.
 export const PlayerState = schema({
   id: t.string().default(''),
@@ -28,10 +32,32 @@ export const PlayerState = schema({
   charge: t.number().default(0),
   distance: t.number().default(0),
   fieldScore: t.uint16().default(0),
+  film: t.uint8().default(0),
+  lastPhoto: t.uint8().default(0),
+  haul: t.uint8().default(0),
+  diveVote: t.uint8().default(0),
+  diveStatus: t.string().default(''),
+  aimX: t.number().default(0),
+  aimY: t.number().default(0),
+  hearts: t.uint8().default(0),
+  tower: t.array(StackRoom),
+  centered: t.uint8().default(0),
+  stackVote: t.int8().default(-1),
+  stackResult: t.string().default(''),
+  stackDropX: t.int16().default(0),
+  patchAngle: t.uint8().default(0),
+  patchTarget: t.uint8().default(0),
+  patchLocked: t.boolean().default(false),
+  patchVote: t.int8().default(-1),
   finishedAtMs: t.number().default(-1),
   hits: t.uint8().default(0),
   actionAtMs: t.number().default(-10000),
   duckUntilMs: t.number().default(0),
+  runSpeed: t.number().default(1),
+  ferryBoat: t.int8().default(-1),
+  echoSurvived: t.uint8().default(0),
+  echoCorrect: t.uint8().default(0),
+  echoNotes: t.array('uint8'),
   stunnedUntilMs: t.number().default(0),
   immuneUntilMs: t.number().default(0),
   hitAtMs: t.number().default(-10000),
@@ -53,7 +79,7 @@ export const Standing = schema({
 
 export const PatternAttempt = schema({
   id: t.string(), name: t.string(), color: t.string(), shape: t.string(),
-  accuracy: t.uint8(), trail: t.array('uint32'),
+  accuracy: t.uint8(), creative: t.boolean().default(false), trail: t.array('uint32'),
 }, 'PatternAttempt');
 
 export const BallState = schema({
@@ -66,6 +92,22 @@ export const RockState = schema({
   originX: t.number(), originY: t.number(),
   x: t.number(), y: t.number(), due: t.number(),
 }, 'RockState');
+
+export const EchoState = schema({
+  verse: t.uint8().default(0),
+  length: t.uint8().default(0),
+  note: t.int8().default(-1),
+  beat: t.uint8().default(0),
+  noteEndsMs: t.number().default(0),
+  ghost: t.boolean().default(false),
+  keeperId: t.string().default(''),
+  ghostPlaced: t.boolean().default(false),
+  tune: t.array('uint8'),
+}, 'EchoState');
+
+export const DiveState = schema({
+  wave: t.uint8(), biteAt: t.number(), bonuses: t.array('uint8'),
+}, 'DiveState');
 
 export const PartyState = schema({
   code: t.string().default(''),
@@ -83,15 +125,31 @@ export const PartyState = schema({
   ball: t.ref(BallState),
   plates: t.uint8().default(0),
   gateOpen: t.boolean().default(false),
+  waterfallLit: t.boolean().default(false),
+  pianoNotes: t.uint8().default(0),
+  litStars: t.uint8().default(0),
   columns: t.number().default(VILLAGE.columns),
   rows: t.number().default(VILLAGE.rows),
   phaseEndsAt: t.number().default(0),
   roundElapsedMs: t.number().default(0),
   gameStage: t.string().default(''),
   stageEndsMs: t.number().default(0),
+  carrierId: t.string().default(''),
+  dive: t.ref(DiveState),
+  stackFloor: t.uint8().default(0),
+  stackRoom: t.uint8().default(0),
+  patchIndex: t.uint8().default(0),
+  patchKind: t.uint8().default(0),
+  moonLaunch: t.uint8().default(0),
+  moonOrbit: t.uint8().default(1),
+  moonPilotId: t.string().default(''),
   gameEndsMs: t.number().default(0),
   cellSize: t.number().default(VILLAGE.tileSize),
   laneCount: t.uint8().default(0),
+  ferryBell: t.uint8().default(0),
+  waveFromRight: t.boolean().default(false),
+  sunkBoat: t.int8().default(-1),
+  echo: t.ref(EchoState),
   entities: t.array(EntityState),
   rocks: t.array(RockState),
   ropeSwing: t.number().default(0),

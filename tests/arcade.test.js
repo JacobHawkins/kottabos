@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PartyState, PlayerState } from '../server/state.js';
 import { games } from '../server/minigames/index.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from '../shared/constants.js';
-import { WIND_MS, RELEASE_MS, RUN_JUMP_MS, WIND_BURST, WIND_PER_SECOND, windTrackY, runnerObstacleX, RUNNER_X } from '../shared/arcade.js';
+import { WIND_MS, RELEASE_MS, RUN_JUMP_MS, WIND_BURST, WIND_PER_SECOND, windTrackY, runnerObstacleX, runnerCue, RUNNER_X } from '../shared/arcade.js';
 import { entity } from '../server/minigames/arcade-common.js';
 
 function setup(id, count = 3) {
@@ -23,12 +23,12 @@ for (const id of ['windup', 'runner']) {
     const late = new PlayerState({ id: 'late' }); state.players.set(late.id, late);
     for (const p of [late, players[0]]) {
       const before = JSON.stringify(p.toJSON());
-      for (const name of ['wind', 'jump', 'duck', 'stun']) action(p, name, { round: -1 });
+      for (const name of ['wind', 'jump', 'duck', 'speed']) action(p, name, { round: -1 });
       assert.equal(JSON.stringify(p.toJSON()), before);
     }
     players[0].connected = false;
     const before = JSON.stringify(players[0].toJSON());
-    for (const name of ['wind', 'jump', 'duck', 'stun']) action(players[0], name);
+    for (const name of ['wind', 'jump', 'duck', 'speed']) action(players[0], name);
     assert.equal(JSON.stringify(players[0].toJSON()), before);
     let outcome;
     for (let i = 0; i < 2400 && !outcome; i++) outcome = step();
@@ -40,7 +40,7 @@ for (const id of ['windup', 'runner']) {
   });
 }
 
-test('wind-up counts distinct taps, freezes at the deadline, releases every toy and awards farthest +1', () => {
+test('wind-up counts distinct taps, freezes at the deadline and awards points in distance order', () => {
   const { state, players: [a, b, c], step, action } = setup('windup');
   action(a, 'wind'); action(a, 'wind'); action(a, 'wind', { charge: 9999 });
   assert.equal(a.charge, 3);
@@ -53,30 +53,85 @@ test('wind-up counts distinct taps, freezes at the deadline, releases every toy 
   assert.ok(a.distance > b.distance && b.distance > c.distance);
   const outcome = step(RELEASE_MS / 2);
   assert.equal(a.distance, 40); assert.equal(b.distance, 10);
-  assert.deepEqual(outcome.pointsByPlayer, { [a.id]: 1 });
+  assert.deepEqual(outcome.pointsByPlayer, { [a.id]: 3, [b.id]: 2, [c.id]: 1 });
 });
 
-test('runner jump and duck clear the matching hazards; three dings unlock a bounded aimed stun', () => {
-  const { state, round, players: [a,b,c], step, action } = setup('runner');
-  round.spawnAtMs = Infinity;
-  function obstacle(kind, due = state.roundElapsedMs + 200) { entity(state, round, { kind, due, power: 2000, x: 200 }); }
+test('runner jump and duck clear the matching hazards and three dings unlock speed shots', () => {
+  const { state, round, players: [a, b, c], step, action } = setup('runner');
+  for (const lane of round.lanes.values()) lane.spawnAtMs = Infinity;
+  function obstacle(kind) {
+    for (const owner of round.participantIds) entity(state, round, { owner, kind, due: state.roundElapsedMs + 200, power: 2000 });
+  }
   obstacle('hurdle'); action(a, 'jump'); action(b, 'duck');
   step(200);
   assert.equal(a.hits, 0); assert.equal(b.hits, 1); assert.equal(c.hits, 1);
   step(RUN_JUMP_MS);
   obstacle('bar'); action(a, 'duck'); action(b, 'jump'); step(200);
   assert.equal(a.hits, 0); assert.equal(b.hits, 2);
-  step(700); obstacle('hurdle'); action(a, 'jump'); step(200);
-  assert.equal(b.alive, false); assert.equal(c.alive, false);
-  // Keep another survivor to test post-elimination play before the round ends.
-  round.outcome = null; c.alive = true; c.hits = 0;
+  step(700); obstacle('hurdle'); action(a, 'jump'); action(c, 'jump'); step(200);
+  assert.equal(b.alive, false); assert.equal(c.alive, true);
   step(600);
   b.x = a.x; b.y = a.y;
   action(b, 'stun');
-  assert.equal(a.stunnedUntilMs, state.roundElapsedMs + 350);
-  const jumped = a.jumpedAtMs; action(a, 'jump'); assert.equal(a.jumpedAtMs, jumped);
-  action(b, 'stun'); assert.equal(a.stunnedUntilMs, state.roundElapsedMs + 350);
-  step(400); action(a, 'jump'); assert.notEqual(a.jumpedAtMs, jumped);
+  assert.equal(a.stunnedUntilMs, 0);
+  action(b, 'speed');
+  assert.equal(a.runSpeed, 1.5);
+  action(a, 'jump');
+  assert.equal(a.jumpedAtMs, state.roundElapsedMs, 'speed does not lock controls');
+});
+
+test('speed shots accelerate only the targeted lane, preserving positions and advancing cues and collisions together', () => {
+  const { state, round, players: [a, b, c], step, action } = setup('runner');
+  b.alive = false;
+  round.pick = () => 1;
+  step(700);
+  step(900);
+  const first = state.entities.find(e => e.owner === a.id);
+  const other = state.entities.find(e => e.owner === c.id);
+  const originalDue = first.due;
+  const x = runnerObstacleX(first, state.roundElapsedMs);
+  b.x = a.x; b.y = a.y;
+  action(b, 'speed', { target: c.id, speed: 100 });
+  assert.equal(c.runSpeed, 1);
+  assert.equal(other.due, originalDue);
+  assert.ok(first.due < originalDue);
+  assert.ok(Math.abs(runnerObstacleX(first, state.roundElapsedMs) - x) < 1e-8);
+  step(first.due - state.roundElapsedMs - 400);
+  assert.match(runnerCue(state, state.roundElapsedMs, a), /NOW!/);
+  assert.doesNotMatch(runnerCue(state, state.roundElapsedMs, c), /NOW!/);
+  assert.equal(state.entities.filter(e => e.owner === a.id).length, 2, 'next obstacle arrives sooner');
+  assert.equal(state.entities.filter(e => e.owner === c.id).length, 1);
+  a.connected = false;
+  step(401);
+  assert.equal(a.hits, 1, 'accelerated hazard hits a disconnected runner');
+  assert.equal(c.hits, 0);
+  step(originalDue - state.roundElapsedMs + 1);
+  assert.equal(a.hits, 1);
+  assert.equal(c.hits, 1);
+});
+
+test('speed shots respect range, role, cooldown, target protection and a 3× cap', () => {
+  const { round, players: [a, b, c, d], step, action } = setup('runner', 4);
+  for (const lane of round.lanes.values()) lane.spawnAtMs = Infinity;
+  b.alive = d.alive = false;
+  action(a, 'speed');
+  action(b, 'speed');
+  b.y = d.y = a.y;
+  action(b, 'speed');
+  assert.equal(a.runSpeed, 1, 'living players cannot fire and misses use the cooldown');
+  step(1800);
+  action(b, 'speed');
+  action(d, 'speed');
+  assert.equal(a.runSpeed, 1.5);
+  b.y = c.y;
+  action(b, 'speed');
+  assert.equal(c.runSpeed, 1, 'cannot immediately shoot another player');
+  b.y = a.y;
+  for (const expected of [2, 2.5, 3, 3]) {
+    step(2000);
+    action(b, 'speed');
+    assert.equal(a.runSpeed, expected);
+  }
 });
 
 test('wind-up accepts rapid distinct taps and network bursts, but bounds sustained flooding', () => {
@@ -112,8 +167,8 @@ test('toy hills rise and fall while staying in separate lanes for twelve players
 
 test('runner obstacles cross the feet at contact, remain visible afterward, and ding only once', () => {
   const { state, round, players: [a], step } = setup('runner');
-  round.spawnAtMs = Infinity;
-  const e = entity(state, round, { kind: 'hurdle', due: 1000, power: 2000 });
+  for (const lane of round.lanes.values()) lane.spawnAtMs = Infinity;
+  const e = entity(state, round, { owner: a.id, kind: 'hurdle', due: 1000, power: 2000 });
   assert.ok(runnerObstacleX(e, 900) > RUNNER_X);
   assert.equal(runnerObstacleX(e, 1000), a.x);
   assert.ok(runnerObstacleX(e, 1100) < RUNNER_X);

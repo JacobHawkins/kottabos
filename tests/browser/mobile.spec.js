@@ -59,6 +59,7 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
       }
       await expect(host.locator('#start-button')).toBeEnabled();
       await host.locator('#start-button').tap();
+      await host.locator('[data-choice=platform]').tap();
       await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
       await expect(host.locator('body')).toHaveClass(/is-playing/);
       await expect(host.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');

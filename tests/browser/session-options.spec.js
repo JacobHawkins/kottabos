@@ -1,5 +1,6 @@
 import { chromium, expect, test } from '@playwright/test';
 import { MINIGAMES } from '../../shared/party.js';
+import { GAME_HELP } from '../../shared/arcade.js';
 
 test('phone visitors can read every game guide and join directly from an invitation', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: 'chrome' });
@@ -11,7 +12,7 @@ test('phone visitors can read every game guide and join directly from an invitat
     await expect(guides.locator('summary')).toHaveText(Object.values(MINIGAMES));
     const last = guides.last();
     await last.locator('summary').tap();
-    await expect(last.locator('p')).toContainText('joystick');
+    await expect(last.locator('p')).toHaveText(GAME_HELP[Object.keys(MINIGAMES).at(-1)]);
     await host.keyboard.press('Escape');
     await host.locator('#nickname').fill('Iris');
     await host.locator('#nickname').press('Enter');
@@ -24,6 +25,39 @@ test('phone visitors can read every game guide and join directly from an invitat
     await expect(host.locator('.player-row')).toHaveCount(2);
     await guest.locator('#leave-button').click();
     await host.locator('#leave-button').click();
+  } finally {
+    await browser.close();
+  }
+});
+
+test('an empty ballot pauses until the first phone vote immediately chooses the game', async ({ baseURL }) => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const host = await browser.newPage();
+    const guest = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await host.goto(baseURL);
+    await host.locator('#nickname').fill('Host');
+    await host.locator('#create-party').click();
+    await expect(host.locator('#start-button')).toBeVisible();
+    await guest.goto(await host.locator('#invite-link').inputValue());
+    await guest.locator('#nickname').fill('Phone');
+    await guest.locator('#join-party').tap();
+    await host.locator('#start-button').click();
+    await expect(host.locator('#timer-label')).toHaveText('VOTE CLOSES IN');
+    for (const page of [host, guest]) {
+      await expect(page.locator('#timer-value')).toHaveText('PAUSED');
+      await expect(page.locator('#timer-label')).toHaveText('FIRST VOTE WINS');
+      await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
+    }
+    await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('#timer-value')).toBeInViewport({ ratio: 1 });
+    await guest.locator('[data-choice=pinball]').tap();
+    // Both Playwright servers use a 1500 ms ballot. Don't wait out a second one.
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'intro', { timeout: 1200 });
+    for (const page of [host, guest]) {
+      await expect(page.locator('#intro-title')).toHaveText(MINIGAMES.pinball);
+      await expect(page.locator('#vote-panel')).toBeHidden();
+    }
   } finally {
     await browser.close();
   }
@@ -220,7 +254,7 @@ test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obey
       await expect(guest.locator('#rope-hud')).toContainText('Shape ' + i);
       if (i === 2) {
         // A stroke along the first edge gives the final standings a visible winning trace.
-        const diagonally = /triangle|tree/.test(await guest.locator('#rope-hud').textContent());
+        const diagonally = /triangle|tree|star/.test(await guest.locator('#rope-hud').textContent());
         await guest.locator('#game-container').focus();
         if (diagonally) await guest.keyboard.down('ArrowDown');
         await guest.keyboard.down('ArrowRight');

@@ -1,6 +1,8 @@
 import { randomInt } from 'node:crypto';
-import { prepare } from './arcade-common.js';
-import { movePlayer } from '../../shared/movement.js';
+import { prepare, validAction } from './arcade-common.js';
+import { impactRocks, prepareRocks, startThrowing, throwRock } from './rocks.js';
+import { rankedOutcome } from './scoring.js';
+import { movePlatform } from '../../shared/brink.js';
 import { STEP_MS } from '../../shared/constants.js';
 import { arenaFor } from '../../shared/arena.js';
 import {
@@ -13,6 +15,7 @@ export function createRound(state, pick = randomInt) {
   const round = prepare(state, {
     columns: MAZE_COLUMNS, rows: MAZE_ROWS, size: MAZE_SIZE, name: course.name, duration: MAZE_MS,
   });
+  prepareRocks(state);
   round.course = course;
   round.arena = arenaFor(state);
   round.safeTiles = new Map();
@@ -25,6 +28,19 @@ export function createRound(state, pick = randomInt) {
     round.safeTiles.set(id, course.start);
   });
   return round;
+}
+
+function stopRacing(p, now) {
+  p.vx = p.vy = p.stunnedUntilMs = 0;
+  startThrowing(p, now);
+}
+
+export function act(state, p, input, round) {
+  if (input?.action === 'rock') return throwRock(state, p, input, round);
+  if (input?.action === 'giveUp' && validAction(state, p, input, 'maze') &&
+      p.alive && round?.participantIds.includes(p.id) && !round.outcome) {
+    stopRacing(p, state.roundElapsedMs);
+  }
 }
 
 // Each substep is shorter than one tile. For diagonal motion across a corner,
@@ -42,18 +58,20 @@ function crossesGap(from, to, course) {
 }
 
 function moveRacer(p, round, input, fromMs, endMs) {
-  if (p.finishedAtMs >= 0) return;
+  if (!p.alive) return;
   if (p.stunnedUntilMs > fromMs) {
     if (endMs >= p.stunnedUntilMs - FALL_MS + RETURN_MS) Object.assign(p, bridgeCenter(round.safeTiles.get(p.id)));
     fromMs = Math.max(fromMs, p.stunnedUntilMs);
   }
-  if (!p.connected || !input || (!input.x && !input.y)) return;
+  if (!p.connected) input = undefined;
+  if (!input?.x && !input?.y && !p.vx && !p.vy) return;
   while (fromMs < endMs) {
     const nextMs = Math.min(fromMs + STEP_MS, endMs);
-    const next = movePlayer(p, input, (nextMs - fromMs) / 1000, round.arena);
+    const next = movePlatform(p, input, nextMs - fromMs, round.arena);
     const fell = crossesGap(p, next, round.course);
     Object.assign(p, next);
     if (fell) {
+      p.vx = p.vy = 0;
       p.stunnedUntilMs = nextMs + FALL_MS;
       return;
     }
@@ -62,25 +80,20 @@ function moveRacer(p, round, input, fromMs, endMs) {
     p.distance = Math.max(p.distance, mazeProgress(tile, round.course));
     if (tile === round.course.finish) {
       p.finishedAtMs = Math.round(nextMs);
+      stopRacing(p, nextMs);
       return;
     }
     fromMs = nextMs;
   }
 }
 
-function raceResult(round, players) {
-  const metricsByPlayer = Object.fromEntries(players.map(p => [p.id, p.finishedAtMs >= 0
-    ? { value: 101 + MAZE_MS - p.finishedAtMs, label: (p.finishedAtMs / 1000).toFixed(2) + ' s' }
-    : { value: p.distance, label: p.distance + '% reached' }]));
-  const best = Math.max(0, ...players.map(p => metricsByPlayer[p.id].value));
-  const winners = players.filter(p => best > 0 && metricsByPlayer[p.id].value === best);
-  const points = winners.length === 1 ? 3 : 1;
-  const names = winners.length > 3 ? winners.length + ' players' : winners.map(p => p.name).join(' & ');
-  const resultText = winners.length
-    ? names + (winners.length > 1 ? ' tie! ' : ' wins! ') + metricsByPlayer[winners[0].id].label + ' · +' + points + (points === 1 ? ' point each' : ' points')
-    : 'Nobody advanced along the course. No points awarded.';
-  return { winnerIds: winners.map(p => p.id), pointsByPlayer: Object.fromEntries(winners.map(p => [p.id, points])),
-    metricsByPlayer, reason: 'ranked', resultText };
+function raceMetric(p) {
+  // Reserve separate 0–100 progress ranges for withdrawals and active racers.
+  if (p.finishedAtMs >= 0) {
+    return { value: 202 + MAZE_MS - p.finishedAtMs, label: (p.finishedAtMs / 1000).toFixed(2) + ' s' };
+  }
+  return p.alive ? { value: 101 + p.distance, label: p.distance + '% reached' }
+    : { value: p.distance, label: 'Gave up at ' + p.distance + '%' };
 }
 
 export function updateRound(state, round, { dtMs, inputs = new Map() }) {
@@ -90,8 +103,11 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   state.roundElapsedMs = Math.min(state.gameEndsMs, fromMs + step);
   const players = round.participantIds.map(id => state.players.get(id)).filter(Boolean);
   for (const p of players) moveRacer(p, round, inputs.get(p.id), fromMs, state.roundElapsedMs);
-  if (state.roundElapsedMs >= state.gameEndsMs || players.every(p => p.finishedAtMs >= 0)) {
-    round.outcome = raceResult(round, players);
+  if (state.rocks.length) {
+    impactRocks(state, fromMs, players.filter(p => p.alive && p.stunnedUntilMs <= state.roundElapsedMs));
+  }
+  if (state.roundElapsedMs >= state.gameEndsMs || players.every(p => !p.alive)) {
+    return rankedOutcome(state, round, Object.fromEntries(players.map(p => [p.id, raceMetric(p)])));
   }
   return round.outcome;
 }

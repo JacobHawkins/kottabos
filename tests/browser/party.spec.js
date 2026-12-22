@@ -97,6 +97,7 @@ async function startRound(host, others) {
   for (const page of [host, ...others]) await expect(page.locator('#ready-button')).toHaveCount(0);
   await expect(host.locator('#start-button')).toBeEnabled();
   await host.locator('#start-button').click();
+  await host.locator('[data-choice=platform]').click();
   // Synchronize all clients promptly. The first tiles expire after 1.8 s.
   await Promise.all([host, ...others].map(async page => {
     await expect.poll(async () => (await snapshot(page))?.phase, { intervals: [100] }).toBe('playing');
@@ -316,8 +317,11 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
     }
     const scoreState = page => snapshot(page).then(state => state.players.map(({ id, score }) => ({ id, score })).sort((a, b) => a.id.localeCompare(b.id)));
     await expect.poll(() => scoreState(guest)).toEqual(await scoreState(host));
-    const awarded = (await snapshot(host)).players.find(player => player.score > 0);
-    expect(awarded).toBeTruthy();
+    const players = (await snapshot(host)).players;
+    expect(players.find(player => player.id === guestId).score).toBe(1);
+    expect(players.find(player => player.id === joined.playerId).score).toBe(0);
+    const awarded = players.sort((a, b) => b.score - a.score)[0];
+    expect(awarded.score).toBeGreaterThan(1);
     const winnerPage = awarded.id === hostId ? host : third;
     await winnerPage.reload();
     await connected(winnerPage, awarded.id);

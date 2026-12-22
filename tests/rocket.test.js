@@ -61,7 +61,7 @@ test('rapid alternating packets are bounded and launch freezes fuel for all twel
   assert.equal(a.y, a.lane);
   assert.equal(b.distance, 10);
   assert.deepEqual(result.winnerIds, [a.id]);
-  assert.deepEqual(result.pointsByPlayer, { [a.id]: 1 });
+  assert.deepEqual(Object.values(result.pointsByPlayer), [12, 11, ...Array(10).fill(1)]);
   assert.equal(step(1000), result);
 });
 
@@ -71,4 +71,17 @@ test('equal rocket distances share first place', () => {
   const result = step(WIND_MS + RELEASE_MS);
   assert.deepEqual(result.pointsByPlayer, { [a.id]: 1, [b.id]: 1 });
   assert.match(result.resultText, /10 m/);
+});
+
+test('each distinct finish earns the next point from last to first in parties of two through twelve', () => {
+  for (let count = 2; count <= 12; count++) {
+    const { players, press, step } = launchRange(count);
+    for (let i = 1; i < count; i++) {
+      for (const p of players.slice(i)) press(p, i % 2 ? 'left' : 'right');
+      step(100);
+    }
+    const result = step(WIND_MS + RELEASE_MS);
+    assert.deepEqual(result.winnerIds, [players.at(-1).id]);
+    assert.deepEqual(players.map(p => result.pointsByPlayer[p.id]), players.map((_, i) => i + 1));
+  }
 });

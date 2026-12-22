@@ -107,6 +107,7 @@ test('100 ms and 250 ms added game WebSocket RTT preserve movement, recovery and
         assert.equal(authoritative.state.hostId, guestId, 'recovered creator cannot reclaim host');
       }
 
+      guest.send('gameSelection', 'sequential');
       guest.send('start');
       await until(() => host.state.phase === 'playing' && guest.state.phase === 'playing' && host.state.sessionRound === 1, 'transferred host starts the game without readiness', 25000);
       const originalX = player.x;
@@ -132,10 +133,10 @@ test('100 ms and 250 ms added game WebSocket RTT preserve movement, recovery and
       host = track(await client.reconnect(token));
       await until(() => host.state.phase === 'results' && guest.state.phase === 'results', 'delayed clients agree on results');
       assert.equal(host.state.players.get(hostId).alive, false, 'recovery never revives elimination');
-      assert.equal(host.state.players.get(hostId).score, 0);
-      assert.equal(host.state.players.get(guestId).score, 3);
+      assert.equal(host.state.players.get(hostId).score, 1);
+      assert.equal(host.state.players.get(guestId).score, 2);
       await delay(addedRtt + 100);
-      assert.equal(authoritative.state.players.get(guestId).score, 3, 'late updates cannot award twice');
+      assert.equal(authoritative.state.players.get(guestId).score, 2, 'late updates cannot award twice');
       assert.deepEqual([...host.state.winnerIds], [...guest.state.winnerIds]);
       const leavingToken = guest.reconnectionToken;
       guest.reconnection.enabled = false;

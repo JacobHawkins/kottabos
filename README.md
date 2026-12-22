@@ -1,6 +1,6 @@
 # PlayBlast
 
-PlayBlast is a browser party game for **two to twelve people**. Create a private party, share its code, and play ten minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
+PlayBlast is a browser party game for **two to twelve people**. Create a private party, share its code, and play 20 minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
 
 **Play:** [playblast.onrender.com](https://playblast.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -34,21 +34,21 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 
 ## Play in Chrome and Edge
 
-Open **How to play** for the basics or **Minigames** for the ten control guides. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
+Open **How to play** for the basics or **Minigames** for all 20 game guides. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt and Brink. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
+4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Moonshot, Deep Dive, Patchwork Panic, Shutter Safari and Pinball Panic. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
 5. Stay on the Platform always uses the **16 × 10 Courtyard**. Move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated players can throw rocks. Late arrivals watch until the next round.
-7. A lone survivor gets **3 points**. Players who fall together in the final simulation step tie for **1 point each**; earlier eliminated players and spectators get none. There is no round deadline: keep moving until only one player remains or the last players fall together.
+7. Every game awards **1 point plus 1 for each opponent you beat**. With five distinct finishes, players earn **5, 4, 3, 2, 1**. Two players tied for second both earn 3, giving **5, 3, 3, 2, 1**. In survival games, staying in longer places you higher. Simultaneous eliminations share a place. Reserved players still compete. Late spectators and players who leave the party get no points for that round.
 8. When a game is selected, the party goes straight to eight seconds of instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
 9. Round standings appear for six seconds, with winners and survivors first. The next round follows the lobby setting automatically. Returning to the lobby lets the host change it. The host can select **End game** from the top bar during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
 
 In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. There is no pushing or jumping.
 
-On phones, use the thumb joystick in the lobby and on the tile board: drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control. Use the hosted **HTTPS** invitation: plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
+On phones, use the thumb joystick in the lobby and on the tile board. Drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control, except on the arena when aiming a gust in Pass the Fuse or a launch in Moonshot. Use the hosted **HTTPS** invitation. Plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
 
 The first player keeps host controls when others join. A refresh/drop/leave transfers those controls to a connected player; rejoining does not take them back. The current host is named in the party interface. This permission never changes simulation authority: positions, floor hazards and scoring are settled by the server.
 
@@ -58,11 +58,13 @@ The title screen shares the village's moving leaves, bees, lamps, flowers and wa
 
 Use WASD, arrows or the joystick to explore the island while the party gathers. Walk into the striped ball to kick it. The ball rebounds off houses and returns to the square if it gets stuck. The red spring pads launch you north. Stand on the two gold switches together, or leave the ball on one and step on the other. The gate to the little shrine opens for at least six seconds and stays open while someone is inside. Everyone sees the same playground, including a friend arriving late.
 
+**A secret beyond the waterfall.** Kick the ball through the open gate. When the waterfall at the bottom turns pink and gold, anyone can walk into it to bring the entire party to **Starfall Observatory**. Step on the rainbow piano keys to play together, try the two portal rings, and light all seven stars for a meteor shower. You can start a session from either area. Returning to the lobby after a session resets the village.
+
 ## Brink and rock throws
 
-In **Brink**, build momentum and bump rivals over the edge. Steer back toward the center after contact. Every eight seconds the ice court contracts. The flashing band and arrows give two seconds of warning before the edge moves for one second. The tiles remain intact. After six contractions the court closes. The lone survivor earns three points. If the last players fall on the same step, each of them earns one.
+In **Brink**, build momentum and bump rivals over the edge. Steer back toward the center after contact. Every eight seconds the ice court contracts. The flashing band and arrows give two seconds of warning before the edge moves for one second. The tiles remain intact. After six contractions the court closes.
 
-Once eliminated in **Brink** or **Stay on the Platform**, tap or click the arena to throw a rock. For keyboard aim, use WASD or arrows to move the crosshair and press **Enter**. You have one throw every 4.5 seconds. Watch the incoming arrow and dodge the marked circle during the 850 ms flight. An impact pushes you along the arrow, and the white halo gives you 1.6 seconds of protection from other rocks. Rejoining preserves throws and cooldowns. Late spectators cannot throw.
+Eliminated in **Brink** or **Stay on the Platform**? Finished or given up in **Lantern Run**? Tap or click the arena to aim a rock. The server picks a random direction for each throw. For keyboard aim, use WASD or arrows to move the crosshair and press **Enter**. You have one throw every 4.5 seconds. Watch the incoming arrow and dodge the marked circle during the 850 ms flight. An impact pushes you along the arrow, and the white halo gives you 1.6 seconds of protection from other rocks. Rejoining preserves throws and cooldowns. Late spectators cannot throw.
 
 ## Jump Wheel
 
@@ -70,28 +72,30 @@ Watch the bar fill in the middle of the wheel. As soon as **JUMP!** lights up gr
 
 Three misses put you out. Your button changes to **Boost**. Every eliminated player can boost once per passing symbol. Boosts stack with the wheel’s natural acceleration from the next interval onward.
 
-The last jumper earns **3 points**. If the final jumpers get their third ding on the same pass, each earns **1 point**. Refresh restores your dings and your role. A mid-round arrival watches until the next countdown.
+The last jumper wins. Players who get their third ding on the same pass tie. Refresh restores your dings and your role. A mid-round arrival watches until the next countdown.
 
 ## Wind-up Rally and Dash & Duck
 
-Both appear on every game ballot. All support 2–12 players, keyboard and phone controls, late arrivals on the next round, and same-browser recovery.
+Both games support 2–12 players, late arrivals on the next round, and same-browser recovery.
 
 | Game | Play | After elimination / scoring |
 | --- | --- | --- |
-| **Wind-up Rally** | Repeatedly press **Space**, **Wind!**, or tap the track for 10 seconds. Toys then race over rolling hills for 8 seconds; each accepted wind adds 10 cm. Holding a key does not repeat. | Farthest toy earns **+1**; tied leaders each earn +1. Rapid distinct presses count, including short network bursts. Sustained input is bounded to 30 winds/second with an 8-tap burst allowance. |
-| **Dash & Duck** | Auto-run. **Up / W / Jump** clears orange hurdles; **Down / S / Duck** clears purple overhead bars. Act when an obstacle enters the bright timing zone before the white contact line at your feet. **Space does nothing.** Three dings eliminate you. | Move your targeting reticle with WASD/arrows or the joystick. **Enter / Stun** affects one nearby runner for 350 ms, with a 1.8-second shot cooldown and 2-second target protection. Existing jumps/ducks finish. Last survivor +3; ties +1 at the 75-second limit. |
+| **Wind-up Rally** | Click or tap **Wind!** repeatedly for 10 seconds. Space, Enter and track taps do nothing. Each accepted wind adds 10 cm to the 8-second race. | Farthest toy wins. The server accepts up to 30 winds per second with an 8-tap burst allowance. |
+| **Dash & Duck** | Auto-run. **Up / W / Jump** clears orange hurdles; **Down / S / Duck** clears purple overhead bars. Act when an obstacle enters the bright timing zone before the white contact line at your feet. **Space does nothing.** Three dings eliminate you. | Move your targeting reticle with WASD/arrows or the joystick. Press **Enter** or tap **Speed up** to accelerate one runner’s obstacles by 0.5× per hit, up to 3× for the rest of the round. Shots recharge in 1.8 seconds. A hit protects the target for 2 seconds. Survivors tie at 75 seconds. |
 
 Disconnecting never pauses the contest or protects a living character. Refresh restores your wind charge, hits, elimination and post-elimination role. The server chooses hits, movement, results and scores. Cooldowns keep every participant's actions bounded.
 
 ## Rocket Relay
 
-Start with **A** and alternate **A** and **D** for ten seconds. The left and right arrow keys work too. On a phone, tap **Left** and **Right**. A highlight marks the next button, and each correct press adds ten meters of fuel. After launch, all the rockets fly in separate lanes for eight seconds. The farthest rocket earns one party point, with one point each for tied leaders.
+Start with **A** and alternate **A** and **D** for ten seconds. The left and right arrow keys work too. On a phone, tap **Left** and **Right**. A highlight marks the next button, and each correct press adds ten meters of fuel. After launch, all the rockets fly in separate lanes for eight seconds. The farthest rocket wins.
 
 ## Draw the Pattern
 
-Everyone gets the same three different outlines drawn from a circle, triangle, square and tree. Start at the gold dot at the top and trace with WASD, arrow keys or the phone joystick. Your circle leaves a trail in your color. Returning to the dot after tracing the outline submits it. Use **Finish shape** or **Enter** to submit early.
+Everyone gets the same three different outlines drawn from a circle, triangle, square, tree and five-point star. Start at the gold dot at the top and trace with WASD, arrow keys or the phone joystick. Your circle leaves a trail in your color. Returning to the dot after tracing the outline submits it. Use **Finish shape** or **Enter** to submit early.
 
-Everyone draws the same shape for up to 15 seconds. When everyone submits or time runs out, a six-second gallery shows each person's trail over the outline and its accuracy score. Partial drawings count. Accuracy rewards covering the outline and keeping your trail close to it. After three galleries, the results show the winners with their most recent drawings. The highest average percentage earns three points. Tied leaders earn one each. A blank round awards no points.
+Everyone draws the same shape for up to 15 seconds. When everyone submits or time runs out, a six-second gallery shows each person's trail over the outline and its accuracy score. Partial drawings count. Accuracy rewards covering the outline and keeping your trail close to it.
+
+A large closed drawing of your own can earn **+1 creativity** in each gallery. Try a heart or a house and return to the dot. The server looks for an enclosed area that differs from the outline and ignores tiny loops and retraced lines. Each bonus adds one to your average accuracy before ranking. After three shapes, the highest drawing score wins. Your place determines your party points. A completely blank round gives everyone one point and names no winner.
 
 ## Field games
 
@@ -99,9 +103,69 @@ Move with WASD, arrow keys or the phone joystick in all three games.
 
 | Game | How to play |
 | --- | --- |
-| **Lantern Run** | The server draws one of four branching courses each round. Race across wooden bridges to the checkered flag in 45 seconds. Falling costs a second and returns you to your last safe tile. Earlier finishes rank first. At the buzzer, unfinished racers rank by their best progress along the course. |
+| **Lantern Run** | Race across one of four branching courses in 45 seconds. A fall costs a second and returns you to your last safe tile. Finish or choose **Give up** to throw rocks at the remaining racers. Finishing sooner ranks higher. At the buzzer, active racers outrank players who gave up. Best progress decides places within each group. |
 | **Tile Takeover** | Sprint across the fixed 16 × 10 court at 220 units per second, up from the normal 150. Each painted tile shows its owner’s color. Fresh paint is protected for 0.8 seconds. An opponent can then take the tile by occupying it alone. Shared tiles keep their owner. The most tiles after 35 seconds wins. |
 | **Bite Hunt** | Gather crumbs (1 point), berries (3) and flying fireflies (7). Collected bites reappear around the meadow. The highest total after 35 seconds wins. |
+
+## Pass the Fuse
+
+The firecracker pops every six seconds. Carry it into another player to pass it. You run faster while carrying it. After a pass, you have a short shield and must separate before the other player can tag you back. Use WASD, the arrow keys or the joystick.
+
+Each pop costs the carrier one heart. Start with three hearts for 2–3 players, two for 4–6 or one for 7–12. The last survivor wins. **Once out**, drag across the board with a finger or mouse. The arrows warn everyone before a gust pushes players in the direction of your drag. Only one gust can cross the board at a time.
+
+## Last Ferry
+
+Tap **Sun**, **Moon** or **Star**, or press **1**, **2** or **3**. You can change boats until the bell. A check mark confirms your private pick. If you miss the bell, you get a random boat. The busiest occupied boat sinks and everyone aboard loses one of three hearts. In a tie, the wave sinks the first tied boat in its path. Watch the arrows change direction after each crossing.
+
+**Once out**, use those same buttons to place a visible ghost before the final two seconds. A boat can hold one ghost. It counts toward the crowd only if a living player boards. The last survivor wins. Players who lose their last heart together tie.
+
+## Lighthouse Heist
+
+Collect gems on the beach and bank them at the bottom dock using WASD, arrows or the joystick. Every extra gem slows you down. Take cover in the shadows of rocks and boats. Getting caught in the light costs one of three hearts and spills what you carry. The dock is safe. Look for a five-point ruby near the lighthouse in the final ten seconds.
+
+**Once out**, tap a mirror button or press **1**, **2** or **3** for left, bottom or right. Follow the dotted line to see where the next reflection will strike. Each player can turn one mirror per sweep. The most banked treasure wins after 45 seconds or when everyone is out. You keep your banked gems even after elimination.
+
+## Stack Shack
+
+Tap **Drop**, tap the board or press **Space** as the gold marker swings over your roof. The crane speeds up every two floors. A miss or timeout costs one of three hearts. Build the tallest tower in ten drops. Centered landings break ties.
+
+**Once out**, vote for a Loft, Greenhouse or Bakery. The Greenhouse has a heavy planter on one side. The Bakery has a narrower roof.
+
+## Echo Orchard
+
+Watch the fruit light up and repeat the tune by tapping the trees or pressing **1–4**. Skip hollow fruit, even if you hear them play. If anyone gets the whole tune right, the next verse adds a note. A missed verse costs one of two hearts. Survive the most verses out of eight. Correct notes on your last attempt break ties.
+
+**Once out**, take turns picking a ghost fruit during the reveal. It slips into the next tune as a hollow note.
+
+## Moonshot
+
+Drag back from your ship with a finger or mouse and release. Everyone launches together. Use the pull of the planet and moon to collect stars in eight flights. Finish outside the ring and lose one of two shields. The most stars wins, even if you run out of shields.
+
+**Once out**, take turns moving the moon west, north or east before everyone aims.
+
+## Deep Dive
+
+You dive automatically. Tap **Surface**, tap the board or press **Space** to swim back. Deeper pearls are worth more, but the return trip takes longer. If the shark strikes before you reach the surface, you lose the current haul and one of two hearts. Bank the most pearls over six dives.
+
+**Once out**, place a gold pearl on row 3, 4 or 5 at the start of each dive. Everyone who reaches it can bring back two extra points.
+
+## Patchwork Panic
+
+Rotate the patch with the buttons, **A/D** or the left and right arrows. Tap **Stitch** or press **Enter** when it matches the hole. A wrong fit or timeout costs one of three hearts. Fit the most patches in eight tries.
+
+**Once out**, vote for the next pattern with **Boot**, **Fish** or **Key**.
+
+## Shutter Safari
+
+Tap **Snap**, tap the board or press **Space**. You have eight shots and 40 seconds. Each photo scores all the animals inside the frame. A zebra scores 2, a gazelle 3, a lion 5 and a bird 7. The gold center strip doubles each animal’s value. Highest total wins.
+
+**Once out of film**, whistle to call a rare bird for the remaining photographers.
+
+## Pinball Panic
+
+Tap either flipper or use **A/D** or the left and right arrows to send incoming balls away from your goal. You have two hearts. Stay in longest or survive until the 45-second buzzer.
+
+**Once out**, trigger one of three bumpers. Watch its warning ring expand before it deflects the balls.
 
 ## Player colors and music
 
@@ -123,6 +187,16 @@ Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobb
 | Tile Takeover | Hunter X Hunter |
 | Bite Hunt | DK Walrus |
 | Brink | Smash Yoshi |
+| Pass the Fuse | DK Racing |
+| Last Ferry | DK Walrus |
+| Lighthouse Heist | Zelda Deku |
+| Stack Shack | Banjo Peak |
+| Echo Orchard | Smash Yoshi |
+| Moonshot | Dragon Ball Z |
+| Deep Dive | DK Walrus |
+| Patchwork Panic | Mario Castle |
+| Shutter Safari | Hunter X Hunter |
+| Pinball Panic | Full Metal |
 
 ## Build and serve production
 
@@ -223,6 +297,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has ten minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has 20 minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

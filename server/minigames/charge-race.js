@@ -45,7 +45,7 @@ export function chargeRace({ id, name, charging, racing, nextAction, trackY, uni
       player.x = 40 + player.distance / round.trackDistance * 560;
       player.y = trackY(player.x, player.lane, round.participantIds.length);
     }
-    return state.roundElapsedMs >= state.gameEndsMs ? rankedResult(state, round, 'distance', unit, 1) : null;
+    return state.roundElapsedMs >= state.gameEndsMs ? rankedResult(state, round, 'distance', unit) : null;
   }
 
   return { createRound, act, updateRound };

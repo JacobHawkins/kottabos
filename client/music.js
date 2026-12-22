@@ -1,3 +1,6 @@
+import { ALL_STARS } from '../shared/lobby.js';
+import { echoCue } from '../shared/echo.js';
+
 function track(label, filename) {
   return { label, url: new URL(`./assets/${filename}.mp3`, import.meta.url).href };
 }
@@ -29,6 +32,16 @@ const DEFAULTS = {
   territory: 'hunter-x-hunter',
   bites: 'dk-walrus',
   brink: 'smash-yoshi',
+  fuse: 'racing',
+  ferry: 'dk-walrus',
+  heist: 'zelda-deku',
+  stack: 'banjo-peak',
+  echo: 'smash-yoshi',
+  moon: 'dragon-ball-z',
+  dive: 'dk-walrus',
+  patch: 'castle',
+  safari: 'hunter-x-hunter',
+  pinball: 'full-metal',
 };
 
 function musicScene(state) {
@@ -54,8 +67,9 @@ export function setupMusic(audio, mute, slider, status, select) {
   const automatic = new Option('Auto', 'auto');
   select.replaceChildren(automatic, ...Object.entries(TRACKS).map(([id, song]) => new Option(song.label, id)));
   let track = '', scene = null, generation = 0;
-  let context, gain;
-  let phase, gateOpen, lastSpring;
+  let context, gain, backing;
+  let lastCue, listening = false;
+  let phase, gateOpen, lastSpring, waterfallLit, pianoNotes, litStars;
   audio.loop = true;
   function apply() {
     mute.setAttribute('aria-pressed', String(muted));
@@ -86,7 +100,9 @@ export function setupMusic(audio, mute, slider, status, select) {
       if (!context && window.AudioContext) {
         context = new window.AudioContext();
         gain = context.createGain();
-        context.createMediaElementSource(audio).connect(gain).connect(context.destination);
+        backing = context.createGain();
+        backing.gain.value = listening ? .18 : 1;
+        context.createMediaElementSource(audio).connect(backing).connect(gain).connect(context.destination);
         audio.volume = 1;
         apply();
       }
@@ -127,7 +143,7 @@ export function setupMusic(audio, mute, slider, status, select) {
     update();
   });
   // Sound cues share the player's volume and mute settings.
-  function chime(notes) {
+  function chime(notes, level = .19) {
     if (!gain || context.state !== 'running' || document.hidden || muted) return;
     notes.forEach((hz, i) => {
       const tone = context.createOscillator();
@@ -136,12 +152,16 @@ export function setupMusic(audio, mute, slider, status, select) {
       tone.type = 'triangle';
       tone.frequency.value = hz;
       envelope.gain.setValueAtTime(0, start);
-      envelope.gain.linearRampToValueAtTime(.19, start + .006);
+      envelope.gain.linearRampToValueAtTime(level, start + .006);
       envelope.gain.exponentialRampToValueAtTime(.001, start + .25);
       tone.connect(envelope).connect(gain);
       tone.start(start);
       tone.stop(start + .26);
     });
+  }
+  function playFruit(index, ghost = false) {
+    const hz = [523, 659, 784, 1047][index];
+    if (hz) chime(ghost ? [hz / 2, hz / 2] : [hz], ghost ? .09 : .24);
   }
   apply();
   function setRound(state, playerId) {
@@ -151,17 +171,40 @@ export function setupMusic(audio, mute, slider, status, select) {
       apply();
       update();
     }
+    const quiet = next === 'echo' && state.phase === 'playing' && state.gameStage !== 'reveal';
+    if (listening !== quiet) {
+      listening = quiet;
+      if (backing) backing.gain.setTargetAtTime(quiet ? .18 : 1, context.currentTime, .05);
+    }
+    const cue = echoCue(state);
+    if (cue && cue.id !== lastCue) {
+      playFruit(cue.index, cue.ghost);
+      lastCue = cue.id;
+    }
+    if (!quiet) lastCue = null;
     const spring = state?.players[playerId]?.jumpedAtMs;
     if (phase === 'lobby' && state?.phase === 'lobby') {
       if (state.gateOpen && !gateOpen) chime([523, 659, 784]);
       if (spring >= 0 && spring !== lastSpring) chime([392, 784]);
+      if (state.waterfallLit && !waterfallLit) chime([523, 784, 1047, 1319]);
+      if (state.litStars !== litStars && state.litStars) {
+        chime(state.litStars === ALL_STARS ? [659, 784, 988, 1319, 1568] : [988, 1319]);
+      }
+      // Only strike newly occupied notes. Friends can hold a chord together.
+      const pressed = state.pianoNotes & ~pianoNotes;
+      if (pressed) [262, 294, 330, 349, 392, 440, 494, 523].forEach((hz, i) => {
+        if (pressed & (1 << i)) chime([hz]);
+      });
     }
     if (phase === 'playing' && state?.phase === 'results' && state.winnerIds.includes(playerId)) {
       chime([659, 784, 1047]);
     }
     phase = state?.phase;
     gateOpen = state?.gateOpen;
+    waterfallLit = state?.waterfallLit;
+    pianoNotes = state?.pianoNotes;
+    litStars = state?.litStars;
     lastSpring = spring;
   }
-  return { setRound, playJumpCue: () => chime([880]) };
+  return { setRound, playFruit, playJumpCue: () => chime([880]) };
 }

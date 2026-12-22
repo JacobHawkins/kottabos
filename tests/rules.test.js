@@ -154,7 +154,7 @@ test('moving off on the disappearance step escapes and leaves the vacated tile p
   assert.equal(state.tileGoneAtMs[tileIndexAt(player)], TILE_WARNING_MS * 2);
   assert.equal(outcome.reason, 'last-survivor');
   assert.deepEqual(outcome.winnerIds, ['1']);
-  assert.deepEqual(outcome.pointsByPlayer, { 1: 3 });
+  assert.deepEqual(outcome.pointsByPlayer, { 0: 1, 1: 2 });
 });
 
 test('walking onto an already missing tile eliminates without reviving the floor', () => {
@@ -230,7 +230,7 @@ test('eliminated players and late spectators cannot move or start floor countdow
   assert.equal(eliminated.x, startX);
   assert.equal(state.players.get('late').x, 32);
   const outcome = updateRound(state, round, { dtMs: TILE_WARNING_MS });
-  assert.deepEqual(outcome.pointsByPlayer, { 0: 1, 1: 1 });
+  assert.deepEqual(outcome.pointsByPlayer, { 0: 2, 1: 2, 2: 1 });
 });
 
 test('disconnected participants start timers, remain vulnerable, and cannot revive on rejoin', () => {
@@ -316,7 +316,7 @@ test('permanent removal settles an existing sole survivor before their tile fall
   state.players.delete('0');
   const outcome = updateRound(state, round, { dtMs: STEP_MS });
   assert.equal(outcome.reason, 'last-survivor');
-  assert.deepEqual(outcome.pointsByPlayer, { 1: 3 });
+  assert.deepEqual(outcome.pointsByPlayer, { 1: 1 });
   assert.equal(state.players.get('1').alive, true);
   assert.equal(state.roundElapsedMs, TILE_WARNING_MS - 1, 'round stops before an unnecessary simulation step');
 });

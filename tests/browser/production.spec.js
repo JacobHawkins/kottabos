@@ -44,6 +44,7 @@ test('built app: Chrome/Edge invitation, host stability, round, recovery, result
       await expect(page.locator('#ready-button')).toHaveCount(0);
     }
     await host.locator('#start-button').click();
+    await host.locator('[data-choice=platform]').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
     await host.locator('#game-container').click();
     await host.keyboard.down('KeyD');

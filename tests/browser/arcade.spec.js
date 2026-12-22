@@ -31,7 +31,7 @@ for (const [gameId, title] of Object.entries(games)) {
           const s = bot.state, p = [...s.players.values()].find(p => p.name === `Bot ${i}`);
           if (s.phase !== 'playing' || !p?.alive) continue;
           if (s.gameId === 'runner') {
-            const e = s.entities.find(e => e.due - s.roundElapsedMs > 100 && e.due - s.roundElapsedMs < 200);
+            const e = s.entities.find(e => e.owner === p.id && e.due - s.roundElapsedMs > 100 && e.due - s.roundElapsedMs < 200);
             if (e) bot.send('action', { round: s.round, action: e.kind === 'hurdle' ? 'jump' : 'duck' });
           }
 
@@ -61,30 +61,22 @@ for (const [gameId, title] of Object.entries(games)) {
         await page.keyboard.press('ArrowRight');
         await expect.poll(() => me().charge).toBe(6);
       } else if (gameId === 'windup') {
-
         await action.tap();
         await expect.poll(() => me().charge).toBe(1);
+        await action.click();
+        await expect.poll(() => me().charge).toBe(2);
+        const track = page.locator('#game-container canvas');
+        await track.tap();
+        await track.click();
         await page.locator('#game-container').focus();
         await page.keyboard.press('Space');
-        await expect.poll(() => me().charge).toBe(2);
-        await page.keyboard.down('Space');
-        await expect.poll(() => me().charge).toBe(3);
-        await page.keyboard.down('Space'); // A repeat remains ignored after the server cooldown expires.
-        await page.waitForTimeout(160);
-        await page.keyboard.up('Space');
-        expect(me().charge).toBe(3);
         await action.focus();
-        const beforeEnter = me().charge;
-        await page.keyboard.down('Enter');
-        await expect.poll(() => me().charge).toBe(beforeEnter + 1);
-        await page.keyboard.down('Enter'); // Repeated keydown on a focused native button.
-        await page.waitForTimeout(160);
-        await page.keyboard.up('Enter');
-        expect(me().charge).toBe(beforeEnter + 1);
-        await page.locator('#game-container').focus();
-        const beforeBurst = me().charge;
-        for (let i = 0; i < 6; i++) await page.keyboard.press('Space', { delay: 10 });
-        await expect.poll(() => me().charge).toBe(beforeBurst + 6);
+        await page.keyboard.press('Enter');
+        await page.keyboard.down('Space');
+        await page.keyboard.down('Space');
+        for (let i = 0; i < 6; i++) await action.tap();
+        await page.keyboard.up('Space');
+        await expect.poll(() => me().charge).toBe(8);
       } else {
         // Space must not activate a focused native game button either.
         const canvas = page.locator('#game-container canvas');
@@ -126,7 +118,7 @@ for (const [gameId, title] of Object.entries(games)) {
         });
         expect(bounds).toHaveLength(2);
         await page.screenshot({ path: testInfo.outputPath('runner-timing-zone.png') });
-        await expect(action).toHaveText('Stun', { timeout: 15000 });
+        await expect(action).toHaveText('Speed up', { timeout: 15000 });
         const target = [...state().players.values()].find(p => p.alive);
         await page.locator('#game-container').focus();
         await page.keyboard.down('ArrowDown');
@@ -135,9 +127,10 @@ for (const [gameId, title] of Object.entries(games)) {
         await page.keyboard.press('Space');
         expect(me().actionAtMs).toBe(-10000);
         await page.keyboard.press('Enter');
-        await expect.poll(() => target.stunnedUntilMs).toBeGreaterThan(0);
+        await expect.poll(() => target.runSpeed).toBe(1.5);
+        expect(target.stunnedUntilMs).toBe(0);
       }
-      const round = state().round, alive = me().alive, charge = me().charge;
+      const round = state().round, alive = me().alive, charge = me().charge, lastAction = me().actionAtMs;
       await page.screenshot({ path: testInfo.outputPath(`${gameId}-phone.png`) });
       await page.reload();
       await expect(page.locator('#connection-status')).toHaveAttribute('data-state', 'connected');
@@ -145,6 +138,11 @@ for (const [gameId, title] of Object.entries(games)) {
       expect(state().round).toBe(round);
       expect(me().alive).toBe(alive);
       expect(me().charge).toBe(charge);
+      expect(me().actionAtMs).toBe(lastAction);
+      if (gameId === 'runner') {
+        await expect(action).toHaveText('Speed up');
+        expect([...state().players.values()].some(p => p.runSpeed === 1.5)).toBe(true);
+      }
       for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
         await page.setViewportSize(viewport);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -161,7 +159,7 @@ for (const [gameId, title] of Object.entries(games)) {
       if (gameId === 'windup' || gameId === 'rocket') {
         await expect.poll(() => state().gameStage, { timeout: 12000 }).toBe(gameId === 'rocket' ? 'flight' : 'racing');
         await expect.poll(() => me().distance).toBeGreaterThan(0);
-        await expect.poll(() => me().score, { timeout: 10000 }).toBe(1);
+        await expect.poll(() => me().score, { timeout: 10000 }).toBe(4);
       }
       expect(errors).toEqual([]);
       await page.locator('#leave-button').tap();

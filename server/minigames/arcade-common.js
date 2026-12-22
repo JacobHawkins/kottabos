@@ -1,7 +1,8 @@
 import { randomInt } from 'node:crypto';
 import { EntityState } from '../state.js';
 import { normalizeInput } from '../../shared/movement.js';
-import { livingIds, finishRound } from './last-standing.js';
+import { livingIds, finishRound, recordEliminations } from './last-standing.js';
+import { rankedOutcome } from './scoring.js';
 
 export function prepare(state, { columns = 19, rows = 15, size = 32, name, duration = 60_000 }) {
   Object.assign(state, { columns, rows, cellSize: size, mapName: name,
@@ -15,7 +16,7 @@ export function prepare(state, { columns = 19, rows = 15, size = 32, name, durat
     if (p.participating) participantIds.push(p.id);
   }
   state.laneCount = participantIds.length;
-  return { participantIds, lastEliminatedIds: [], outcome: null,
+  return { participantIds, outcome: null,
     serial: 0, pick: randomInt };
 }
 export function entity(state, round, values) {
@@ -32,27 +33,21 @@ export function cooldown(state, p, ms) {
 }
 export function tick(state, dtMs) { state.roundElapsedMs += Number.isFinite(dtMs) ? Math.max(0, dtMs) : 0; }
 export function survivalResult(state, round, eliminated = []) {
+  recordEliminations(round, eliminated, state.roundElapsedMs);
   const living = livingIds(state, round);
   if (!living.length && eliminated.length) {
-    round.lastEliminatedIds = eliminated;
     return finishRound(state, round, 'simultaneous-elimination');
   }
   return living.length < 2 || state.roundElapsedMs >= state.gameEndsMs
     ? finishRound(state, round, living.length === 1 ? 'last-survivor' : 'time-limit') : null;
 }
-export function rankedResult(state, round, field, unit, points = 3) {
+export function rankedResult(state, round, field, unit) {
   if (round.outcome) return round.outcome;
   const players = round.participantIds.map(id => state.players.get(id)).filter(Boolean);
-  const high = Math.max(0, ...players.map(p => p[field]));
-  const winners = players.filter(p => p[field] === high);
-  const award = winners.length > 1 ? 1 : points;
   const metricsByPlayer = Object.fromEntries(players.map(p => [p.id, {
-    value: p[field], label: unit === '% accuracy' ? p[field] + '%' : p[field] + ' ' + unit,
+    value: p[field], label: p[field] + ' ' + unit,
   }]));
-  const names = winners.length > 3 ? `${winners.length} players` : winners.map(p => p.name).join(' & ');
-  round.outcome = { metricsByPlayer, winnerIds: winners.map(p => p.id), pointsByPlayer: Object.fromEntries(winners.map(p => [p.id, award])),
-    reason: 'ranked', resultText: winners.length ? `${names} ${winners.length > 1 ? 'tie' : 'wins'}! ${high} ${unit} · +${award} ${award === 1 ? 'point' : 'points'}${winners.length > 1 ? ' each' : ''}` : 'Round ended. No points awarded.' };
-  return round.outcome;
+  return rankedOutcome(state, round, metricsByPlayer);
 }
 export function moveCursor(state, p, input, dtMs) {
   if (!p.connected) return;

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 24" shape-rendering="crispEdges">
+  <!-- Firecracker -->
+  <path fill="#271d3a" d="M8 7h4V5h2V3h4v3h-3v3h1v12h-2v2H5v-2H3V9h2V7z"/>
+  <path fill="#bc3348" d="M5 9h9v12H5z"/>
+  <path fill="#ff6a55" d="M5 9h6v12H5z"/>
+  <path fill="#ffe48c" d="M5 9h9v2H5zm0 9h9v2H5zm2-6h2v4H7zM16 2h3v4h-3z"/>
+  <path fill="#ff983c" d="M11 1h2v2h-2zm9 1h3v2h-3zm-2 5h2v3h-2z"/>
+  <!-- Ferry -->
+  <g transform="translate(24)">
+    <path fill="#211c39" d="M1 11h3V6h3V3h10v3h3v5h3v6h-2v3H4v-2H2z"/>
+    <path fill="#ffe798" d="M8 4h8v2H8zM6 7h12v5H6z"/>
+    <path fill="#3e79a3" d="M7 8h4v3H7zm6 0h4v3h-4z"/>
+    <path fill="#faf3ce" d="M3 12h18v3H3z"/>
+    <path fill="#f56656" d="M4 15h16v2h-2v2H6v-2H4z"/>
+    <path fill="#68e6e1" d="M1 20h6v-1h4v1h4v-1h4v1h4v2H1z"/>
+  </g>
+  <!-- Lighthouse -->
+  <g transform="translate(48)">
+    <path fill="#fff09b" d="M1 4h2v1h4v2H3v1H1zm16 1h4V4h2v4h-2V7h-4z"/>
+    <path fill="#251f3e" d="M7 3h2V1h6v2h2v5h1v3h-2v4h1v5h3v3H4v-3h3v-5h1v-4H6V8h1z"/>
+    <path fill="#f05f56" d="M8 3h8v1H8zm0 5h8v2H8zm1 5h6v3H9zm-1 6h8v2H8z"/>
+    <path fill="#ffdc63" d="M9 5h6v3H9z"/>
+    <path fill="#fff9d4" d="M9 10h6v3H9zm-1 6h8v3H8z"/>
+    <path fill="#8bd6bc" d="M3 21h18v2H3z"/>
+  </g>
+</svg>

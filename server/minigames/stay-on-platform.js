@@ -3,9 +3,9 @@ import {
 } from '../../shared/constants.js';
 import { tileIndexAt } from '../../shared/movement.js';
 import { movePlatform } from '../../shared/brink.js';
-import { fall, impactRocks, prepareRocks, throwRock } from './rocks.js';
+import { impactRocks, prepareRocks, startThrowing, throwRock } from './rocks.js';
 
-import { livingIds, finishRound } from './last-standing.js';
+import { livingIds, finishRound, recordEliminations } from './last-standing.js';
 export { finishRound, throwRock as act };
 
 // Start in opposite pairs, one tile in from the rim with room to move.
@@ -39,7 +39,6 @@ export function createRound(state) {
     participantIds,
     arena: ARENA,
     elapsedMs: 0,
-    lastEliminatedIds: [],
     outcome: null,
   };
 }
@@ -90,13 +89,13 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     const player = state.players.get(id);
     const tile = tileIndexAt(player);
     if (tile < 0 || state.tiles[tile] === TILE_GONE) {
-      fall(player, state.roundElapsedMs);
+      startThrowing(player, state.roundElapsedMs);
       eliminated.push(id);
     }
   }
+  recordEliminations(round, eliminated, state.roundElapsedMs);
   const remaining = livingIds(state, round);
   if (remaining.length === 0) {
-    round.lastEliminatedIds = eliminated;
     return finishRound(state, round, eliminated.length ? 'simultaneous-elimination' : 'no-participants');
   }
   if (remaining.length === 1) return finishRound(state, round, 'last-survivor');

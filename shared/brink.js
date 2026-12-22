@@ -12,6 +12,14 @@ const CLOSE_MS = 1000;
 const RINGS = 6;
 export const BRINK_END_MS = RINGS * PERIOD_MS;
 
+export function hasRocks(gameId) {
+  return gameId === 'platform' || gameId === 'brink' || gameId === 'maze';
+}
+
+export function throwingRocks(state, player) {
+  return state?.phase === 'playing' && hasRocks(state.gameId) && player?.participating && !player.alive;
+}
+
 // The same clock drives the warning, drawing, targeting limits and elimination.
 export function brinkBounds(ms) {
   const cycle = Math.floor(ms / PERIOD_MS);
@@ -44,7 +52,7 @@ export function moveBrink(p, input, dtMs) {
   return { x: p.x + vx * dt, y: p.y + vy * dt, vx, vy };
 }
 
-// The platform has solid edges and no running inertia. A rock adds a short
+// Platforms and bridges have no running inertia. A rock adds a short
 // decaying impulse on top of normal movement, including for a dropped seat.
 export function movePlatform(p, input, dtMs, arena) {
   const next = movePlayer(p, input, dtMs / 1000, arena);

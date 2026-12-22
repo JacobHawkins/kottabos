@@ -341,6 +341,18 @@ export class PartySession {
       this.callbacks.onState(this.state);
     };
     listen(room.onStateChange, update);
+    this.cleanups.push(room.onMessage('ferryChoice', (ticket) => {
+      if (current()) this.ticket = ticket;
+    }));
+    this.cleanups.push(room.onMessage('echoAnswer', message => {
+      if (!current()) return;
+      const local = this.echoProgress;
+      // Keep rapid taps that are still in flight when an earlier reply arrives.
+      if (local?.round === message.round && local.verse === message.verse &&
+          local.answer.length > message.answer.length &&
+          message.answer.every((note, i) => local.answer[i] === note)) return;
+      this.echoProgress = message;
+    }));
     this.cleanups.push(room.onMessage('welcome', (message) => {
       if (!current()) return;
       this.playerId = message.playerId;
@@ -361,6 +373,7 @@ export class PartySession {
     }));
     listen(room.onDrop, () => {
       if (!current()) return;
+      this.echoProgress = null;
       if (!this.recoveryDeadline) {
         this.recoveryDeadline = Date.now() + this.reconnectionSeconds * 1000;
         this.nextPartyLookupAt = 0;
@@ -391,12 +404,29 @@ export class PartySession {
   }
 
   detach() {
+    this.ticket = null;
+    this.echoProgress = null;
     for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+
+  get ferryChoice() {
+    const s = this.state;
+    return s?.gameId === 'ferry' && s.phase === 'playing' && s.gameStage === 'boarding' &&
+      this.ticket?.round === s.round && this.ticket.bell === s.ferryBell ? this.ticket.boat : null;
+  }
+
+  get echoAnswer() {
+    const s = this.state, progress = this.echoProgress;
+    return s?.gameId === 'echo' && s.phase === 'playing' && s.gameStage === 'recall' &&
+      progress?.round === s.round && progress.verse === s.echo.verse ? progress.answer : [];
   }
 
   send(type, data) {
     if (this.connection !== 'connected' || !this.room?.connection.isOpen) return false;
     this.room.send(type, data);
+    if (type === 'action' && data.action === 'echo') {
+      this.echoProgress = { round: data.round, verse: data.verse, answer: [...this.echoAnswer, data.index] };
+    }
     return true;
   }
 
