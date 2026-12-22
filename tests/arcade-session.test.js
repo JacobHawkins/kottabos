@@ -112,6 +112,43 @@ test('eleven rounds include both arcade games, synchronize state, recover identi
   assert.equal(state.cellSize, 48); assert.equal(state.players.size, 2);
 });
 
+test('a late vote cannot change a timed winner and the first valid pick breaks an empty intermission', async t => {
+  const server = await createAppServer({ port: 0, countdownMs: 50, voteMs: 500, introMs: 150, resultsMs: 100, log: false });
+  await server.listen();
+  const client = new Client('http://127.0.0.1:' + server.httpServer.address().port);
+  const host = observe(await client.create('party', { name: 'Host' }));
+  const guest = observe(await client.joinById(host.roomId, { name: 'Guest' }));
+  t.after(async () => {
+    await Promise.allSettled([host, guest].filter(r => r.connection.isOpen).map(r => r.leave()));
+    await server.close();
+  });
+  const room = server.rooms.get(host.roomId), state = room.state;
+  const ballot = choice => ({ phase: 'gameVote', round: state.round, choice });
+  host.send('start');
+  await until(() => state.phase === 'gameVote');
+  host.send('vote', ballot('platform'));
+  await until(() => state.players.get(state.hostId).vote === 'platform');
+  // Deliver a change at the deadline, before the next fixed simulation step.
+  state.phaseEndsAt = Date.now();
+  room.vote(room.clients.find(c => c.userData.playerId === state.hostId), ballot('rope'));
+  await until(() => state.phase === 'playing');
+  assert.equal(state.gameId, 'platform');
+  for (let i = 0; i < 80 && state.phase === 'playing'; i++) room.step();
+  await until(() => guest.state.phase === 'gameVote' && guest.state.phaseEndsAt === 0);
+  assert.equal(guest.state.sessionRound, 1);
+  assert.equal(guest.state.players.get(state.hostId).sessionPoints, 1);
+  for (let i = 0; i < 90; i++) room.step();
+  assert.equal(state.phase, 'gameVote');
+  guest.send('vote', { ...ballot('brink'), round: 0 });
+  guest.send('vote', ballot('invalid'));
+  guest.send('vote', ballot('moon'));
+  guest.send('vote', ballot('echo'));
+  await until(() => host.state.sessionRound === 2 && guest.state.sessionRound === 2);
+  assert.equal(host.state.gameId, 'moon');
+  assert.equal(guest.state.gameId, 'moon');
+  assert.equal(host.state.players.get(state.hostId).sessionPoints, 1);
+});
+
 test('only the lobby host sets game selection; sequential wraps, replays restart, and random skips the game ballot', async t => {
   const server = await createAppServer({ port: 0, countdownMs: 50, voteMs: 100, introMs: 100, resultsMs: 100, log: false });
   await server.listen();

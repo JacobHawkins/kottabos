@@ -95,6 +95,7 @@ test('twelve-player party fits phone layouts, keeps distinct costumes and replay
     await expect(host.locator('#ready-button')).toHaveCount(0);
     await expect(host.locator('#start-button')).toBeEnabled();
     await host.locator('#start-button').tap();
+    await host.locator('[data-choice=platform]').tap();
     for (const page of [host, guest]) await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'results', { timeout: 55_000 });
     await expect(guest.locator('#phase-label')).toHaveAttribute('data-phase', 'results');

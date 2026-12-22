@@ -97,6 +97,7 @@ async function startRound(host, others) {
   for (const page of [host, ...others]) await expect(page.locator('#ready-button')).toHaveCount(0);
   await expect(host.locator('#start-button')).toBeEnabled();
   await host.locator('#start-button').click();
+  await host.locator('[data-choice=platform]').click();
   // Synchronize all clients promptly. The first tiles expire after 1.8 s.
   await Promise.all([host, ...others].map(async page => {
     await expect.poll(async () => (await snapshot(page))?.phase, { intervals: [100] }).toBe('playing');

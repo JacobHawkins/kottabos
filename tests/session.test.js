@@ -325,9 +325,11 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
   await t.test('fixed-step inputs cannot move twice for duplicate sequence or unbounded commands', async () => {
     second.send('start');
     await until(() => authoritative.state.phase === 'gameVote', 'game selection opens');
+    second.send('vote', { phase: 'gameVote', round: authoritative.state.round, choice: 'platform' });
     await until(() => authoritative.state.phase !== 'gameVote', 'game selection completes');
-    assert.equal(authoritative.state.phase, 'intro', 'default platform selection needs only one ballot');
-    await until(() => authoritative.state.phase === 'playing' && authoritative.state.sessionRound === 1, 'default session starts on the platform', 10000);
+    assert.equal(authoritative.state.phase, 'intro', 'one platform vote opens the instructions');
+    await until(() => authoritative.state.phase === 'playing' && authoritative.state.sessionRound === 1, 'the selected platform round starts', 10000);
+    assert.equal(authoritative.state.gameId, 'platform');
     assert.equal(authoritative.state.phaseEndsAt, 0, 'playing has no global round deadline');
     const player = authoritative.state.players.get(firstId);
     const original = { x: player.x, y: player.y };

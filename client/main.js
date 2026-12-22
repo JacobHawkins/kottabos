@@ -30,7 +30,7 @@ const colorNames = ['Cyan', 'Gold', 'Rose', 'Lavender', 'Lime', 'Emerald', 'Oran
 const showTitle = setupTitle($('home'), $('home-village'), $('glints'));
 const music = setupMusic($('party-audio'), $('music-mute'), $('music-volume'), $('music-status'), $('music-song'));
 const selectionHelp = {
-  vote: 'Everyone votes before each round.',
+  vote: 'Everyone votes before each round. With no votes, the game waits for the first pick.',
   sequential: 'Play every game in order, then repeat.',
   random: 'Every game has the same chance each round. Repeats are possible.',
 };
@@ -276,6 +276,10 @@ function renderOptions(state, me, host, online) {
   const vote = state.phase === 'gameVote';
   $('vote-panel').hidden = !vote;
   if (!vote) return;
+  const hint = state.phaseEndsAt
+    ? 'Change your vote until time runs out. With no votes, the party pauses.'
+    : 'Take a break or pick a game. The first vote starts the next round.';
+  if ($('vote-hint').textContent !== hint) $('vote-hint').textContent = hint;
   for (const button of $('vote-options').children) {
     const choice = button.dataset.choice;
     const count = Object.values(state.players).filter(p => p.vote === choice).length;
@@ -481,7 +485,12 @@ function renderClock() {
   const remaining = Math.max(0, Math.ceil((deadline - state.roundElapsedMs) / 1000));
   $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing ||
     timed && (state.gameId === 'fuse' && remaining <= 2 || state.gameStage === 'danger')));
-  if (brink) {
+  const paused = state.phase === 'gameVote' && state.phaseEndsAt === 0;
+  $('timer-value').classList.toggle('paused', paused);
+  if (paused) {
+    $('timer-value').textContent = 'PAUSED';
+    $('timer-label').textContent = 'FIRST VOTE WINS';
+  } else if (brink) {
     $('timer-value').textContent = brink.closing ? '→ ←' : Math.ceil(brink.remainingMs / 1000) + 's';
     $('timer-label').textContent = brink.closing ? 'CLOSING' : 'EDGE MOVES IN';
   } else if (timed) {

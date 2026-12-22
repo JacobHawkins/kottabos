@@ -30,6 +30,39 @@ test('phone visitors can read every game guide and join directly from an invitat
   }
 });
 
+test('an empty ballot pauses until the first phone vote immediately chooses the game', async ({ baseURL }) => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const host = await browser.newPage();
+    const guest = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await host.goto(baseURL);
+    await host.locator('#nickname').fill('Host');
+    await host.locator('#create-party').click();
+    await expect(host.locator('#start-button')).toBeVisible();
+    await guest.goto(await host.locator('#invite-link').inputValue());
+    await guest.locator('#nickname').fill('Phone');
+    await guest.locator('#join-party').tap();
+    await host.locator('#start-button').click();
+    await expect(host.locator('#timer-label')).toHaveText('VOTE CLOSES IN');
+    for (const page of [host, guest]) {
+      await expect(page.locator('#timer-value')).toHaveText('PAUSED');
+      await expect(page.locator('#timer-label')).toHaveText('FIRST VOTE WINS');
+      await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
+    }
+    await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('#timer-value')).toBeInViewport({ ratio: 1 });
+    await guest.locator('[data-choice=pinball]').tap();
+    // Both Playwright servers use a 1500 ms ballot. Don't wait out a second one.
+    await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'intro', { timeout: 1200 });
+    for (const page of [host, guest]) {
+      await expect(page.locator('#intro-title')).toHaveText(MINIGAMES.pinball);
+      await expect(page.locator('#vote-panel')).toBeHidden();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test('game vote leads straight to the platform guide, with unique adventurers, majority skip, standings and game themes', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: 'chrome' });
   const errors = [];

@@ -159,6 +159,7 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
     await until(() => players.every(({ room }) => [...room.state.players.values()].every(({ connected }) => connected)),
       'all clients observe twelve connected players after recovery');
 
+    host.room.send('gameSelection', 'sequential');
     host.room.send('start');
     await until(() => host.room.state.phase === 'countdown' && host.room.state.sessionRound === 1, 'the host starts the first round for twelve players', 30000);
     const startingPositions = new Map([...host.room.state.players].map(([id, player]) => [id, { x: player.x, y: player.y }]));

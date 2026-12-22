@@ -325,15 +325,19 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     vote(client, ballot) {
       const { phase, round, phaseEndsAt } = this.state;
       const p = this.playerFor(client);
-      if (!p?.connected || !ballot || ballot.phase !== phase || ballot.round !== round || Date.now() >= phaseEndsAt) return;
+      if (!p?.connected || !ballot || ballot.phase !== phase || ballot.round !== round) return;
       const choices = phase === 'gameVote' ? GAME_CHOICES : phase === 'intro' ? ['skip'] : [];
-      if (choices.includes(ballot.choice)) p.vote = ballot.choice;
+      if (!choices.includes(ballot.choice)) return;
+      if (Date.now() < phaseEndsAt) p.vote = ballot.choice;
+      else if (phase === 'gameVote') this.closeGameVote(ballot.choice);
     }
 
-    closeGameVote() {
-      const previous = this.state.sessionRound ? GAME_CHOICES.indexOf(this.state.gameId) : -1;
-      const fallback = GAME_CHOICES[(previous + 1) % GAME_CHOICES.length];
-      this.selectGame(winningChoice(this.state.players.values(), GAME_CHOICES, fallback));
+    closeGameVote(firstLateVote = null) {
+      // A vote can arrive between the deadline and the next simulation step.
+      // Count on-time picks first. Only an empty ballot accepts that vote.
+      const game = winningChoice(this.state.players.values(), GAME_CHOICES) ?? firstLateVote;
+      if (game) this.selectGame(game);
+      else this.state.phaseEndsAt = 0;
     }
 
     startRound() {
@@ -452,7 +456,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.serverTime = now;
       this.state.tick += 1;
       if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) this.selectNextGame();
-      if (this.state.phase === 'gameVote' && now >= this.state.phaseEndsAt) this.closeGameVote();
+      if (this.state.phase === 'gameVote' && this.state.phaseEndsAt && now >= this.state.phaseEndsAt) this.closeGameVote();
       if (this.state.phase === 'waiting' && this.connectedCount() >= 2) this.startRound();
       if (this.state.phase === 'intro') {
         const voters = [...this.state.players.values()].filter(p => p.connected);

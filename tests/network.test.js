@@ -107,6 +107,7 @@ test('100 ms and 250 ms added game WebSocket RTT preserve movement, recovery and
         assert.equal(authoritative.state.hostId, guestId, 'recovered creator cannot reclaim host');
       }
 
+      guest.send('gameSelection', 'sequential');
       guest.send('start');
       await until(() => host.state.phase === 'playing' && guest.state.phase === 'playing' && host.state.sessionRound === 1, 'transferred host starts the game without readiness', 25000);
       const originalX = player.x;
