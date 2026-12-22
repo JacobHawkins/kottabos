@@ -1,4 +1,4 @@
-import { BONUS_LOCK, TIDE_MS, WARNING_MS, diveDepth, diveTime } from '../shared/dive.js';
+import { BONUS_LOCK, WARNING_MS, diveDepth, diveTime } from '../shared/dive.js';
 import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
 import { CREAM, GOLD, INK } from './landscape.js';
 
@@ -161,7 +161,12 @@ function shark(p, elapsed, width, wave) {
   const danger = elapsed < 0;
   const sign = wave % 2 ? 1 : -1;
   const x = sign > 0 ? 0 : width;
-  const travel = danger ? 60 + 25*elapsed/WARNING_MS : 60+elapsed*.59;
+  // Keep the warning below even a fifth-row diver in the outermost lane.
+  // Once the strike resolves, the shark rushes up across the reef.
+  const travel = danger ? 70 + 50*elapsed/WARNING_MS : 70+elapsed*.59;
+  const rise = Math.max(0, Math.min(1, elapsed/250));
+  const scale = 3 + Math.round(2*rise);
+  const centerY = lineY(5) + 33 - 90*rise;
   if (danger) {
     box('#fa5760',0,0,width,4);
     box('#fa5760',0,300,width,4);
@@ -175,7 +180,7 @@ function shark(p, elapsed, width, wave) {
     '...XXSSSSSSSSSSSSRXSSXX.','..XXXXXSSSSSSSSSSSSSSSSX','.XX...XXWWWWXXXXXXXWXXX.',
     'XX......XXWWWVWVWVWXX...','X.........XXWWWXXX......','............XXX.........'];
   stamp(sign > 0 ? body : body.map(s=>[...s].reverse().join('')), { X: INK, S: '#879cc1', W: CREAM, V: '#d2677e', R: '#fb373f' },
-    x + sign*travel - 60, 191, 5);
+    x + sign*travel - 12*scale, centerY - 6*scale, scale);
 }
 
 export function drawDive(g, state, pad, now, localId) {
