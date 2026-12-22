@@ -13,6 +13,9 @@ export const WIND_BURST = 8;
 export const WIND_PER_SECOND = 30;
 const rocks = 'Once out, tap or click the board to throw a rock. You can also aim with WASD or arrows and press Enter.';
 export const GAME_HELP = {
+  fuse: 'Run into someone to pass the firecracker. Use WASD, arrows or the joystick. The carrier runs faster and loses a heart at zero. You get a short shield after passing. Once out, drag across the board to blow players along that path.',
+  ferry: 'Pick a boat with a tap or 1–3. Switch in secret until the bell. Riders on the busiest occupied boat lose a heart. The wave hits the first tied boat in its path. Once out, add a visible ghost before the last two seconds.',
+  heist: 'Collect gems with WASD, arrows or the joystick. Bank them at the bottom dock. Heavy bags slow you down. Hide behind boats and rocks. The beam spills your bag and costs a heart. Once out, tap a mirror button or press 1–3 to redirect the light.',
   maze: 'Race to the flag in 45 seconds with WASD, arrows or the joystick. Falls cost a second. Finish or choose Give up to tap or click the board and throw rocks. Hits push along the arrow. Giving up ranks you below active racers.',
   territory: 'Sprint across the 16 × 10 court with WASD, arrows or the joystick. Steal dry paint by crossing a tile alone. Fresh paint is safe for 0.8 seconds. Own the most tiles after 35 seconds to win.',
   bites: 'Use WASD, arrows or the joystick to collect bites for 35 seconds. Crumbs score 1, berries score 3 and flying fireflies score 7. The highest total wins.',

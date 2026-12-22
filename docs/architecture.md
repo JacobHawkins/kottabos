@@ -1,6 +1,6 @@
 # Architecture and implementation decisions
 
-One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders the village and ten minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
+One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders the village, observatory and 13 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
 
 ## JavaScript and dependency choices
 
@@ -62,7 +62,7 @@ The Free Render service configuration and no-spend account checks are documented
 
 ## Simulation and controls
 
-The server advances at 30 fixed simulation steps per second and sends state patches at 20 Hz. Each accepted movement command represents one simulation step. Commands contain a positive increasing safe-integer sequence and finite axes between −1 and 1. Diagonal directions are normalized. Walking speed is 150 world units per second. Tile Takeover alone uses 220. Brink accelerates toward a running velocity and permits players to cross the edge.
+The server advances at 30 fixed simulation steps per second and sends state patches at 20 Hz. Each accepted movement command represents one simulation step. Commands contain a positive increasing safe-integer sequence and finite axes between −1 and 1. Diagonal directions are normalized. Default walking speed is 150 world units per second. Tile Takeover uses 220. Pass the Fuse and Lighthouse Heist adjust speed based on what a player carries. Brink accelerates toward a running velocity and permits players to cross the edge.
 
 The input queue holds at most six commands. The server drops commands more than 250 ms old, rejects duplicate/out-of-order sequences, and accepts at most 90 input messages per player per second. An overall 120-message-per-second connection limit and 4 KiB WebSocket payload limit provide additional bounds. A disconnect clears queued input. Momentum, impacts and hazards still affect disconnected participants. No client timestamp or claimed elapsed time can increase movement speed.
 
@@ -181,6 +181,24 @@ Lantern Run draws uniformly from four courses in `shared/maze.js` each round. Th
 Finishing or choosing **Give up** ends movement and enables rock throws. `finishedAtMs` distinguishes finishers from withdrawals after reconnecting. Rock impulses use the same crossed-tile checks as walking. Falling clears momentum and prevents further hits during the return. The round ends when everyone has finished or withdrawn, or after 45 seconds.
 
 Tile Takeover and Bite Hunt share fixed-step movement and spaced starts. Tile Takeover always uses the 16 × 10 court. It publishes a palette index per tile and each player's live ownership count. The server resolves simultaneous occupancy before transferring a tile and protects fresh paint for 800 ms. In this game `tileGoneAtMs` holds paint unlock times so recovering players can see which tiles are still protected. Permanent departures release their tiles. Bite Hunt maintains a bounded pool of pickups, advances fireflies on the server and schedules a replacement 900 ms after each collection. The closest eligible player gets the pickup. Exactly equidistant players share its value.
+
+## Pass the Fuse
+
+The room tracks one carrier and a six-second deadline. The carrier runs at 200 units per second, other players at 170. A handoff within 34 units grants the former carrier 1.25 seconds of protection. The pair must also separate to avoid repeated handoffs while standing together. Each deadline removes one heart and reassigns the firecracker if the round continues. A permanent departure passes the existing fuse on with the remaining time.
+
+Only an eliminated participant can drag a gust. The server validates the endpoints, round, role and previous cast time. It accepts one gust on the board at a time, with a 4.5-second personal cooldown. After a 750 ms warning, the server applies an impulse along a 96-unit-wide strip. Both prediction and simulation use the same decay and boundary limits in `shared/fuse.js`.
+
+## Last Ferry
+
+Living players' last accepted picks stay in a server-only map during each 4.3-second boarding window. A private `ferryChoice` response confirms the sender's ticket and restores it on identification or reconnection. The client matches both round and bell to ignore outdated tickets. Only visible ghosts publish their boat during boarding. Ghosts lock two seconds before the bell. The server permits one per boat.
+
+At the bell, uncommitted players receive a random boat. Only boats with living passengers qualify to sink. The server adds visible ghosts, resolves ties in wave order and publishes the seats and sinking boat together. Each passenger on that boat loses a heart. After a 1.65-second reveal, the wave reverses for another crossing or the room publishes standings. Both Last Ferry and Pass the Fuse rank by survival.
+
+## Lighthouse Heist
+
+The 45-second game uses six alternating sweeps. The server and renderer use shared cover geometry, movement, dock bounds and reflection paths. A carried gem belongs to a player until banked, spilled or released on departure. Carried value reduces speed. The server ranks players by banked value, including eliminated players. A five-point ruby appears at 35 seconds.
+
+The first three synchronized entities represent shoreline mirrors. Each eliminated player can reserve one mirror per sweep, and each mirror can be turned once per sweep. The server recomputes the target sweep to allow at least 1.2 seconds of preview and rejects stale requests. Cover blocks direct and reflected beams. The dock protects runners and each sweep can cost at most one heart.
 
 ## Local music
 

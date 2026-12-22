@@ -89,6 +89,9 @@ button:active:enabled { filter: brightness(.92); transform: translateY(2px); }
 .icon-territory { background-position: 50% 50%; }
 .icon-bites { background-position: 75% 50%; }
 .icon-brink { background-position: 100% 50%; }
+.icon-fuse, .icon-ferry, .icon-heist { background: url('/client/assets/pixel/party-icons.svg') 0 0 / 300% 100% no-repeat; }
+.icon-ferry { background-position: 50% 0; }
+.icon-heist { background-position: 100% 0; }
 .icon-book { background-position: 0 100%; }
 .icon-games { background-position: 25% 100%; }
 .icon-music { background-position: 50% 100%; }
@@ -615,6 +618,10 @@ select:disabled { opacity: .9; }
 .vote-options .icon { width: 32px; height: 32px; }
 .vote-options small { margin-left: auto; font: 13px var(--mono); white-space: nowrap; }
 .vote-options [aria-pressed=true] small::before { content: '✓ '; }
+@media(min-width: 700px) {
+  .vote-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .vote-options button { padding: 7px 9px; font-size: 15px; gap: 7px; }
+}
 #vote-color { margin-top: 16px; font-size: 14px; color: var(--muted); }
 #vote-color-slot { max-width: 350px; padding-top: 10px; }
 #party[data-phase=final] .round-clock { display: none; }
@@ -647,9 +654,10 @@ select:disabled { opacity: .9; }
 }
 @media(max-width: 560px) {
   .vote-options { gap: 5px; }
-  #party[data-phase=gameVote] .vote-options button { flex-wrap: wrap; justify-content: center; padding: 6px; font-size: 13px; line-height: 1.2; gap: 4px; }
+  #party[data-phase=gameVote] .vote-options button { padding: 6px; font-size: 13px; line-height: 1.2; gap: 4px; }
   #party[data-phase=gameVote] .vote-options span:not(.icon) { flex: 1; }
-  #party[data-phase=gameVote] small { text-align: center; width: 100%; }
+  #party[data-phase=gameVote] small { font-size: 0; }
+  #party[data-phase=gameVote] small::after { content: attr(data-count); font-size: 12px; }
   .vote-options .icon { width: 24px; height: 24px; }
   .vote-panel { padding: 14px; }
 }
@@ -659,6 +667,9 @@ select:disabled { opacity: .9; }
   #party[data-phase=gameVote] .vote-options button { min-height: 46px; gap: 2px; padding: 3px 5px; }
   .vote-panel h2 { font-size: 18px; }
   #vote-color { margin-top: 8px; }
+}
+@media(max-width: 370px) {
+  #party[data-phase=gameVote] .vote-options .icon { display: none; }
 }
 @media(max-height: 480px) and (orientation: landscape) {
   .in-session #party:is([data-phase=gameVote],[data-phase=intro]) { padding-block: 2px; }
@@ -670,8 +681,9 @@ select:disabled { opacity: .9; }
   #intro-help { font-size: 14px; line-height: 1.4; margin-bottom: 8px; }
   #skip-all { margin: 0; }
   #party[data-phase=gameVote] .vote-options { grid-template-columns: repeat(5, minmax(0,1fr)); }
-  #party[data-phase=gameVote] .vote-options button { flex-direction: column; justify-content: center; font-size: 13px; }
-  #party[data-phase=gameVote] small { margin: 0; }
+  #party[data-phase=gameVote] .vote-options button { justify-content: space-between; font-size: 13px; }
+  #party[data-phase=gameVote] small { font-size: 0; }
+  #party[data-phase=gameVote] small::after { content: attr(data-count); font-size: 12px; }
 }
 
 /* Keep every live board, timer and action within the available viewport. */
@@ -714,13 +726,22 @@ select:disabled { opacity: .9; }
 .gone { border: 1px dashed #9fb6c8; }
 #rock-status { color: var(--gold); }
 #party.aiming #game-container canvas { cursor: crosshair; }
-#party.aiming .stage { grid-column: 1 / -1; }
+#party.gusting #game-container canvas { touch-action: none !important; cursor: crosshair; }
+#party:is(.aiming,.gusting) .stage { grid-column: 1 / -1; }
+#party.gusting .touch-options,
+#party:has(#number-controls:not([hidden])) :is(#touch-toggle,#touch-controls),
+#party[data-game=ferry] :is(#touch-toggle,#touch-controls),
 #party.aiming .touch-options,
 #party.aiming .arena-footer > span:not(#rock-hud),
 #party:not([data-game=platform]) .arena-footer > span:not(#rope-hud,#rock-hud),
 #party:is([data-game=rope],[data-game=windup],[data-game=rocket]) :is(#touch-toggle,#touch-controls) { display: none; }
 #party[data-game=rope] #game-container, #rope-action, #duck-action { touch-action: manipulation; }
 #rope-controls { width: 100%; text-align: center; }
+#number-controls { display: grid; width: 100%; gap: 10px; }
+#number-controls button { padding-inline: 4px; min-height: 52px; font-size: 16px; border-bottom: 4px solid #ffce63; }
+#number-controls button:nth-child(2) { border-bottom-color: #9ddcff; }
+#number-controls button:nth-child(3) { border-bottom-color: #ff9dc4; }
+#party[data-game=ferry] #number-controls button:hover:not(:active) { filter: none; }
 #rope-action, #duck-action { width: 100%; min-height: 56px; font-size: 17px; padding: 9px 3px; user-select: none; -webkit-user-select: none; }
 #rope-action[data-action=pull] { background: #f0b96d; color: #2d2418; }
 #party[data-game=rope] #rope-action[data-action=jump][data-cue=jump] {
@@ -791,7 +812,8 @@ select:disabled { opacity: .9; }
     .stage { grid-column: 1 / -1; grid-row: 2; }
     .arena-footer { grid-column: 1; grid-row: 3; justify-content: start; text-align: left; border: 0; padding: 0; }
     #player-mode { width: auto; margin: 0; }
-    &:not(.aiming) .touch-options { display: flex; gap: 12px; }
+    &:not(.aiming,.gusting) .touch-options { display: flex; gap: 12px; }
+    #number-controls { grid-template-columns: repeat(3,105px); }
     #touch-toggle, #finish-shape, #give-up { width: auto; white-space: nowrap; }
     #rope-controls:not([hidden]) { display: flex; align-items: center; gap: 12px; }
     #rope-hint { order: -1; max-width: 26ch; margin: 0; }
@@ -820,6 +842,8 @@ select:disabled { opacity: .9; }
   #runner-cue { font-size: 12px; }
 }
 @media(max-width: 740px) and (orientation: portrait) {
+  #number-controls { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; max-width: 460px; }
+  #number-controls button { font-size: 14px; }
   .is-playing #party .play-area { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; gap: 8px; }
   .is-playing .touch-options { display: flex; justify-content: center; align-items: center; gap: 18px; }
   .is-playing #touch-controls { padding: 0; }

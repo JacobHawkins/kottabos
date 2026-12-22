@@ -4,7 +4,7 @@ export const TILE_LOCK_MS = 800;
 export const PAINT_SPEED = 220;
 
 export function inFieldGame(state) {
-  return ['maze', 'territory', 'bites'].includes(state?.gameId) &&
+  return ['maze', 'territory', 'bites', 'fuse', 'ferry', 'heist'].includes(state?.gameId) &&
     ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
 }
 

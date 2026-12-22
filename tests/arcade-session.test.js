@@ -15,6 +15,48 @@ function observe(room) {
   return room;
 }
 
+test('Last Ferry sends tickets only to their owner and restores the latest pick before the bell', async t => {
+  const server = await createAppServer({ port: 0, voteMs: 300, introMs: 50, countdownMs: 50, log: false });
+  await server.listen();
+  const client = new Client('http://127.0.0.1:' + server.httpServer.address().port);
+  const host = observe(await client.create('party', { name: 'Host' }));
+  let guest = observe(await client.joinById(host.roomId, { name: 'Guest' }));
+  t.after(async () => {
+    await Promise.allSettled([guest, host].filter(r => r.connection.isOpen).map(r => r.leave()));
+    await server.close();
+  });
+  const room = server.rooms.get(host.roomId), state = room.state;
+  const fromHost = [], fromGuest = [];
+  host.onMessage('ferryChoice', data => fromHost.push(data));
+  guest.onMessage('ferryChoice', data => fromGuest.push(data));
+  host.send('start');
+  await until(() => state.phase === 'gameVote');
+  guest.send('vote', { phase: 'gameVote', round: state.round, choice: 'ferry' });
+  await until(() => guest.state.phase === 'playing');
+  const ticket = { round: state.round, bell: state.ferryBell };
+  const id = [...state.players.values()].find(p => p.name === 'Guest').id;
+  for (const boat of [1, 0]) guest.send('action', { ...ticket, action: 'board', boat });
+  await until(() => fromGuest.length === 2);
+  assert.deepEqual(fromGuest.at(-1), { ...ticket, boat: 0 });
+  const token = guest.reconnectionToken;
+  guest.reconnection.enabled = false;
+  guest.connection.close(4010, 'recovery test');
+  await until(() => !state.players.get(id).connected);
+  guest = observe(await client.reconnect(token));
+  guest.onMessage('ferryChoice', data => fromGuest.push(data));
+  guest.send('identify');
+  await until(() => fromGuest.length > 2 && host.state.players.get(id)?.connected && guest.state.players?.get(id)?.connected);
+  assert.deepEqual(fromGuest.at(-1), { ...ticket, boat: 0 });
+  assert.deepEqual(fromHost, []);
+  assert.equal(host.state.players.get(id).ferryBoat, -1);
+  assert.equal(guest.state.players.get(id).ferryBoat, -1);
+  for (let i = 0; state.gameStage === 'boarding' && i < 150; i++) room.step();
+  await until(() => host.state.gameStage === 'reveal');
+  assert.equal(host.state.players.get(id).ferryBoat, 0);
+  assert.equal(guest.state.players.get(id).connected, true);
+  assert.deepEqual(fromHost, []);
+});
+
 test('eleven rounds include both arcade games, synchronize state, recover identity and award each round once', async t => {
   const server = await createAppServer({ port: 0, countdownMs: 100, voteMs: 240, introMs: 140, resultsMs: 240, log: false });
   await server.listen();

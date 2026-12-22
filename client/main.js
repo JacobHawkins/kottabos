@@ -1,5 +1,7 @@
 import { PartySession, claimBrowserTab } from './session.js';
 import { Controls } from './controls.js';
+import { setupChoices } from './choice-controls.js';
+import { fieldStatus } from './field-status.js';
 import { renderPatternGallery } from './pattern-view.js';
 import { canChooseColor, MINIGAMES, GAME_CHOICES, GAME_SELECTION } from '../shared/party.js';
 import { inArcade, GAME_HELP, nextFuelSide, SPEED_SHOT_MS } from '../shared/arcade.js';
@@ -37,7 +39,8 @@ $('game-count').textContent = `${GAME_CHOICES.length} minigames`;
 if (import.meta.env.DEV) {
   document.querySelector('.site-footer').insertAdjacentHTML('beforebegin', '<details id="diagnostics" hidden><summary>Local diagnostics <span id="diagnostic-summary"></span></summary><div class="diagnostic-content"><output id="diagnostic-values"></output><button id="simulate-drop" class="secondary">Test a 3-second connection drop</button><p>Development tools. Scores and floor hazards keep running while disconnected.</p></div></details>');
 }
-let session, controls, game, loadingGame;
+let session, controls, game, loadingGame, renderChoices;
+const outRoles = { fuse: 'Casting gusts', ferry: 'Placing ghosts', heist: 'Turning mirrors' };
 let lastRoster = '';
 let clockOffset = 0;
 const invitationCode = new URL(location.href).searchParams.get('room')?.toUpperCase() || '';
@@ -180,6 +183,9 @@ function renderRoster(state) {
       status.textContent = player.alive ? 'RACING' : player.finishedAtMs >= 0 ? 'FINISHED' : 'GAVE UP';
       if (throwingRocks(state, player)) status.textContent += ' · THROWING ROCKS';
     } else if (player.connected && throwingRocks(state, player)) status.textContent = 'ELIMINATED · THROWING ROCKS';
+    if (player.connected && player.participating && !player.alive && state.phase === 'playing' && outRoles[state.gameId]) {
+      status.textContent = outRoles[state.gameId].toUpperCase();
+    }
     if (inRopeArena(state) && player.connected && player.participating) {
       status.textContent = player.alive ? `JUMPING · ${player.ropeDings}/${STRIKES_OUT} DINGS` : 'BOOSTING THE WHEEL';
     }
@@ -269,13 +275,18 @@ function renderOptions(state, me, host, online) {
     const choice = button.dataset.choice;
     const count = Object.values(state.players).filter(p => p.vote === choice).length;
     const total = count === 1 ? '1 vote' : count + ' votes';
-    if (button.lastElementChild.textContent !== total) button.lastElementChild.textContent = total;
+    if (button.lastElementChild.textContent !== total) {
+      button.lastElementChild.textContent = total;
+      button.lastElementChild.dataset.count = count;
+    }
     button.setAttribute('aria-pressed', String(me?.vote === choice));
     button.disabled = !online;
   }
 }
 
 function renderControls(state, me, online) {
+  renderChoices(state, me);
+  $('party').classList.toggle('gusting', state.gameId === 'fuse' && state.phase === 'playing' && me?.participating && !me.alive);
   const rope = inRopeArena(state);
   const arcade = inArcade(state);
   const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
@@ -317,7 +328,7 @@ function renderControls(state, me, online) {
     $('rope-controls').hidden = true;
     $('game-container').setAttribute('aria-label', MINIGAMES[id] + '. ' + GAME_HELP[id]);
     $('rope-hud').hidden = false;
-    $('rope-hud').textContent = fieldStatus(state, me);
+    $('rope-hud').textContent = fieldStatus(state, me, session.ferryChoice);
     return;
   }
   if (arcade) { renderArcade(state, me, online); return; }
@@ -344,19 +355,6 @@ function renderControls(state, me, online) {
     : 'When JUMP! lights up, press Space or tap once.';
   $('rope-hud').textContent = [`Point ${state.ropeSwing}`, me?.participating ? `${me.ropeDings}/${STRIKES_OUT} dings` : 'Spectating',
     `${state.ropePulls} ${state.ropePulls === 1 ? 'boost' : 'boosts'}`].join(' · ');
-}
-
-function fieldStatus(state, me) {
-  if (!me?.participating) return 'Spectating';
-  if (state.gameId === 'maze') {
-    if (me.finishedAtMs >= 0) return `Finished in ${(me.finishedAtMs / 1000).toFixed(2)}s`;
-    if (!me.alive) return `Gave up · Best ${me.distance}%`;
-    if (me.stunnedUntilMs > state.roundElapsedMs) return 'Fell! Returning to the bridge…';
-    return `Best progress ${me.distance}% · Follow the bridges to the flag`;
-  }
-  const lead = Math.max(0, ...Object.values(state.players).filter(p => p.participating).map(p => p.fieldScore));
-  return state.gameId === 'territory' ? `Your tiles ${me.fieldScore} · Leader ${lead}`
-    : `Your bites ${me.fieldScore} pts · Leader ${lead} · Crumb 1 / Berry 3 / Firefly 7`;
 }
 
 function renderArcade(state, me, online) {
@@ -454,7 +452,9 @@ function render(state) {
     $('skip-intro').textContent = (me?.vote === 'skip' ? 'Voted to skip' : 'Vote to skip') + ' (' + votes + '/' + (Math.floor(connected.length / 2) + 1) + ')';
     $('skip-intro').disabled = !online || me?.vote === 'skip';
   }
-  $('player-mode').textContent = me?.participating && !me.alive ? 'Spectating' : state.phase === 'playing' && !me?.participating ? 'Playing next round' : 'Keep moving';
+  $('player-mode').textContent = me?.participating && !me.alive ? outRoles[state.gameId] || 'Spectating'
+    : state.phase === 'playing' && !me?.participating ? 'Playing next round'
+      : state.gameId === 'ferry' ? 'Choose a boat' : 'Keep moving';
   if (import.meta.env.DEV) $('simulate-drop').disabled = !online;
   renderRoster(state);
   renderClock();
@@ -470,13 +470,18 @@ function renderClock() {
   const me = state.players[session.playerId];
   const cue = $('runner-cue');
   const brink = state.gameId === 'brink' && state.phase === 'playing' ? brinkBounds(state.roundElapsedMs) : null;
-  $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing));
+  const deadline = state.gameId === 'heist' ? state.gameEndsMs : state.stageEndsMs;
+  const remaining = Math.max(0, Math.ceil((deadline - state.roundElapsedMs) / 1000));
+  $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing ||
+    timed && state.gameId === 'fuse' && remaining <= 2));
   if (brink) {
     $('timer-value').textContent = brink.closing ? '→ ←' : Math.ceil(brink.remainingMs / 1000) + 's';
     $('timer-label').textContent = brink.closing ? 'CLOSING' : 'EDGE MOVES IN';
   } else if (timed) {
-    $('timer-value').textContent = String(Math.max(0, Math.ceil((state.stageEndsMs - state.roundElapsedMs) / 1000)));
-    $('timer-label').textContent = state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT';
+    $('timer-value').textContent = String(remaining);
+    $('timer-label').textContent = state.gameId === 'fuse' ? 'FUSE POPS IN'
+      : state.gameId === 'ferry' ? (state.gameStage === 'boarding' ? 'BELL IN' : 'REVEAL')
+        : state.gameStage === 'winding' ? 'WINDING' : 'SECONDS LEFT';
   } else if (state.phase === 'playing') {
     $('timer-value').textContent = String(survivors).padStart(2, '0');
     $('timer-label').textContent = 'STILL STANDING';
@@ -492,7 +497,8 @@ function renderClock() {
   const banner = $('stage-banner');
   banner.classList.toggle('countdown', state.phase === 'countdown' && session.connection === 'connected');
   banner.hidden = session.connection === 'connected' && (['lobby', 'gameVote', 'results'].includes(state.phase) ||
-    throwingRocks(state, me) || state.phase === 'playing' && (me?.alive || (inRopeArena(state) || inArcade(state) && state.gameId === 'runner') && me?.participating));
+    throwingRocks(state, me) || state.phase === 'playing' && (me?.alive ||
+      me?.participating && (outRoles[state.gameId] || inRopeArena(state) || state.gameId === 'runner')));
   banner.firstElementChild.textContent = session.connection !== 'connected' ? 'Reconnecting… your spot is reserved'
     : state.phase === 'waiting' ? 'Waiting for two connected players'
       : state.phase === 'countdown' ? Math.max(1, seconds)
@@ -526,6 +532,7 @@ if (tabClaim === 'claimed') {
   });
   controls = new Controls(session, { joystick: $('joystick'), toggle: $('touch-toggle'), panel: $('touch-controls'), hint: $('touch-hint'),
     arena: $('game-container'), actionButton: $('rope-action'), secondaryButton: $('duck-action') });
+  renderChoices = setupChoices($('number-controls'), session);
   PLAYER_COLORS.forEach((color, i) => $('color-choice').add(new Option(colorNames[i], color)));
   $('color-choice').onchange = () => render(session.state);
   $('lock-color').onclick = () => session.send('color', $('color-choice').value);

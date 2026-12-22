@@ -82,7 +82,10 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         if (this.isHost(client) && typeof value === 'boolean') this.state.skipIntros = value;
       });
       this.onMessage('input', (client, input) => this.acceptInput(client, input));
-      this.onMessage('action', (client, input) => games[this.state.gameId].act?.(this.state, this.playerFor(client), input, this.roundGame));
+      this.onMessage('action', (client, input) => {
+        const accepted = games[this.state.gameId].act?.(this.state, this.playerFor(client), input, this.roundGame);
+        if (accepted && this.state.gameId === 'ferry') this.sendFerryChoice(client);
+      });
       this.onMessage('clearInputs', (client) => this.clearInputs(client.userData?.playerId));
       this.onMessage('identify', (client) => this.sendWelcome(client));
       this.onMessage('ping', (client, data) => {
@@ -200,6 +203,15 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     sendWelcome(client) {
       client.send('welcome', { playerId: client.userData.playerId, reconnectionSeconds, instanceId });
+      if (this.state.gameId === 'ferry') this.sendFerryChoice(client);
+    }
+
+    // A living passenger's ticket stays off the shared state until the reveal.
+    sendFerryChoice(client) {
+      const { phase, gameStage, round, ferryBell } = this.state;
+      if (phase !== 'playing' || gameStage !== 'boarding') return;
+      const boat = this.roundGame.choices.get(client.userData.playerId);
+      if (boat !== undefined) client.send('ferryChoice', { round, bell: ferryBell, boat });
     }
 
     // Authenticated HTTP leave covers a dropped WebSocket while HTTP is still

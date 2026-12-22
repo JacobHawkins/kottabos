@@ -31,6 +31,9 @@ const DEFAULTS = {
   territory: 'hunter-x-hunter',
   bites: 'dk-walrus',
   brink: 'smash-yoshi',
+  fuse: 'racing',
+  ferry: 'dk-walrus',
+  heist: 'zelda-deku',
 };
 
 function musicScene(state) {

@@ -4,6 +4,8 @@ import { canMoveInParty } from '../shared/party.js';
 import { arenaFor, PAINT_SPEED } from '../shared/arena.js';
 import { moveVillage } from '../shared/lobby.js';
 import { moveBrink, movePlatform } from '../shared/brink.js';
+import { moveFuse } from '../shared/fuse.js';
+import { moveHeist } from '../shared/heist.js';
 import { inRopeArena, NEXT_JUMP_MS } from '../shared/rope.js';
 import { inArcade, RUN_JUMP_MS, DUCK_MS, WIND_MS, SPEED_SHOT_MS } from '../shared/arcade.js';
 
@@ -351,6 +353,8 @@ export class Controls {
       return { ...moveVillage(position, input, dtMs, now, state.gateOpen, state.mapName), now };
     }
     if (state.gameId === 'brink') return moveBrink(position, input, dtMs);
+    if (state.gameId === 'fuse') return moveFuse(position, input, dtMs, this.arena, state, this.me);
+    if (state.gameId === 'heist') return moveHeist(position, input, dtMs, this.arena, state, this.me);
     if (state.gameId === 'platform' || state.gameId === 'maze') return movePlatform(position, input, dtMs, this.arena);
     return movePlayer(position, input, dtMs / 1000, this.arena, state.gameId === 'territory' ? PAINT_SPEED : undefined);
   }

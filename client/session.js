@@ -341,6 +341,9 @@ export class PartySession {
       this.callbacks.onState(this.state);
     };
     listen(room.onStateChange, update);
+    this.cleanups.push(room.onMessage('ferryChoice', (ticket) => {
+      if (current()) this.ticket = ticket;
+    }));
     this.cleanups.push(room.onMessage('welcome', (message) => {
       if (!current()) return;
       this.playerId = message.playerId;
@@ -391,7 +394,14 @@ export class PartySession {
   }
 
   detach() {
+    this.ticket = null;
     for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+
+  get ferryChoice() {
+    const s = this.state;
+    return s?.gameId === 'ferry' && s.phase === 'playing' && s.gameStage === 'boarding' &&
+      this.ticket?.round === s.round && this.ticket.bell === s.ferryBell ? this.ticket.boat : null;
   }
 
   send(type, data) {

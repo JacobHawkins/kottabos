@@ -1,6 +1,6 @@
 # PlayBlast
 
-PlayBlast is a browser party game for **two to twelve people**. Create a private party, share its code, and play ten minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
+PlayBlast is a browser party game for **two to twelve people**. Create a private party, share its code, and play 13 minigames by party vote, fixed rotation or random draw. The same party keeps its scores between rounds.
 
 **Play:** [playblast.onrender.com](https://playblast.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -34,12 +34,12 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 
 ## Play in Chrome and Edge
 
-Open **How to play** for the basics or **Minigames** for the ten control guides. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
+Open **How to play** for the basics or **Minigames** for all 13 game guides. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt and Brink. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
+4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry and Lighthouse Heist. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**. A tie goes to a randomly drawn leader. An empty ballot advances to the next game in rotation.
 5. Stay on the Platform always uses the **16 × 10 Courtyard**. Move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated players can throw rocks. Late arrivals watch until the next round.
 7. Every game awards **1 point plus 1 for each opponent you beat**. With five distinct finishes, players earn **5, 4, 3, 2, 1**. Two players tied for second both earn 3, giving **5, 3, 3, 2, 1**. In survival games, staying in longer places you higher. Simultaneous eliminations share a place. Reserved players still compete. Late spectators and players who leave the party get no points for that round.
@@ -48,7 +48,7 @@ Open **How to play** for the basics or **Minigames** for the ten control guides.
 
 In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. There is no pushing or jumping.
 
-On phones, use the thumb joystick in the lobby and on the tile board: drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control. Use the hosted **HTTPS** invitation: plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
+On phones, use the thumb joystick in the lobby and on the tile board: drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control, except on the arena when aiming a gust in Pass the Fuse. Use the hosted **HTTPS** invitation: plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
 
 The first player keeps host controls when others join. A refresh/drop/leave transfers those controls to a connected player; rejoining does not take them back. The current host is named in the party interface. This permission never changes simulation authority: positions, floor hazards and scoring are settled by the server.
 
@@ -107,6 +107,24 @@ Move with WASD, arrow keys or the phone joystick in all three games.
 | **Tile Takeover** | Sprint across the fixed 16 × 10 court at 220 units per second, up from the normal 150. Each painted tile shows its owner’s color. Fresh paint is protected for 0.8 seconds. An opponent can then take the tile by occupying it alone. Shared tiles keep their owner. The most tiles after 35 seconds wins. |
 | **Bite Hunt** | Gather crumbs (1 point), berries (3) and flying fireflies (7). Collected bites reappear around the meadow. The highest total after 35 seconds wins. |
 
+## Pass the Fuse
+
+The firecracker pops every six seconds. Carry it into another player to pass it. You run faster while carrying it. After a pass, you have a short shield and must separate before the other player can tag you back. Use WASD, the arrow keys or the joystick.
+
+Each pop costs the carrier one heart. Start with three hearts for 2–3 players, two for 4–6 or one for 7–12. The last survivor wins. **Once out**, drag across the board with a finger or mouse. The arrows warn everyone before a gust pushes players in the direction of your drag. Only one gust can cross the board at a time.
+
+## Last Ferry
+
+Tap **Sun**, **Moon** or **Star**, or press **1**, **2** or **3**. You can change boats until the bell. A check mark confirms your private pick. If you miss the bell, you get a random boat. The busiest occupied boat sinks and everyone aboard loses one of three hearts. In a tie, the wave sinks the first tied boat in its path. Watch the arrows change direction after each crossing.
+
+**Once out**, use those same buttons to place a visible ghost before the final two seconds. A boat can hold one ghost. It counts toward the crowd only if a living player boards. The last survivor wins. Players who lose their last heart together tie.
+
+## Lighthouse Heist
+
+Collect gems on the beach and bank them at the bottom dock using WASD, arrows or the joystick. Every extra gem slows you down. Take cover in the shadows of rocks and boats. Getting caught in the light costs one of three hearts and spills what you carry. The dock is safe. Look for a five-point ruby near the lighthouse in the final ten seconds.
+
+**Once out**, tap a mirror button or press **1**, **2** or **3** for left, bottom or right. Follow the dotted line to see where the next reflection will strike. Each player can turn one mirror per sweep. The most banked treasure wins after 45 seconds or when everyone is out. You keep your banked gems even after elimination.
+
 ## Player colors and music
 
 Each color has a distinct adventurer. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
@@ -127,6 +145,9 @@ Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobb
 | Tile Takeover | Hunter X Hunter |
 | Bite Hunt | DK Walrus |
 | Brink | Smash Yoshi |
+| Pass the Fuse | DK Racing |
+| Last Ferry | DK Walrus |
+| Lighthouse Heist | Zelda Deku |
 
 ## Build and serve production
 
@@ -227,6 +248,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has ten minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has 13 minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

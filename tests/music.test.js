@@ -44,6 +44,7 @@ test('each game loops uninterrupted through results, voting and waiting until an
     platform: 'ghost-fighter', rope: 'Mario-Castle', windup: 'full-metal', runner: 'banjo-peak',
     pattern: 'zelda-deku', rocket: 'dragon-ball-z', maze: 'DK-Racing', territory: 'hunter-x-hunter',
     bites: 'dk-walrus', brink: 'smash-yoshi',
+    fuse: 'DK-Racing', ferry: 'dk-walrus', heist: 'zelda-deku',
   };
   assert.equal(audio.loop, true);
   for (const game of GAME_CHOICES) {
@@ -127,6 +128,24 @@ test('rejoining restores separate songs for the first vote, between rounds and t
   assert.equal(page.select.value, 'castle');
   page.show('playing', 'rocket');
   assert.equal(page.select.value, 'smash-yoshi');
+});
+
+test('games sharing a song keep independent overrides across rejoin', t => {
+  const openPage = browser(t);
+  const page = openPage();
+  for (const [game, original] of [['fuse', 'maze'], ['ferry', 'bites'], ['heist', 'pattern']]) {
+    page.show('intro', game);
+    const song = page.audio.src;
+    page.choose('castle');
+    const recovered = openPage();
+    recovered.show('playing', original);
+    assert.equal(recovered.select.value, 'auto');
+    assert.equal(recovered.audio.src, song);
+    recovered.show('playing', game);
+    assert.equal(recovered.select.value, 'castle');
+    recovered.choose('auto');
+    assert.equal(recovered.audio.src, song);
+  }
 });
 
 test('manual picks survive rejoining and Auto resets only the current game', t => {

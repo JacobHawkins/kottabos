@@ -4,6 +4,9 @@ import { OBSERVATORY, VILLAGE } from '../shared/lobby.js';
 import { arenaFor, inFieldGame } from '../shared/arena.js';
 import { drawMeadow, drawTerritory } from './field-view.js';
 import { drawMaze } from './maze-view.js';
+import { drawFuse, fuseControls, markFusePlayer } from './fuse-view.js';
+import { drawFerry, drawFerryPlayer } from './ferry-view.js';
+import { drawHeist, markHeistPlayer } from './heist-view.js';
 
 import { drawPattern } from './pattern-view.js';
 import { inArcade, runnerCue } from '../shared/arcade.js';
@@ -61,7 +64,11 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       this.floor = createFloor(this);
       this.board = this.add.graphics();
       this.aim = rockControls(this.game.canvas, session, PADDING);
-      this.events.once('shutdown', () => this.aim.destroy());
+      this.wind = fuseControls(this.game.canvas, session, PADDING);
+      this.events.once('shutdown', () => {
+        this.aim.destroy();
+        this.wind.destroy();
+      });
       this.projectiles = this.add.graphics().setDepth(2000);
       this.ropeLayer = this.add.graphics();
       this.jumpGuide = createJumpGuide(this, jumpButton, playJumpCue);
@@ -131,7 +138,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       this.courtMarks.clear();
       const now = rope ? controls.ropeTime() : 0;
       const prompt = this.jumpGuide(rope ? state : null, session, controls, now);
-      const arcadeNow = arcade ? controls.arcadeTime() : 0;
+      const arcadeNow = arcade || field ? controls.arcadeTime() : 0;
       this.arcadeTitle.setVisible(arcade);
       if (observatory) drawObservatory(graphics, state, PADDING);
       else if (village) drawVillage(graphics, state, PADDING, time);
@@ -154,6 +161,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       } else if (rope) drawCourt(graphics, this.ropeLayer, state, now, prompt);
       else if (field && state.gameId === 'territory') drawTerritory(graphics, state, PADDING);
       else if (field && state.gameId === 'bites') drawMeadow(graphics, state, PADDING, time);
+      else if (field && state.gameId === 'fuse') drawFuse(graphics, state, PADDING, arcadeNow, session.playerId);
+      else if (field && state.gameId === 'ferry') drawFerry(graphics, state, PADDING, arcadeNow, session.playerId, session.ferryChoice);
+      else if (field && state.gameId === 'heist') drawHeist(graphics, state, PADDING, arcadeNow, session.playerId);
       else if (field) drawMaze(graphics, state, PADDING);
       else {
         this.floor.image.setVisible(true);
@@ -194,6 +204,11 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         const footprint = field && state.gameId === 'maze' ? Math.min(1, .9 / fieldScale) : 1;
         character.base.setVisible(true).setScale(footprint, 1);
         character.ring.setScale(footprint, 1);
+        if (field && state.gameId === 'ferry') {
+          character.textSize = null;
+          drawFerryPlayer(character, this.courtMarks, player, state, local, PADDING, arcadeNow);
+          return;
+        }
         if (arcade) {
           character.lastGame = state.gameId;
           const position = local ? player : this.remotePosition(player, performance.now());
@@ -225,7 +240,8 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         // Give finishers a brief cheer, then clear the narrow bridge for the next runner.
         const leftCourse = field && state.gameId === 'maze' && !player.alive &&
           (player.finishedAtMs < 0 || state.roundElapsedMs - player.finishedAtMs > 700);
-        const visible = lobby || (player.participating && !leftCourse);
+        const out = field && (state.gameId === 'fuse' || state.gameId === 'heist') && !player.alive;
+        const visible = lobby || (player.participating && !leftCourse && !out);
         character.container.setVisible(visible);
         if (!visible) return;
         const position = local ? (controls.position() || player) : this.remotePosition(player, performance.now());
@@ -263,6 +279,8 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         }
         character.container.setAlpha(fall ? 1 - fall * .7 : action === 'out' ? .22 : !player.connected || falling ? .5 : 1);
         character.container.setScale(size);
+        if (field && state.gameId === 'fuse') markFusePlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
+        if (field && state.gameId === 'heist') markHeistPlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
       });
     }
   }
@@ -277,7 +295,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
     pixelArt: true,
     audio: { noAudio: true },
     // The page controller owns input; the decorative canvas must allow normal
-    // phone scrolling and zoom. Only the thumb joystick suppresses gestures.
+    // phone scrolling and zoom outside of deliberate aiming gestures.
     input: { keyboard: false, mouse: false, touch: false },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: PlatformScene,
@@ -292,7 +310,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
   resizeObserver.observe(document.getElementById('game-container'));
   return {
     capture: (state) => scene?.capture(state),
-    destroy: () => { scene?.aim?.destroy(); resizeObserver.disconnect(); game.destroy(true); },
+    destroy: () => { scene?.aim?.destroy(); scene?.wind?.destroy(); resizeObserver.disconnect(); game.destroy(true); },
     get fps() { return scene?.fps || 0; },
     get sceneCount() { return game.scene.scenes.length; },
     get renderedCharacters() { return scene ? Object.fromEntries([...scene.characters].map(([id, value]) => [id, {

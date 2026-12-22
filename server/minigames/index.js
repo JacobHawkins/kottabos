@@ -9,5 +9,8 @@ import * as rocket from './rocket.js';
 import * as maze from './maze.js';
 import * as territory from './tile-takeover.js';
 import * as bites from './bite-hunt.js';
+import * as fuse from './fuse.js';
+import * as ferry from './ferry.js';
+import * as heist from './heist.js';
 
-export const games = { platform, rope, windup, runner, pattern, rocket, maze, territory, bites, brink };
+export const games = { platform, rope, windup, runner, pattern, rocket, maze, territory, bites, brink, fuse, ferry, heist };
