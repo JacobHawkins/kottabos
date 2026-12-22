@@ -5,7 +5,7 @@ import { arenaFor, PAINT_SPEED } from '../shared/arena.js';
 import { moveVillage } from '../shared/lobby.js';
 import { moveBrink, movePlatform } from '../shared/brink.js';
 import { inRopeArena, NEXT_JUMP_MS } from '../shared/rope.js';
-import { inArcade, RUN_JUMP_MS, DUCK_MS, WIND_MS } from '../shared/arcade.js';
+import { inArcade, RUN_JUMP_MS, DUCK_MS, WIND_MS, SPEED_SHOT_MS } from '../shared/arcade.js';
 
 const MOVEMENT_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const TOUCH_SETTING = 'kottabos.touch-controls';
@@ -39,14 +39,16 @@ export class Controls {
     this.wasMovable = false;
     this.lastSnapshotAt = performance.now();
     this.localJump = null;
-    const press = (event) => {
-      if (event.button !== 0) return;
-      this.primaryAction();
-    };
     arena?.addEventListener('pointerdown', event => {
-      if (['rope', 'windup'].includes(this.session.state?.gameId)) press(event);
+      if (this.session.state?.gameId === 'rope' && event.button === 0) this.ropeAction();
     });
-    actionButton?.addEventListener('pointerdown', press);
+    actionButton?.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      // Wind only here. Keyboard events and native button activation both
+      // use primaryAction, so neither can add winds alongside pointer taps.
+      if (this.session.state?.gameId === 'windup') this.arcadeAction('wind');
+      else this.primaryAction();
+    });
     actionButton?.addEventListener('click', event => { if (event.detail === 0) this.primaryAction(); });
     const secondaryAction = () => this.arcadeAction(this.session.state?.gameId === 'rocket' ? 'right' : 'duck');
     secondaryButton?.addEventListener('pointerdown', event => { if (event.button === 0) secondaryAction(); });
@@ -65,7 +67,7 @@ export class Controls {
       if (runner && !editing && event.code === 'Space') { event.preventDefault(); return; }
       if (runner && !editing && this.session.state.phase === 'playing') {
         const action = this.me?.alive ? ({ ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'duck', KeyS: 'duck' })[event.code]
-          : event.code === 'Enter' && (event.target === arena || event.target === actionButton) ? 'stun' : null;
+          : event.code === 'Enter' && (event.target === actionButton || !event.target.closest?.('button')) ? 'speed' : null;
         if (action) {
           event.preventDefault();
           if (!event.repeat) this.arcadeAction(action);
@@ -198,7 +200,7 @@ export class Controls {
   primaryAction() {
     if (inRopeArena(this.session.state)) this.ropeAction();
     else {
-      const action = { windup: 'wind', rocket: 'left', runner: this.me?.alive ? 'jump' : 'stun' }[this.session.state?.gameId];
+      const action = { rocket: 'left', runner: this.me?.alive ? 'jump' : 'speed' }[this.session.state?.gameId];
       if (action) this.arcadeAction(action);
     }
   }
@@ -208,18 +210,18 @@ export class Controls {
     if (!inArcade(state) || state.phase !== 'playing' || this.session.connection !== 'connected' ||
         !this.me?.connected || !this.me.participating) return;
     const now = this.arcadeTime(), me = this.visualRunner(this.me);
-    if (state.gameId === 'windup' && (!me.alive || now >= WIND_MS || state.gameStage !== 'winding')) return;
+    if (state.gameId === 'windup' && (action !== 'wind' || !me.alive || now >= WIND_MS || state.gameStage !== 'winding')) return;
     if (state.gameId === 'rocket' && (!me.alive || now >= WIND_MS || state.gameStage !== 'fueling')) return;
     if (state.gameId === 'runner') {
-      if (me.alive && (me.stunnedUntilMs > now || me.duckUntilMs > now ||
+      if (me.alive && (me.duckUntilMs > now ||
           me.jumpedAtMs >= 0 && now - me.jumpedAtMs < RUN_JUMP_MS)) return;
-      if (!me.alive && (action !== 'stun' || now - Math.max(me.actionAtMs, this.localStunAt ?? -10000) < 1800)) return;
+      if (!me.alive && (action !== 'speed' || now - Math.max(me.actionAtMs, this.localShotAt ?? -10000) < SPEED_SHOT_MS)) return;
     }
     if (this.session.send('action', { round: state.round, action })) {
       if (state.gameId === 'runner' && me.alive) this.localRunner = {
         action, at: now, sent: performance.now(), previousJump: this.me.jumpedAtMs, previousDuck: this.me.duckUntilMs,
       };
-      if (action === 'stun') this.localStunAt = now;
+      if (action === 'speed') this.localShotAt = now;
     }
   }
 
@@ -273,7 +275,7 @@ export class Controls {
   clear() {
     this.localJump = null;
     this.localRunner = null;
-    this.localStunAt = null;
+    this.localShotAt = null;
     this.keys.clear();
     this.releaseTouch(false);
     this.clearQueue();
@@ -346,10 +348,10 @@ export class Controls {
     const state = this.session.state;
     if (state.phase === 'lobby') {
       const now = position.now + dtMs;
-      return { ...moveVillage(position, input, dtMs, now, state.gateOpen), now };
+      return { ...moveVillage(position, input, dtMs, now, state.gateOpen, state.mapName), now };
     }
     if (state.gameId === 'brink') return moveBrink(position, input, dtMs);
-    if (state.gameId === 'platform') return movePlatform(position, input, dtMs, this.arena);
+    if (state.gameId === 'platform' || state.gameId === 'maze') return movePlatform(position, input, dtMs, this.arena);
     return movePlayer(position, input, dtMs / 1000, this.arena, state.gameId === 'territory' ? PAINT_SPEED : undefined);
   }
 

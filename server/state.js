@@ -32,6 +32,7 @@ export const PlayerState = schema({
   hits: t.uint8().default(0),
   actionAtMs: t.number().default(-10000),
   duckUntilMs: t.number().default(0),
+  runSpeed: t.number().default(1),
   stunnedUntilMs: t.number().default(0),
   immuneUntilMs: t.number().default(0),
   hitAtMs: t.number().default(-10000),
@@ -53,7 +54,7 @@ export const Standing = schema({
 
 export const PatternAttempt = schema({
   id: t.string(), name: t.string(), color: t.string(), shape: t.string(),
-  accuracy: t.uint8(), trail: t.array('uint32'),
+  accuracy: t.uint8(), creative: t.boolean().default(false), trail: t.array('uint32'),
 }, 'PatternAttempt');
 
 export const BallState = schema({
@@ -83,6 +84,9 @@ export const PartyState = schema({
   ball: t.ref(BallState),
   plates: t.uint8().default(0),
   gateOpen: t.boolean().default(false),
+  waterfallLit: t.boolean().default(false),
+  pianoNotes: t.uint8().default(0),
+  litStars: t.uint8().default(0),
   columns: t.number().default(VILLAGE.columns),
   rows: t.number().default(VILLAGE.rows),
   phaseEndsAt: t.number().default(0),

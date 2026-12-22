@@ -219,10 +219,14 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
     const expectedScores = scores(host.room);
     const expectedWinners = [...host.room.state.winnerIds];
     assert.ok(expectedWinners.length >= 1, 'the player-driven round has a winner or simultaneous final fall');
-    assert.ok(expectedScores.some(({ score }) => score > 0));
+    const standings = [...host.room.state.standings];
+    assert.equal(standings.length, MAX_PLAYERS);
+    assert.equal(standings.at(-1).points, 1);
     for (const { id, roundPoints } of expectedScores) {
-      assert.equal(roundPoints, expectedWinners.includes(id) ? (expectedWinners.length === 1 ? 3 : 1) : 0,
-        'only the final survivor or simultaneous last fall receives points');
+      const row = standings.find(entry => entry.id === id);
+      assert.equal(row.place === 1, expectedWinners.includes(id));
+      assert.equal(row.points, roundPoints);
+      assert.equal(roundPoints, 1 + standings.filter(other => other.place > row.place).length);
     }
     for (const { room } of players) {
       assert.deepEqual(scores(room), expectedScores, 'all twelve clients agree on cumulative scores');

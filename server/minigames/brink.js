@@ -1,7 +1,7 @@
 import { BRINK, BRINK_END_MS, BUMP_RADIUS, brinkBounds, moveBrink, onBrink } from '../../shared/brink.js';
 import { prepare, survivalResult } from './arcade-common.js';
 import { finishRound, livingIds } from './last-standing.js';
-import { fall, impactRocks, prepareRocks, throwRock } from './rocks.js';
+import { impactRocks, prepareRocks, startThrowing, throwRock } from './rocks.js';
 
 export { throwRock as act };
 
@@ -78,7 +78,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   const eliminated = [];
   for (const p of living) {
     if (!onBrink(p, inset)) {
-      fall(p, state.roundElapsedMs);
+      startThrowing(p, state.roundElapsedMs);
       eliminated.push(p.id);
     }
   }

@@ -629,6 +629,8 @@ select:disabled { opacity: .9; }
 .pattern-grid figcaption strong { overflow-wrap: anywhere; font-size: .9rem; }
 .pattern-grid figcaption span { font: 600 .95rem var(--mono); color: var(--gold); }
 .pattern-grid figcaption small { grid-column: 1/-1; color: var(--muted); text-transform: capitalize; }
+.pattern-grid .creative { border-color: var(--gold); }
+.pattern-grid .creative small { color: var(--gold); }
 #pattern-winners { margin: 16px 0; }
 @media(max-width: 650px) {
   .in-session .wordmark { display: none; }
@@ -697,7 +699,7 @@ select:disabled { opacity: .9; }
 }
 .is-playing canvas { box-shadow: 0 0 0 2px var(--line); }
 .is-playing .touch-options { width: auto; padding: 0; display: grid; gap: 10px; justify-items: center; }
-#finish-shape, #touch-toggle { width: 100%; max-width: 175px; }
+#finish-shape, #give-up, #touch-toggle { width: 100%; max-width: 175px; }
 #party[data-game=pattern] .touch-options { gap: 14px; }
 .is-playing #touch-controls { flex-direction: column; gap: 8px; }
 .is-playing #touch-hint { font-size: 12px; text-align: center; }
@@ -717,7 +719,7 @@ select:disabled { opacity: .9; }
 #party.aiming .arena-footer > span:not(#rock-hud),
 #party:not([data-game=platform]) .arena-footer > span:not(#rope-hud,#rock-hud),
 #party:is([data-game=rope],[data-game=windup],[data-game=rocket]) :is(#touch-toggle,#touch-controls) { display: none; }
-#party:is([data-game=rope],[data-game=windup]) #game-container, #rope-action, #duck-action { touch-action: manipulation; }
+#party[data-game=rope] #game-container, #rope-action, #duck-action { touch-action: manipulation; }
 #rope-controls { width: 100%; text-align: center; }
 #rope-action, #duck-action { width: 100%; min-height: 56px; font-size: 17px; padding: 9px 3px; user-select: none; -webkit-user-select: none; }
 #rope-action[data-action=pull] { background: #f0b96d; color: #2d2418; }
@@ -790,7 +792,7 @@ select:disabled { opacity: .9; }
     .arena-footer { grid-column: 1; grid-row: 3; justify-content: start; text-align: left; border: 0; padding: 0; }
     #player-mode { width: auto; margin: 0; }
     &:not(.aiming) .touch-options { display: flex; gap: 12px; }
-    #touch-toggle, #finish-shape { width: auto; white-space: nowrap; }
+    #touch-toggle, #finish-shape, #give-up { width: auto; white-space: nowrap; }
     #rope-controls:not([hidden]) { display: flex; align-items: center; gap: 12px; }
     #rope-hint { order: -1; max-width: 26ch; margin: 0; }
     #rope-action, #duck-action { min-height: 44px; min-width: 114px; width: auto; padding-inline: 14px; }
@@ -841,7 +843,7 @@ select:disabled { opacity: .9; }
   .is-playing #party[data-game=runner] #joystick { width: 98px; height: 98px; }
   #party[data-game=pattern] .touch-options { gap: 10px; }
   #party[data-game=pattern] #touch-controls { padding: 0; }
-  #party[data-game=pattern] #joystick { width: clamp(82px, 27svh, 114px); height: clamp(82px, 27svh, 114px); }
+  #party:is([data-game=pattern],[data-game=maze]) #joystick { width: clamp(82px, 27svh, 114px); height: clamp(82px, 27svh, 114px); }
   #finish-shape { padding-inline: 6px; }
   .is-playing #party[data-game=runner] :is(#rope-action,#duck-action) { min-height: 44px; font-size: 14px; }
 }

@@ -1,5 +1,8 @@
 import { PLAYER_RADIUS, STEP_MS } from '../shared/constants.js';
-import { BALL_RADIUS, GATE, HOUSES, PLATES, POSTS, VILLAGE, inside, moveVillage, slide } from '../shared/lobby.js';
+import {
+  ALL_STARS, BALL_RADIUS, GATE, HOUSES, OBSERVATORY, PIANO, PLATES, POSTS, STARS, VILLAGE, WATERFALL,
+  inside, moveVillage, slide,
+} from '../shared/lobby.js';
 import { BallState } from './state.js';
 
 function resetBall(state) {
@@ -8,11 +11,11 @@ function resetBall(state) {
 
 export function openVillage(state) {
   Object.assign(state, { columns: VILLAGE.columns, rows: VILLAGE.rows, cellSize: VILLAGE.tileSize,
-    mapName: 'Village', gateOpen: false, plates: 0 });
+    mapName: 'Village', gateOpen: false, plates: 0, waterfallLit: false, pianoNotes: 0, litStars: 0 });
   state.tiles.clear();
   state.tileGoneAtMs.clear();
   resetBall(state);
-  return { gateUntil: 0, stuckMs: 0 };
+  return { gateUntil: 0, stuckMs: 0, showerUntil: 0 };
 }
 
 export function placeInLobby(player, seat) {
@@ -54,14 +57,46 @@ function moveBall(state, village) {
   }
 }
 
+function updateObservatory(state, village, players, now) {
+  let notes = 0;
+  for (const player of players) {
+    const key = PIANO.findIndex(k => player.x >= k.x && player.x < k.x + k.width &&
+      player.y >= k.y && player.y < k.y + k.height);
+    if (key !== -1) notes |= 1 << key;
+  }
+  state.pianoNotes = notes;
+
+  if (state.litStars === ALL_STARS) {
+    if (now >= village.showerUntil) state.litStars = 0;
+    return;
+  }
+  STARS.forEach((star, i) => {
+    if (players.some(p => Math.hypot(p.x - star.x, p.y - star.y) < 28)) state.litStars |= 1 << i;
+  });
+  if (state.litStars === ALL_STARS) village.showerUntil = now + 6000;
+}
+
 export function updateVillage(state, village, inputs) {
   const now = state.tick * STEP_MS;
-  for (const p of state.players.values()) {
-    if (p.connected) Object.assign(p, moveVillage(p, inputs.get(p.id), STEP_MS, now, state.gateOpen));
+  const players = [...state.players.values()].filter(p => p.connected);
+  for (const p of players) {
+    Object.assign(p, moveVillage(p, inputs.get(p.id), STEP_MS, now, state.gateOpen, state.mapName));
   }
+  if (state.mapName === OBSERVATORY) return updateObservatory(state, village, players, now);
+
   moveBall(state, village);
-  const objects = [...state.players.values()].filter(p => p.connected);
-  objects.push(state.ball);
+  // The ball's center has to clear the open gate. The surprise stays unlocked
+  // even after the ball bounces out or returns to the square.
+  if (state.gateOpen && state.ball.y < GATE.y && state.ball.x > GATE.x && state.ball.x < GATE.x + GATE.width) {
+    state.waterfallLit = true;
+  }
+  if (state.waterfallLit && players.some(p => inside(p, WATERFALL, PLAYER_RADIUS))) {
+    Object.assign(state, { mapName: OBSERVATORY, waterfallLit: false, gateOpen: false, plates: 0 });
+    let seat = 0;
+    for (const p of state.players.values()) placeInLobby(p, seat++);
+    return;
+  }
+  const objects = [...players, state.ball];
   state.plates = PLATES.reduce((bits, pad, i) =>
     objects.some(p => Math.hypot(pad.x - p.x, pad.y - p.y) < 22) ? bits | (1 << i) : bits, 0);
   if (state.plates === 3) village.gateUntil = now + 6000;

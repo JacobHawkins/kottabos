@@ -166,9 +166,6 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     onLeave(client) {
       const id = client.userData?.playerId;
-      const entry = this.roundGame?.entries.get(id);
-      if (entry && entry.outAt === null) entry.outAt = this.state.roundElapsedMs;
-      if (entry) entry.left = true;
       const departing = this.state.players.get(id);
       if (departing && this.sessionMembers?.has(id)) this.rememberMember(departing);
       this.state.players.delete(id);
@@ -341,10 +338,10 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.state.gameStage = '';
       this.state.gameEndsMs = this.state.stageEndsMs = 0;
       this.roundGame = games[this.state.gameId].createRound(this.state);
-      this.roundGame.entries = new Map(this.roundGame.participantIds.map(id => {
+      this.roundGame.entries = this.roundGame.participantIds.map(id => {
         const { name, color } = this.state.players.get(id);
-        return [id, { id, name, color, outAt: null, left: false }];
-      }));
+        return { id, name, color };
+      });
       if (this.state.skipIntros) this.beginCountdown();
       else this.openVote('intro', introMs);
     }
@@ -402,20 +399,20 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     }
 
     publishStandings(result) {
-      const ranked = result.reason === 'ranked';
-      const rows = [...this.roundGame.entries.values()].map(entry => {
+      // Points strictly increase with placement. Sort the actual awards so a
+      // post-game role (e.g. throwing rocks after finishing) cannot change rank.
+      const rows = this.roundGame.entries.map(entry => {
         const winner = result.winnerIds.includes(entry.id);
-        const survived = entry.outAt === null;
-        const metric = result.metricsByPlayer?.[entry.id];
-        const status = entry.left ? 'Left round' : ranked ? metric?.label ?? 'No score' : survived ? 'Survived' : 'Out';
-        const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner') + (ranked ? ' · ' + status : '') : status;
-        return { ...entry, outcome, tier: winner ? 2 : survived ? 1 : 0,
-          value: ranked && survived ? metric?.value ?? 0 : entry.outAt ?? 0, points: result.pointsByPlayer[entry.id] ?? 0 };
-      }).sort((a, b) => b.tier - a.tier || b.value - a.value);
+        const points = result.pointsByPlayer[entry.id] ?? 0;
+        const status = points ? result.metricsByPlayer[entry.id].label : 'Left round';
+        const outcome = winner ? (result.winnerIds.length > 1 ? 'Tied winner' : 'Winner')
+          + (result.reason === 'ranked' ? ' · ' + status : '') : status;
+        return { ...entry, outcome, points };
+      }).sort((a, b) => b.points - a.points);
       let place = 1;
-      rows.forEach(({ id, name, color, outcome, points, tier, value }, i) => {
-        if (i && (rows[i - 1].tier !== tier || rows[i - 1].value !== value)) place = i + 1;
-        this.state.standings.push(new Standing({ id, name, color, place, outcome, points }));
+      rows.forEach((row, i) => {
+        if (i && rows[i - 1].points !== row.points) place = i + 1;
+        this.state.standings.push(new Standing({ ...row, place }));
       });
     }
 
@@ -467,9 +464,6 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         return;
       }
       const result = games[this.state.gameId].updateRound(this.state, this.roundGame, { dtMs: STEP_MS, inputs });
-      for (const entry of this.roundGame.entries.values()) {
-        if (entry.outAt === null && !this.state.players.get(entry.id)?.alive) entry.outAt = this.state.roundElapsedMs;
-      }
       if (!result || this.awardedRound === this.state.round) return;
       this.awardedRound = this.state.round;
       this.state.phase = 'results';

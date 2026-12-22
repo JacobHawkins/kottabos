@@ -1,3 +1,5 @@
+import { hasRocks } from '../shared/brink.js';
+
 // A row is an animation cel across all 16 costumes. The world origin
 // is the center of the soles, 12 across and 22 down inside each cell.
 const directions = { down: 0, up: 4, right: 8, left: 12 };
@@ -66,9 +68,10 @@ export function animateWalker(c, player, state, position, time, village, field, 
   c.alive = player.alive;
   let action = c.movingUntil > time ? state.gameId === 'territory' && field ? 'run' : 'walk' : 'idle';
   if (!village && !player.alive) action = time - c.fell < 450 ? 'fall' : 'out';
-  if (!field && !village && state.phase === 'playing') {
+  if (state.phase === 'playing' && hasRocks(state.gameId)) {
     if (player.alive && now - player.hitAtMs < 280) action = 'hit';
     else if (player.alive && state.gameId === 'brink' && Math.hypot(player.vx, player.vy) > 170) action = 'run';
+    else if (state.gameId === 'maze' && player.finishedAtMs >= 0) action = 'cheer';
     if (!player.alive && now - player.actionAtMs < 320) action = 'throw';
   }
   if (field && player.stunnedUntilMs > now) action = player.stunnedUntilMs - now > 600 ? 'fall' : 'stun';

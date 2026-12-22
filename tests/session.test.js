@@ -170,7 +170,7 @@ test('round standings keep departures, simultaneous eliminations and their place
     while (state.phase === 'playing' && state.ropeSwing === point) room.step();
   }
   await until(() => host.state.standings.length === 5, 'everyone sees a frozen table');
-  const expected = [['Winner', 1, 3], ['Second', 2, 0], ['Also second', 2, 0], ['Fourth', 4, 0], ['Departed', 5, 0]];
+  const expected = [['Winner', 1, 4], ['Second', 2, 2], ['Also second', 2, 2], ['Fourth', 4, 1], ['Departed', 5, 0]];
   assert.deepEqual(host.state.standings.map(r => [r.name, r.place, r.points]), expected);
   assert.equal(host.state.standings.at(-1).outcome, 'Left round');
   const token = await drop(late, room, players.at(-1).id);
@@ -185,9 +185,7 @@ test('round standings keep departures, simultaneous eliminations and their place
   newHost.send('stop');
   await until(() => recovered.state.phase === 'final', 'final leaderboard shared');
   const leaderboard = recovered.state.standings.map(r => [r.name, r.place, r.points]);
-  assert.deepEqual(leaderboard[0], ['Winner', 1, 3]);
-  assert.equal(leaderboard.length, 5);
-  assert.ok(leaderboard.slice(1).every(([,place,points]) => place === 2 && points === 0));
+  assert.deepEqual(leaderboard, expected);
   recovered.send('returnLobby'); recovered.send('disband'); recovered.send('skipIntros', true);
   const reserved = await drop(recovered, room, players.at(-1).id);
   assert.equal(state.skipIntros, false);
@@ -369,8 +367,8 @@ test('party lifecycle and recovery over real HTTP/WebSocket connections', { time
     first = track(await new Client(endpoint).reconnect(token));
     await until(() => first.state.phase === 'results' && second.state.phase === 'results', 'both clients agree results');
     assert.equal(first.state.players.get(firstId).alive, false);
-    assert.equal(first.state.players.get(firstId).score, 0);
-    assert.equal(second.state.players.get(secondId).score, 3);
+    assert.equal(first.state.players.get(firstId).score, 1);
+    assert.equal(second.state.players.get(secondId).score, 2);
     assert.deepEqual(Array.from(first.state.winnerIds), Array.from(second.state.winnerIds));
     const score = authoritative.state.players.get(secondId).score;
     await delay(100);

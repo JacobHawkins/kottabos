@@ -80,7 +80,8 @@ function attemptCard(attempt) {
   accuracy.textContent = attempt.accuracy + '%';
   caption.append(name, accuracy);
   const detail = document.createElement('small');
-  detail.textContent = attempt.trail.length ? attempt.shape : attempt.shape + ' · No ink';
+  detail.textContent = attempt.shape + (!attempt.trail.length ? ' · No ink' : attempt.creative ? ' · +1 creativity' : '');
+  if (attempt.creative) card.classList.add('creative');
   caption.append(detail);
   card.append(canvas, caption);
   return card;

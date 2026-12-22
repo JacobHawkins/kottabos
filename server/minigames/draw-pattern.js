@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto';
-import { prepare, rankedResult, validAction } from './arcade-common.js';
+import { prepare, validAction } from './arcade-common.js';
+import { rankedOutcome } from './scoring.js';
+import { arenaFor } from '../../shared/arena.js';
 import { PatternAttempt } from '../state.js';
 import { PATTERNS, SHAPE_MS, GALLERY_MS, SHAPES_PER_ROUND, packPoint, unpackPoint } from '../../shared/pattern.js';
 import { movePlayer } from '../../shared/movement.js';
@@ -47,7 +49,7 @@ export function createRound(state) {
     const p = state.players.get(id);
     p.traceAccuracy = 0;
     // Retain the current pen through the gallery even if its owner leaves the room.
-    const drawing = { player: p, totalAccuracy: 0, latestAttempt: null };
+    const drawing = { player: p, totalAccuracy: 0, creativity: 0, latestAttempt: null };
     round.drawings.set(id, drawing);
     startShape(state, p, drawing);
   }
@@ -84,7 +86,7 @@ function recordTrail(p) {
 
 function draw(state, p, drawing, input, dtMs) {
   if (!p.connected || !input || input.stroke !== p.traceIndex) return;
-  const next = movePlayer(p, input, dtMs / 1000);
+  const next = movePlayer(p, input, dtMs / 1000, arenaFor(state));
   const distance = Math.hypot(next.x - p.x, next.y - p.y);
   if (!distance) return;
   const marks = samples[state.patterns[p.traceIndex]];
@@ -108,6 +110,23 @@ function draw(state, p, drawing, input, dtMs) {
   if (drawing.coverage / marks.length >= .90 && Math.hypot(p.x - origin.x, p.y - origin.y) <= 13) p.traceDone = true;
 }
 
+// Reward a deliberate alternate outline. A loop must enclose appreciable
+// space for the amount of ink used, ruling out retraced lines and scribbles.
+function creativeLoop(attempt, length) {
+  if (attempt.accuracy >= 70 || length < 200) return false;
+  const points = attempt.trail.map(unpackPoint);
+  const start = points[0], end = points.at(-1);
+  const gap = Math.hypot(end.x - start.x, end.y - start.y);
+  if (gap > 32) return false;
+  let twiceArea = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    twiceArea += (a.x - start.x) * (b.y - start.y) - (b.x - start.x) * (a.y - start.y);
+  }
+  const area = Math.abs(twiceArea) / 2;
+  return area >= 2500 && 4 * Math.PI * area >= .15 * (length + gap) ** 2;
+}
+
 function showGallery(state, round) {
   state.gameStage = 'gallery';
   state.stageEndsMs = state.roundElapsedMs + GALLERY_MS;
@@ -123,6 +142,8 @@ function showGallery(state, round) {
       attempt.trail.push(...p.trail);
       const tip = packPoint(p.x, p.y);
       if (attempt.trail.at(-1) !== tip) attempt.trail.push(tip);
+      attempt.creative = creativeLoop(attempt, drawing.totalInk);
+      if (attempt.creative) drawing.creativity++;
       drawing.latestAttempt = attempt;
     }
     state.patternGallery.push(attempt);
@@ -130,14 +151,20 @@ function showGallery(state, round) {
 }
 
 function finishRound(state, round) {
-  if ([...round.drawings.values()].some(({ player }) => state.players.has(player.id) && player.traceAccuracy > 0)) {
-    const result = rankedResult(state, round, 'traceAccuracy', '% accuracy');
-    for (const id of result.winnerIds) state.patternGallery.push(round.drawings.get(id).latestAttempt);
-    return result;
+  const metrics = {};
+  for (const [id, { player, creativity }] of round.drawings) {
+    if (!state.players.has(id)) continue;
+    metrics[id] = {
+      value: player.traceAccuracy + creativity,
+      label: player.traceAccuracy + '%' + (creativity ? ' + ' + creativity + ' creativity' : ''),
+    };
   }
-  const metricsByPlayer = Object.fromEntries(round.participantIds.map(id => [id, { value: 0, label: '0%' }]));
-  round.outcome = { reason: 'ranked', winnerIds: [], pointsByPlayer: {}, metricsByPlayer, resultText: 'No scored traces this round.' };
-  return round.outcome;
+  const scored = Object.values(metrics).some(metric => metric.value > 0);
+  const result = rankedOutcome(state, round, metrics, {
+    noWinnerText: scored ? undefined : 'No scored drawings. Everyone ties for 1 point.',
+  });
+  for (const id of result.winnerIds) state.patternGallery.push(round.drawings.get(id).latestAttempt);
+  return result;
 }
 
 export function updateRound(state, round, { dtMs, inputs = new Map() }) {

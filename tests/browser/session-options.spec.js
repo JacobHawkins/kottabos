@@ -220,7 +220,7 @@ test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obey
       await expect(guest.locator('#rope-hud')).toContainText('Shape ' + i);
       if (i === 2) {
         // A stroke along the first edge gives the final standings a visible winning trace.
-        const diagonally = /triangle|tree/.test(await guest.locator('#rope-hud').textContent());
+        const diagonally = /triangle|tree|star/.test(await guest.locator('#rope-hud').textContent());
         await guest.locator('#game-container').focus();
         if (diagonally) await guest.keyboard.down('ArrowDown');
         await guest.keyboard.down('ArrowRight');

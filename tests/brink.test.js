@@ -73,7 +73,7 @@ test('Brink builds momentum, brakes smoothly, and lets a running collision push 
   assert.ok(a.hitAtMs > 0 && a.hitAtMs === b.hitAtMs && b.vx > a.vx);
   let outcome;
   for (let i = 0; i < 10 && !outcome; i++) outcome = step();
-  assert.deepEqual(outcome.pointsByPlayer, { [a.id]: 3 });
+  assert.deepEqual(outcome.pointsByPlayer, { [a.id]: 2, [b.id]: 1 });
   assert.equal(b.alive, false);
 });
 
@@ -84,7 +84,7 @@ test('Brink rejects targets outside the surviving square and a final tie exclude
   throwAt(a, { x: 8 });
   assert.equal(state.rocks.length, 0);
   b.x = c.x = 48;
-  assert.deepEqual(step().pointsByPlayer, { [b.id]: 1, [c.id]: 1 });
+  assert.deepEqual(step().pointsByPlayer, { [a.id]: 1, [b.id]: 2, [c.id]: 2 });
 });
 
 for (const gameId of ['platform', 'brink']) {

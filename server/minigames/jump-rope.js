@@ -1,5 +1,5 @@
 import { jumpHeight, NEXT_JUMP_MS, STRIKES_OUT } from '../../shared/rope.js';
-import { livingIds, finishRound } from './last-standing.js';
+import { livingIds, finishRound, recordEliminations } from './last-standing.js';
 
 function swingDuration(elapsed, pulls) {
   // The baseline reaches 100 ms around 61 seconds. Every distinct pull adds
@@ -27,7 +27,7 @@ export function createRound(state) {
     player.pulledSwing = 0;
     if (player.participating) participantIds.push(player.id);
   }
-  return { participantIds, lastEliminatedIds: [], outcome: null };
+  return { participantIds, outcome: null };
 }
 
 export function act(state, player, input) {
@@ -62,9 +62,9 @@ export function updateRound(state, round, { dtMs }) {
         eliminated.push(id);
       }
     }
+    recordEliminations(round, eliminated, state.ropeHitMs);
     const remaining = livingIds(state, round);
     if (remaining.length === 0) {
-      round.lastEliminatedIds = eliminated;
       return finishRound(state, round, 'simultaneous-elimination');
     }
     if (remaining.length === 1) return finishRound(state, round, 'last-survivor');

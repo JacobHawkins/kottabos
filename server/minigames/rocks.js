@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { RockState } from '../state.js';
-import { brinkBounds, onBrink, ROCK_COOLDOWN_MS, ROCK_FLIGHT_MS, ROCK_IMPACT_MS, ROCK_RADIUS } from '../../shared/brink.js';
+import { brinkBounds, onBrink, throwingRocks, ROCK_COOLDOWN_MS, ROCK_FLIGHT_MS, ROCK_IMPACT_MS, ROCK_RADIUS } from '../../shared/brink.js';
 
 export function prepareRocks(state) {
   state.rocks?.clear();
@@ -10,15 +10,14 @@ export function prepareRocks(state) {
   }
 }
 
-export function fall(p, now) {
+export function startThrowing(p, now) {
   p.alive = false;
   p.rockReadyMs = Math.floor(now);
 }
 
 export function throwRock(state, p, input, round) {
-  if (state.phase !== 'playing' || !['platform', 'brink'].includes(state.gameId) ||
-      input?.action !== 'rock' || input.round !== state.round || !p?.connected || p.alive ||
-      !p.participating || !round?.participantIds.includes(p.id) || round.outcome ||
+  if (!throwingRocks(state, p) || !p.connected || input?.action !== 'rock' || input.round !== state.round ||
+      !round?.participantIds.includes(p.id) || round.outcome ||
       input.ready !== p.rockReadyMs || p.rockReadyMs > state.roundElapsedMs) return;
   const { x, y } = input;
   const { width, height } = round.arena;

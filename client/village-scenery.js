@@ -4,7 +4,7 @@ export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const SCENERY_MS = 140;
 export const sceneryFrame = time => reduceMotion.matches ? 0 : Math.floor(time / SCENERY_MS);
 
-export function drawScenery(box, frame) {
+export function drawScenery(box, frame, waterfallLit = false) {
   // The static canopy is baked. Only a few clusters turn in the wind.
   for (let i = 0; i < 33; i++) {
     const x = i < 15 ? 4 + i * 19 : i % 2 ? 4 : 281;
@@ -32,14 +32,20 @@ export function drawScenery(box, frame) {
     box(cream, x, y - 1, frame % 2 + 1, 1);
   }
   // Spring flowing over the cliff at the foot of the island.
-  box(0x21649b, 131, 166, 26, 26);
-  box(0x32bfc2, 132, 167, 24, 25);
+  const foam = waterfallLit ? 0xffcbf1 : 0x6aede1;
+  box(waterfallLit ? 0x8729b4 : 0x21649b, 131, 166, 26, 26);
+  box(waterfallLit ? 0xff4ba1 : 0x32bfc2, 132, 167, 24, 25);
   for (let i = 0; i < 8; i++) {
     const x = 132 + i * 3;
-    box(0x6aede1, x, 166, 2, 2);
-    box(i % 2 ? 0x6aede1 : 0x1d95b0, x, 176, 2, 16);
+    box(foam, x, 166, 2, 2);
+    box(i % 2 ? foam : waterfallLit ? 0xd431ad : 0x1d95b0, x, 176, 2, 16);
     box(0xfffbdb, x, 176 + (frame * 2 + i * 5) % 14, 1, 3);
-    box(0x6aede1, x, 190 - (frame + i) % 3, 3, 4);
+    box(foam, x, 190 - (frame + i) % 3, 3, 4);
+    if (waterfallLit) {
+      const y = 171 - (frame + i * 7) % 19;
+      box(honey, x, y - 1, 1, 5);
+      box(cream, x - 1, y + 1, 3, 1);
+    }
   }
   for (let i = 0; i < 14; i++) box(0x6aede1, (frame + 21 * i) % 285, 188 + i % 4, 3, 1);
 }

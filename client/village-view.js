@@ -18,7 +18,7 @@ export function animateVillagePlayer(c, player, state, time) {
 export function drawVillage(g, state, pad, time) {
   const frame = sceneryFrame(time);
   const box = (color, x, y, w, h) => g.fillStyle(color).fillRect(x * 3, y * 3, w * 3, h * 3);
-  drawScenery(box, frame);
+  drawScenery(box, frame, state.waterfallLit);
   PLATES.forEach((plate, i) => {
     const x = plate.x + pad, y = plate.y + pad, lit = state.plates & (1 << i);
     g.fillStyle(ink).fillEllipse(x, y + 3, 53, 38);

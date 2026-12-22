@@ -1,3 +1,5 @@
+import { ALL_STARS } from '../shared/lobby.js';
+
 function track(label, filename) {
   return { label, url: new URL(`./assets/${filename}.mp3`, import.meta.url).href };
 }
@@ -55,7 +57,7 @@ export function setupMusic(audio, mute, slider, status, select) {
   select.replaceChildren(automatic, ...Object.entries(TRACKS).map(([id, song]) => new Option(song.label, id)));
   let track = '', scene = null, generation = 0;
   let context, gain;
-  let phase, gateOpen, lastSpring;
+  let phase, gateOpen, lastSpring, waterfallLit, pianoNotes, litStars;
   audio.loop = true;
   function apply() {
     mute.setAttribute('aria-pressed', String(muted));
@@ -155,12 +157,24 @@ export function setupMusic(audio, mute, slider, status, select) {
     if (phase === 'lobby' && state?.phase === 'lobby') {
       if (state.gateOpen && !gateOpen) chime([523, 659, 784]);
       if (spring >= 0 && spring !== lastSpring) chime([392, 784]);
+      if (state.waterfallLit && !waterfallLit) chime([523, 784, 1047, 1319]);
+      if (state.litStars !== litStars && state.litStars) {
+        chime(state.litStars === ALL_STARS ? [659, 784, 988, 1319, 1568] : [988, 1319]);
+      }
+      // Only strike newly occupied notes. Friends can hold a chord together.
+      const pressed = state.pianoNotes & ~pianoNotes;
+      if (pressed) [262, 294, 330, 349, 392, 440, 494, 523].forEach((hz, i) => {
+        if (pressed & (1 << i)) chime([hz]);
+      });
     }
     if (phase === 'playing' && state?.phase === 'results' && state.winnerIds.includes(playerId)) {
       chime([659, 784, 1047]);
     }
     phase = state?.phase;
     gateOpen = state?.gateOpen;
+    waterfallLit = state?.waterfallLit;
+    pianoNotes = state?.pianoNotes;
+    litStars = state?.litStars;
     lastSpring = spring;
   }
   return { setRound, playJumpCue: () => chime([880]) };

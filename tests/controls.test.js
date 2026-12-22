@@ -41,10 +41,11 @@ function harness(t) {
   const sent = [];
   const session = { connection: 'connected', playerId: 'me', state: { phase: 'playing', round: 1, players: { me: { x: 150, y: 150, connected: true, alive: true, participating: true, lastInputSeq: 0 } } }, send: (type, value) => { sent.push({ type, value }); return true; } };
   const joystick = new Element(), toggle = new Element(), panel = new Element(), hint = new Element();
-  const controls = new Controls(session, { joystick, toggle, panel, hint });
+  const arena = new Element(), actionButton = new Element();
+  const controls = new Controls(session, { joystick, toggle, panel, hint, arena, actionButton });
   controls.reconcile();
   const pointer = (type, id = 1, x = 119, y = 70) => emit(joystick, type, { pointerId: id, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1 });
-  return { controls, session, sent, joystick, toggle, window, document, pointer, coarse };
+  return { controls, session, sent, joystick, toggle, window, document, pointer, coarse, arena, actionButton };
 }
 
 test('joystick has a quiet center and bounded analog or diagonal movement', () => {
@@ -268,10 +269,28 @@ test('disconnect, elimination, new round, and phase transitions clear all held m
   }
 });
 
+test('Wind-up Rally counts only primary button presses on Wind!', t => {
+  const { controls, session, sent, window, arena, actionButton } = harness(t);
+  Object.assign(session.state, { gameId: 'windup', sessionRound: 1, roundElapsedMs: 1000, gameStage: 'winding' });
+  controls.reconcile();
+  emit(window, 'keydown', { code: 'Space' });
+  emit(window, 'keyup', { code: 'Space' });
+  emit(arena, 'pointerdown', { button: 0 });
+  emit(actionButton, 'click', { detail: 0 });
+  emit(actionButton, 'pointerdown', { button: 2 });
+  const actions = () => sent.filter(m => m.type === 'action').map(m => m.value.action);
+  assert.deepEqual(actions(), []);
+  for (const pointerType of ['touch', 'mouse']) {
+    emit(actionButton, 'pointerdown', { pointerType, button: 0 });
+    emit(actionButton, 'click', { detail: 1 });
+  }
+  assert.deepEqual(actions(), ['wind', 'wind']);
+});
+
 test('runner uses Up/W and Down/S, ignores Space and repeats, and retains reticle movement', t => {
   const { controls, session, sent, window } = harness(t);
   Object.assign(session.state, { gameId: 'runner', sessionRound: 1, roundElapsedMs: 1000 });
-  Object.assign(session.state.players.me, { id: 'me', jumpedAtMs: -1, duckUntilMs: 0, stunnedUntilMs: 0 });
+  Object.assign(session.state.players.me, { id: 'me', jumpedAtMs: -1, duckUntilMs: 0, actionAtMs: -10000 });
   controls.reconcile();
   const actions = () => sent.filter(m => m.type === 'action').map(m => m.value.action);
   for (const code of ['ArrowUp', 'KeyW', 'ArrowDown', 'KeyS']) {
@@ -290,4 +309,7 @@ test('runner uses Up/W and Down/S, ignores Space and repeats, and retains reticl
   assert.deepEqual(controls.direction(), { x: 0, y: 1 });
   emit(window, 'keydown', { code: 'Space' });
   assert.equal(actions().length, 4);
+  emit(window, 'keydown', { code: 'Enter' });
+  emit(window, 'keydown', { code: 'Enter' });
+  assert.deepEqual(actions().slice(4), ['speed']);
 });

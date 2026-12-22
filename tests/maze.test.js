@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartyState, PlayerState } from '../server/state.js';
-import { createRound, updateRound } from '../server/minigames/maze.js';
+import { act, createRound, updateRound } from '../server/minigames/maze.js';
+import { ROCK_COOLDOWN_MS, ROCK_FLIGHT_MS, throwingRocks } from '../shared/brink.js';
+import { canMoveInParty } from '../shared/party.js';
 import { MAZE_START, MAZE_FINISH, MAZE_MS, MAZE_SIZE, MAZE_COLUMNS, MAZE_ROWS,
   MAZE_COURSES, RETURN_MS, bridgeCenter, bridgeAt, mazeProgress, mazeCourse } from '../shared/maze.js';
 import { STEP_MS } from '../shared/constants.js';
@@ -12,7 +14,11 @@ function setup(count = 2, courseIndex = 0) {
   for (const p of racers) state.players.set(p.id, p);
   const round = createRound(state, () => courseIndex);
   function step(dtMs = STEP_MS, inputs = new Map()) { return updateRound(state, round, { dtMs, inputs }); }
-  return { state, round, racers, step };
+  function giveUp(p, overrides) { act(state, p, { action: 'giveUp', round: state.round, ...overrides }, round); }
+  function throwAt(p, { x, y }, overrides) {
+    act(state, p, { action: 'rock', round: state.round, ready: p.rockReadyMs, x, y, ...overrides }, round);
+  }
+  return { state, round, racers, step, giveUp, throwAt };
 }
 
 // Steer identical bounded commands to the centres of successive corners.
@@ -102,7 +108,8 @@ for (const [index, course] of MAZE_COURSES.entries()) {
     assert.equal(a.distance, 100);
     assert.equal(b.distance, 100);
     assert.ok(a.finishedAtMs > 0 && a.finishedAtMs < b.finishedAtMs);
-    assert.deepEqual(game.step(MAZE_MS).pointsByPlayer, { [a.id]: 3 });
+    const { pointsByPlayer } = game.step(MAZE_MS);
+    assert.deepEqual(game.racers.map(p => pointsByPlayer[p.id]), [12, 11, ...Array(10).fill(1)]);
   });
 }
 
@@ -116,7 +123,7 @@ test('Lantern Run takes both bridge routes and ranks finishers by time', () => {
   assert.deepEqual({ x: a.x, y: a.y }, atFlag);
   runTo(game, [b], south);
   assert.ok(a.finishedAtMs < b.finishedAtMs && b.finishedAtMs < MAZE_MS);
-  assert.deepEqual(game.round.outcome.pointsByPlayer, { [a.id]: 3 });
+  assert.deepEqual(game.round.outcome.pointsByPlayer, { [a.id]: 2, [b.id]: 1 });
   assert.ok(game.round.outcome.metricsByPlayer[a.id].value > game.round.outcome.metricsByPlayer[b.id].value);
   assert.equal(game.step(60_000), game.round.outcome);
 });
@@ -167,11 +174,124 @@ test('timeout ranks best progress along the path, ignores spectators and prevent
   assert.equal(game.racers.every(p => p.score === 0), true);
 });
 
-test('same-tick finishers tie and an idle field earns no points', () => {
+test('same-tick finishers and an idle field each share the last-place minimum', () => {
   const game = setup();
   runTo(game, game.racers, north);
   assert.equal(game.racers[0].finishedAtMs, game.racers[1].finishedAtMs);
   assert.deepEqual(game.round.outcome.pointsByPlayer, { '0': 1, '1': 1 });
   const idle = setup();
-  assert.deepEqual(idle.step(MAZE_MS).pointsByPlayer, {});
+  assert.deepEqual(idle.step(MAZE_MS).pointsByPlayer, { '0': 1, '1': 1 });
+});
+
+test('only racers can give up and switching to throws is irreversible until the next round', () => {
+  const game = setup(), { state, racers: [a, b], step, giveUp, throwAt } = game;
+  const spectator = new PlayerState({ id: 'late' });
+  state.players.set(spectator.id, spectator);
+  state.phase = 'countdown';
+  giveUp(a);
+  state.phase = 'playing';
+  giveUp(a, { round: state.round - 1 });
+  a.connected = false;
+  giveUp(a);
+  a.connected = true;
+  giveUp(spectator);
+  throwAt(spectator, b);
+  throwAt(a, b);
+  assert.equal(state.rocks.length, 0);
+  assert.ok(a.alive);
+
+  runTo(game, [a], [[4, 8]]);
+  step(150, new Map([[a.id, { y: -1 }]]));
+  assert.ok(a.stunnedUntilMs > state.roundElapsedMs);
+  giveUp(a);
+  assert.ok(throwingRocks(state, a));
+  assert.ok(!canMoveInParty('playing', a, 'maze', state.roundElapsedMs));
+  const position = [a.x, a.y, a.distance];
+  throwAt(a, b, { x: -1 });
+  throwAt(a, b, { round: state.round - 1 });
+  assert.equal(state.rocks.length, 0);
+  const ready = a.rockReadyMs;
+  throwAt(a, b);
+  const next = Math.ceil(state.roundElapsedMs + ROCK_COOLDOWN_MS);
+  giveUp(a);
+  throwAt(a, b);
+  assert.equal(state.rocks.length, 1);
+  assert.equal(a.rockReadyMs, next);
+  a.connected = false;
+  step(ROCK_COOLDOWN_MS + 10);
+  throwAt(a, b);
+  a.connected = true;
+  throwAt(a, b, { ready });
+  assert.equal(state.rocks.length, 0);
+  throwAt(a, b);
+  assert.equal(state.rocks.length, 1);
+  step(STEP_MS, new Map([[a.id, { x: 1 }]]));
+  assert.deepEqual([a.x, a.y, a.distance], position);
+  assert.equal(a.finishedAtMs, -1);
+  createRound(state);
+  assert.ok(a.alive && !throwingRocks(state, a));
+  assert.equal(a.rockReadyMs, 0);
+  assert.equal(state.rocks.length, 0);
+});
+
+test('a finisher and a withdrawn racer can throw, with one directional push even on a dropped seat', () => {
+  const game = setup(3), { state, racers: [a, b, c], step, giveUp, throwAt } = game;
+  runTo(game, [a], north);
+  const finish = a.finishedAtMs;
+  giveUp(a);
+  giveUp(b);
+  assert.ok(throwingRocks(state, a) && throwingRocks(state, b));
+  assert.ok(finish > 0 && a.finishedAtMs === finish);
+  const { x, y } = c;
+  throwAt(a, c);
+  const rock = state.rocks[0];
+  assert.ok(rock.originX < 0 || rock.originY < 0 || rock.originX >= game.round.arena.width || rock.originY >= game.round.arena.height);
+  c.connected = false;
+  step(50);
+  throwAt(b, c);
+  assert.equal(state.rocks.length, 2);
+  step(ROCK_FLIGHT_MS - 51);
+  assert.equal(Math.hypot(c.vx, c.vy), 0);
+  step(1);
+  const dx = x - rock.originX, dy = y - rock.originY;
+  assert.ok(c.vx * dx + c.vy * dy > 0 && Math.abs(c.vx * dy - c.vy * dx) < 1e-6);
+  const hit = c.hitAtMs;
+  step(50);
+  assert.ok((c.x - x) * dx + (c.y - y) * dy > 0);
+  assert.equal(c.hitAtMs, hit, 'the second impact cannot stack');
+  assert.equal(Math.hypot(b.vx, b.vy), 0, 'the nearby thrower is no longer racing');
+});
+
+test('a push off a narrow bridge costs one fall and clears momentum on return', () => {
+  const game = setup(), { state, racers: [a, b], step, giveUp, throwAt } = game;
+  runTo(game, [b], [[4, 8]]);
+  const safe = [b.x, b.y];
+  giveUp(a);
+  throwAt(a, b);
+  // Pin this flight to a straight southbound shot across the one-tile bridge.
+  Object.assign(state.rocks[0], { originX: b.x, originY: -40 });
+  step(ROCK_FLIGHT_MS);
+  step(100);
+  assert.ok(b.stunnedUntilMs > state.roundElapsedMs);
+  assert.equal(Math.hypot(b.vx, b.vy), 0);
+  step(1200);
+  assert.deepEqual([b.x, b.y], safe);
+  assert.ok(canMoveInParty('playing', b, 'maze', state.roundElapsedMs));
+});
+
+test('finish times beat active progress, then withdrawals, and the last withdrawal ends a round', () => {
+  const game = setup(4), { racers: [a, b, c, d], step, giveUp } = game;
+  runTo(game, [a], north);
+  runTo(game, [c], [[5, 8], [5, 4]]);
+  giveUp(c);
+  giveUp(d);
+  assert.equal(step(), null);
+  const result = step(MAZE_MS);
+  assert.deepEqual(result.pointsByPlayer, { [a.id]: 4, [b.id]: 3, [c.id]: 2, [d.id]: 1 });
+  assert.match(result.metricsByPlayer[c.id].label, /Gave up/);
+  const early = setup();
+  runTo(early, [early.racers[0]], north);
+  early.giveUp(early.racers[1]);
+  assert.deepEqual(early.step().winnerIds, ['0']);
+  assert.ok(early.state.roundElapsedMs < MAZE_MS);
 });

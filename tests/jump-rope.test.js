@@ -67,7 +67,7 @@ test('a miss gives feedback and unavailable players get no jump prompt', () => {
   }
 });
 
-test('three misses take a jumper out, successful jumps clear the rope, and only the final survivors score', () => {
+test('three misses take a jumper out and tied jumpers share a placement award', () => {
   const { state, players: [a,b,c], swing, tickTo } = court(3);
   b.connected = false;
   assert.equal(swing([a]), null);
@@ -75,13 +75,13 @@ test('three misses take a jumper out, successful jumps clear the rope, and only 
   assert.deepEqual([a.ropeDings, b.ropeDings, c.ropeDings], [0, 2, 2]);
   assert.ok(b.alive && c.alive);
   const result = swing([a]);
-  assert.deepEqual(result.pointsByPlayer, { [a.id]: 3 });
+  assert.deepEqual(result.pointsByPlayer, { [a.id]: 3, [b.id]: 1, [c.id]: 1 });
   assert.equal(b.alive, false);
   assert.equal(result, tickTo(state.ropeHitMs + 1));
   const tied = court(3);
   tied.swing([tied.players[0], tied.players[1]]);
   tied.swing(); tied.swing(); tied.swing();
-  assert.deepEqual(tied.tickTo(tied.state.ropeHitMs).pointsByPlayer, { 1: 1, 2: 1 });
+  assert.deepEqual(tied.tickTo(tied.state.ropeHitMs).pointsByPlayer, { 1: 2, 2: 2, 3: 1 });
 });
 
 test('actions are scoped to role, connection, round and swing, and jumps require a landing and immediate re-jumping', () => {
@@ -119,7 +119,7 @@ test('ten eliminated players can compound pulls on the next swing without moving
   action(players[2], 'pull');
   assert.equal(state.ropePulls, 11);
   const flattened = tickTo(state.ropeHitMs + 1500);
-  assert.deepEqual(flattened.pointsByPlayer, { 1: 1, 2: 1 });
+  assert.deepEqual(Object.values(flattened.pointsByPlayer), [11, 11, ...Array(10).fill(1)]);
 });
 
 test('even perfectly timed attempts run out of recovery time as the unassisted rope accelerates', () => {

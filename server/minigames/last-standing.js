@@ -1,3 +1,5 @@
+import { rankedOutcome } from './scoring.js';
+
 export function livingIds(state, round) {
   return round.participantIds.filter((id) => {
     const player = state.players.get(id);
@@ -5,32 +7,19 @@ export function livingIds(state, round) {
   });
 }
 
-function nameList(state, ids) {
-  return ids.map((id) => state.players.get(id)?.name || 'Player').join(' & ');
+// Record simultaneous eliminations together. The wheel can resolve multiple
+// passes in a single update, so use its contact time rather than the room tick.
+export function recordEliminations(round, ids, time) {
+  if (!ids.length) return;
+  round.eliminatedAt ??= new Map();
+  for (const id of ids) round.eliminatedAt.set(id, time);
 }
 
 /** Decide one result. Scores are deliberately awarded only by the party layer. */
 export function finishRound(state, round, reason = 'round-ended') {
   if (round.outcome) return round.outcome;
-  const survivors = livingIds(state, round);
-  let winnerIds = survivors;
-  let awardedPoints = survivors.length === 1 ? 3 : 1;
-  if (reason === 'simultaneous-elimination') {
-    winnerIds = round.lastEliminatedIds.filter((id) => state.players.has(id));
-    awardedPoints = 1;
-  }
-  let resultText = 'Round ended. No points awarded.';
-  if (winnerIds.length === 1 && awardedPoints === 3) {
-    resultText = `${nameList(state, winnerIds)} wins! +3 points`;
-  } else if (winnerIds.length > 0) {
-    const winners = winnerIds.length > 3 ? `${winnerIds.length} players` : nameList(state, winnerIds);
-    resultText = `${winners} tie! +1 point each`;
-  }
-  round.outcome = {
-    winnerIds: [...winnerIds],
-    pointsByPlayer: Object.fromEntries(winnerIds.map((id) => [id, awardedPoints])),
-    reason,
-    resultText,
-  };
-  return round.outcome;
+  const metrics = Object.fromEntries(round.participantIds.map(id => [id, state.players.get(id)?.alive
+    ? { value: Infinity, label: 'Survived' }
+    : { value: round.eliminatedAt?.get(id) ?? -1, label: 'Out' }]));
+  return rankedOutcome(state, round, metrics, { reason });
 }
