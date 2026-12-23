@@ -1,4 +1,4 @@
-import { ghostTeams, TRAP_RANGE } from '../shared/ghosts.js';
+import { ESCAPE_WARNING_MS, ghostTeams, TRAP_RANGE } from '../shared/ghosts.js';
 import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
 import { CREAM, GOLD, INK } from './landscape.js';
 
@@ -260,19 +260,51 @@ function beam(g, pad, ghost, player, local, beat) {
 }
 
 const NUMBERS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001'];
+function digit(g, bits, x, y, color) {
+  g.fillStyle(color);
+  for (let i = 0; i < bits.length; i++) {
+    if (bits[i] === '1') g.fillRect(x + 4 * (i % 3), y + 4 * Math.floor(i / 3), 4, 4);
+  }
+}
+
+function countBelow(g, y) {
+  return y < g.scene.scale.height - 91;
+}
+
 function royalCount(g, team, x, y) {
   const joined = Math.min(team.required, team.lights.length + Number(Boolean(team.catcher)));
-  const v = y + (y < g.scene.scale.height - 91 ? 74 : -74);
+  const v = y + (countBelow(g, y) ? 74 : -74);
   g.fillStyle(0x17132e, .95).fillRoundedRect(x - 36, v - 15, 72, 30, 6);
   const tint = team.catcher ? 0x82ffba : 0xffdc75;
   g.fillStyle(tint).fillCircle(x - 24, v - 6, 4).fillRect(x - 30, v, 12, 8);
-  const digits = [NUMBERS[joined], '001001010100100', NUMBERS[team.required]];
-  digits.forEach((bits, digit) => {
-    g.fillStyle(digit === 0 ? tint : 0xfff3df);
-    for (let i = 0; i < bits.length; i++) {
-      if (bits[i] === '1') g.fillRect(x - 13 + 15 * digit + 4 * (i % 3), v - 10 + 4 * Math.floor(i / 3), 4, 4);
-    }
-  });
+  digit(g, NUMBERS[joined], x - 13, v - 10, tint);
+  digit(g, '001001010100100', x + 2, v - 10, 0xfff3df);
+  digit(g, NUMBERS[team.required], x + 17, v - 10, 0xfff3df);
+}
+
+function escapeWarning(g, team, pad, now, teams) {
+  const { ghost, frozen } = team;
+  const left = ghost.due - now;
+  if (!ghost.due || left > ESCAPE_WARNING_MS) return;
+  const x = Math.round(ghost.x + pad), y = Math.round(ghost.y + pad);
+  // Keep the alert beyond the catch ring and opposite the crown's player
+  // count. For ordinary wisps, switch sides if another ghost is just above.
+  const royal = ghost.kind === 'royal';
+  const offset = royal || frozen || ghost.power ? TRAP_RANGE + 24 : 48;
+  const below = royal ? !countBelow(g, y) : teams.some(other => other !== team &&
+    Math.abs(other.ghost.x - ghost.x) < 48 && Math.abs(other.ghost.y - ghost.y + offset) < 43);
+  const v = y + (below ? offset : -offset);
+  const rim = left <= 1000 ? 0xff4545 : 0xff872d;
+  g.fillStyle(0x180d28).fillRoundedRect(x - 28, v - 18, 56, 36, 5);
+  g.fillStyle(rim).fillRoundedRect(x - 26, v - 16, 52, 32, 3);
+  g.fillStyle(0x711a36).fillRect(x - 23, v - 13, 46, 26);
+  // The triangle and draining meter stay readable without flashing.
+  g.fillStyle(0xffdc58);
+  for (let i = 0; i < 5; i++) g.fillRect(x - 12 - 2 * i, v - 12 + 4 * i, 4 + 4 * i, 4);
+  g.fillStyle(0x461434).fillRect(x - 12, v - 7, 4, 7).fillRect(x - 12, v + 3, 4, 3);
+  digit(g, NUMBERS[Math.max(1, Math.ceil(left / 1000))], x + 6, v - 12, 0xfff9db);
+  g.fillStyle(0x180d28).fillRect(x - 23, v + 9, 46, 5);
+  g.fillStyle(0xffed96).fillRect(x - 23, v + 9, Math.round(46 * Math.max(0, left) / ESCAPE_WARNING_MS), 5);
 }
 
 function trap(g, overlay, team, pad) {
@@ -325,6 +357,7 @@ export function drawGhosts(g, state, pad, now, playerId, overlay) {
         for (const team of teams) spirit(p, team, pad, beat);
         if (lastTick !== state.tick) {
           for (const old of previous) {
+            // Escapes keep the same ID at their new position.
             if (!teams.some(({ ghost }) => ghost.id === old.id)) bursts.push({ ...old, start: now });
           }
           previous = teams.map(({ ghost }) => ({ id: ghost.id, x: pad + ghost.x, y: pad + ghost.y }));
@@ -340,5 +373,8 @@ export function drawGhosts(g, state, pad, now, playerId, overlay) {
   for (const team of teams) {
     for (const player of team.lights) beam(g, pad, team.ghost, player, player.id === playerId, beat);
     trap(g, overlay, team, pad);
+  }
+  if (state.phase === 'playing') {
+    for (const team of teams) escapeWarning(overlay, team, pad, now, teams);
   }
 }

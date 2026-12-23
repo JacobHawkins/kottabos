@@ -110,6 +110,7 @@ export const DiveState = schema({
 
 export const GhostState = schema({
   caught: t.uint8(), total: t.uint8(), required: t.uint8(),
+  lives: t.uint8(), lastEscapeMs: t.number().default(-1),
 }, 'GhostState');
 
 export const PartyState = schema({

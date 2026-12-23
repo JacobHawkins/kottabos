@@ -607,6 +607,16 @@ function renderClock() {
     $('timer-label').textContent = state.patternIndex + 1 === state.patterns.length ? 'WINNER IN' : 'NEXT SHAPE IN';
   }
   cue.hidden = state.gameId !== 'runner' || state.phase !== 'playing' || !me?.alive || !me?.participating;
+  const team = $('hunt-lives');
+  team.hidden = state.gameId !== 'ghosts' || !['playing', 'countdown'].includes(state.phase);
+  if (!team.hidden) {
+    const { lives } = state.ghosts;
+    const text = lives === 1 ? 'Last team life!' : `${lives} team lives`;
+    if (team.textContent !== text) {
+      team.textContent = text;
+      team.classList.toggle('urgent', lives === 1);
+    }
+  }
   const banner = $('stage-banner');
   banner.classList.toggle('countdown', state.phase === 'countdown' && session.connection === 'connected');
   banner.hidden = session.connection === 'connected' && (['lobby', 'gameVote', 'results'].includes(state.phase) ||

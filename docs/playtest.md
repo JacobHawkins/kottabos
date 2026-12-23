@@ -64,7 +64,9 @@ Two-minute reservations begin when the server detects disconnection. Background 
 
 ## Minigame playtest
 
-Pick **Ghostlight Guild** under **Co-op**. Try a pair first. Have one player freeze a wisp and another enter its ring. Switch roles on the next catch. In larger parties split up, then gather at the crown. Refresh during a catch and check the timer and total on both devices. Check that everyone gets 3 points for a win or 1 at midnight, with no individual places. A late spectator should see progress without earning points.
+Pick **Ghostlight Guild** under **Co-op**. In a pair, freeze a wisp and enter its ring together. Leave the next wisp frozen without trapping it. Check that the warning counts down, the ghost relocates and both players see one life left. Refresh and verify the life, catch count and timer persist. Miss another ghost to lose before midnight. Check for a team loss worth zero in both standings and My stats.
+
+Try a trio, then a larger party. Split into pairs to catch several ghosts at once, then gather at the crown. Confirm a clear earns 3 points each. Running out of time should award zero and preserve earlier scores. Neither outcome assigns individual places. A late spectator sees progress without a personal record.
 
 For Draw the Pattern, trace a full outline on a keyboard and a phone, try submitting a partial outline, and check accuracy, ties and timeout. Look for the five-point star. Try a large closed house on a different prompt and look for +1 creativity. Try a straight line as a control. Refresh mid-trace and verify the trail returns. Play all 19 games in sequential mode and check that Ghostlight Guild follows Shutter Safari before the rotation returns to Stay on the Platform. Try true random and check that it skips the ballot too. Record the player count, devices/browsers and whether participants used separate networks.
 

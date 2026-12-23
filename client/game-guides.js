@@ -3,6 +3,7 @@ import { FRUITS } from '../shared/echo.js';
 import { DEPTHS } from '../shared/dive.js';
 import { PATCHES } from '../shared/patch.js';
 import { ROOMS } from '../shared/stack.js';
+import { GHOST_ROUND_MS } from '../shared/ghosts.js';
 
 // Each row pairs the actual input with its effect. The handbook adds a tip
 // to the short version that the party sees during the eight-second intro.
@@ -160,9 +161,9 @@ function guides(touch) {
       tip: 'Zebras score 2, gazelles 3, lions 5 and birds 7.',
     },
     ghosts: {
-      goal: 'Catch every ghost together before midnight.',
-      steps: [[move, 'Get close to freeze a ghost. A teammate stays in its ring until it fills.']],
-      tip: 'Gather around the crowned ghost for the last catch. Keep one teammate in the ring.',
+      goal: `Catch every ghost in ${GHOST_ROUND_MS / 1000} seconds. Each escape costs a team life.`,
+      steps: [[move, 'Pair up. Get close to freeze a ghost. A teammate stays in its ring until it fills. Beat the red countdown!']],
+      tip: 'Freezing a ghost won’t stop its countdown. Gather at the crown for the final catch. Run out of lives or time and everyone scores zero.',
     },
   };
   // A fresh room snapshot arrives 20 times per second, but the accessible

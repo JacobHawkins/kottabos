@@ -146,7 +146,7 @@ End game freezes a final leaderboard for everyone, including earlier participant
 
 ## Personal stats
 
-When the server awards points, it sends each scoring participant a private `roundRecord` derived from the frozen standings and winner IDs. A spectator, a player who left before scoring or a canceled hunt receives no award. Co-op has no individual place. An all-blank drawing round awards points without a win. The server retains one result per seat in memory for identification and recovery. A disconnected seat can finish its current round and must reconnect to enter another. Permanent departure drops the cached result.
+After a completed round, the server sends each remaining participant a private `roundRecord` derived from the frozen standings and winner IDs. Spectators, permanent departures and canceled hunts receive no record. Co-op has no individual place. A team loss counts even when worth zero points. Older one-point losses keep their recorded value. An all-blank drawing round awards points without a win. The server retains one result per seat in memory for identification and recovery. A disconnected seat can finish its current round and must reconnect to enter another. Permanent departure drops the cached result.
 
 `client/stats.js` writes per-game totals and the latest 50 scored rounds to `kottabos.stats.v1` in local storage. The seat UUID and the room’s increasing round number prevent duplicate awards across reloads and replays. The record excludes names, invitation codes and recovery credentials. The browser calculates competitive trends from recent free-for-all rounds. Every nickname on the same origin and browser profile shares the history. Storage failures leave the stats usable in memory with a warning. Local history never supplies party scores or affects play.
 
@@ -220,11 +220,13 @@ The first three synchronized entities represent shoreline mirrors. Each eliminat
 
 ## Ghostlight Guild
 
-The room starts a 50-second co-op hunt. `server/minigames/ghosts.js` spawns two wisps per starting player plus two more, followed by one crowned ghost. Up to one wisp per pair can roam at once. Each simulation step moves connected hunters and computes teams with `shared/ghosts.js`. A hunter targets only the nearest ghost within 150 units. One light freezes a wisp. The closest additional hunter within 54 units traps it. Roles can swap without losing progress while coverage holds. Losing coverage empties the trap.
+The room starts a 25-second co-op hunt. `server/minigames/ghosts.js` counts the full pairs among the starting players. Each pair adds six wisps, one simultaneous target and one extra life to the single starting life. The team finishes with one crowned ghost. Each simulation step moves connected hunters and computes teams with `shared/ghosts.js`. A hunter targets only the nearest ghost within 150 units. One light freezes a wisp. The closest additional hunter within 54 units traps it. Roles can swap without losing progress while coverage holds. Losing coverage empties the trap.
 
 The final ghost requires two to four connected participants, including the trapper. Ordinary traps take 850 ms, the last takes 1.5 seconds. Server entities carry positions and trap progress. The nested `ghosts` state holds the total, catch count and current group requirement. The client draws beams from synchronized positions. A disconnected hunter contributes no light or trap. The clock keeps running.
 
-Co-op standings omit individual places. All remaining participants, including reserved seats, receive the same award and share a win on the final catch. Midnight awards one point each with no winners. Permanent departures get zero, and fewer than two remaining participants cancel the hunt without an award. The regular room guard applies the outcome once and preserves the session leaderboard.
+Each entity's `due` holds its escape deadline in round milliseconds. Opening wisps have nine seconds, later wisps have five, and the crown has six. A warning appears for the final 2.5 seconds, even on frozen ghosts. The simulation stops at each deadline to resolve completed traps first. Each uncaught escape takes a shared life, clears trap progress and relocates the same entity with a fresh deadline. The client uses the unchanged ID to distinguish an escape from a capture. Room snapshots include `lives` and `lastEscapeMs` for the heart display and escape message.
+
+Co-op standings omit individual places. All remaining participants, including reserved seats, receive three points on the final catch. Running out of lives or reaching midnight is a team loss worth zero points. Permanent departures get zero, and fewer than two remaining participants cancel the hunt. The regular room guard applies the outcome once and preserves the session leaderboard.
 
 ## Games with timed actions
 

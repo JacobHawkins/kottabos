@@ -38,13 +38,32 @@ test('competitive rates compare consecutive groups of five, counting shared wins
   for (let i = 1; i <= 10; i++) {
     const won = i === 1 || i >= 7;
     recordRound({ ...round, round: i * 2, won, tied: i === 1, points: won && i !== 1 ? 4 : 1, place: won ? 1 : 4 });
-    recordRound({ ...round, round: i * 2 + 1, gameId: 'ghosts', place: 0, points: i <= 3 ? 3 : 1, won: i <= 3 });
+    recordRound({ ...round, round: i * 2 + 1, gameId: 'ghosts', place: 0, points: i <= 3 ? 3 : 0, won: i <= 3 });
     if (i === 5) assert.deepEqual(readStats().rates, [['All time', '20%'], ['Latest 5', '20%']]);
   }
   const { competitive, team, rates } = readStats();
-  assert.deepEqual(team, { points: 16, rounds: 10, wins: 3, shared: 0 });
+  assert.deepEqual(team, { points: 9, rounds: 10, wins: 3, shared: 0 });
   assert.equal(competitive.shared, 1);
   assert.deepEqual(rates, [['All time', '50%'], ['Latest 5', '80%'], ['Previous 5', '20%']]);
+});
+
+test('zero-point team losses survive reload, count once and preserve older one-point losses', async t => {
+  const storage = browser(t);
+  const loss = { ...round, gameId: 'ghosts', place: 0, points: 0, won: false };
+  recordRound(loss);
+  const reopened = await import('../client/stats.js?team-loss');
+  reopened.recordRound(loss);
+  assert.deepEqual(reopened.readStats().team, { rounds: 1, points: 0, wins: 0, shared: 0 });
+  assert.deepEqual(reopened.readStats().recent, [loss]);
+
+  const oldLoss = { ...loss, points: 1 };
+  storage.setItem('kottabos.stats.v1', JSON.stringify({
+    games: { ghosts: { rounds: 1, points: 1, wins: 0, shared: 0 } }, recent: [oldLoss],
+  }));
+  recordRound({ ...loss, round: 2 });
+  const { recent, team } = readStats();
+  assert.deepEqual(team, { rounds: 2, points: 1, wins: 0, shared: 0 });
+  assert.deepEqual(recent.map(r => r.points), [0, 1]);
 });
 
 test('the 50 most recent rounds stay in order and lifetime totals keep growing', t => {
@@ -59,12 +78,14 @@ test('the 50 most recent rounds stay in order and lifetime totals keep growing',
   assert.equal(competitive.points, 260);
 });
 
-test('bad local data, zero awards and spectators do not add rounds, and a blank drawing does not count as a win', t => {
+test('bad local data, zero-point competitive rounds and spectators do not count, and a blank drawing is not a win', t => {
   const store = browser(t);
   store.setItem('kottabos.stats.v1', '{');
   assert.equal(readStats().byGame.length, 0);
   store.setItem('kottabos.stats.v1', JSON.stringify({ games: { platform: { rounds: 'bad' } }, recent: [null, {}] }));
-  for (const invalid of [null, { ...round, points: 0 }, { ...round, gameId: 'unknown' }, { ...round, place: 0 }]) {
+  const invalidTeam = { ...round, gameId: 'ghosts', points: 0, place: 0 };
+  for (const invalid of [null, { ...round, points: 0 }, { ...round, gameId: 'unknown' }, { ...round, place: 0 },
+    invalidTeam, { ...invalidTeam, won: false, players: 1 }]) {
     recordRound(invalid);
   }
   assert.deepEqual(readStats().recent, []);

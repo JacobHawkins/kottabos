@@ -9,12 +9,13 @@ import { safariStatus } from '../shared/safari.js';
 import { ghostTeams } from '../shared/ghosts.js';
 
 function ghostStatus(state, me) {
-  const { caught, total, required } = state.ghosts;
+  const { caught, total, required, lastEscapeMs } = state.ghosts;
   const count = `${caught}/${total} caught · `;
   if (!me?.participating) return count + 'Spectating';
   if (Object.values(state.players).filter(p => p.connected && p.participating).length < 2) {
     return count + 'A teammate needs to reconnect';
   }
+  if (lastEscapeMs >= 0 && state.roundElapsedMs - lastEscapeMs < 1250) return count + 'Ghost escaped! Find it again';
   const teams = ghostTeams(state);
   const mine = teams.find(t => t.catcher === me || t.lights.includes(me));
   if (mine?.catcher) return count + (mine.catcher === me ? 'Trapping! Stay in the ring' : 'Keep your light on the ghost!');

@@ -220,14 +220,17 @@ export function createPartyRoomClass({
     }
 
     // A reserved player can finish the current game but cannot enter the next
-    // one until they reconnect. Only the last award is needed for recovery.
+    // one until they reconnect. Only the last result is needed for recovery.
     sendRoundRecords(playedAt) {
       const { round, sessionRound, gameId, standings, winnerIds } = this.state;
-      const awarded = standings.filter(row => row.points > 0);
-      for (const { id, points, place } of awarded) {
+      // The standings also list departed participants. Remaining seats count
+      // even when the whole team earned zero points.
+      const coop = isCoop(gameId);
+      const participants = standings.filter(row => coop ? this.state.players.has(row.id) : row.points > 0);
+      for (const { id, points, place } of participants) {
         const won = winnerIds.includes(id);
         const record = { playerId: id, round, sessionRound, gameId, playedAt, points, place,
-          players: awarded.length, won, tied: won && !isCoop(gameId) && winnerIds.length > 1 };
+          players: participants.length, won, tied: won && !coop && winnerIds.length > 1 };
         this.lastResults.set(id, record);
         this.clients.find(peer => peer.userData?.playerId === id)?.send('roundRecord', record);
       }
@@ -455,13 +458,13 @@ export function createPartyRoomClass({
       }
     }
 
-    publishStandings(result) {
+    publishStandings(result, canceled) {
       if (isCoop(this.state.gameId)) {
         for (const entry of this.roundGame.entries) {
           const points = result.pointsByPlayer[entry.id] ?? 0;
           const team = result.winnerIds.includes(entry.id) ? 'Team win' : 'Team loss';
           const outcome = !this.state.players.has(entry.id) ? 'Left round'
-            : points ? team + ' · ' + result.metricsByPlayer[entry.id].label : 'Round canceled';
+            : canceled ? 'Round canceled' : team + ' · ' + result.metricsByPlayer[entry.id].label;
           this.state.standings.push(new Standing({ ...entry, place: 0, points, outcome }));
         }
         return;
@@ -553,8 +556,9 @@ export function createPartyRoomClass({
         player.sessionPoints += player.roundPoints;
         this.clearInputs(player.id);
       }
-      this.publishStandings(result);
-      this.sendRoundRecords(now);
+      const canceled = result.reason === 'too-few-players';
+      this.publishStandings(result, canceled);
+      if (!canceled) this.sendRoundRecords(now);
       log('results', this.roomId, this.state.round, result.reason);
     }
   };

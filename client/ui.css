@@ -537,6 +537,15 @@ select:disabled { opacity: .9; }
 #timer-value { font: bold 36px/1 var(--display); color: var(--gold); }
 #timer-value.paused { font-size: clamp(20px, 6vw, 28px); }
 #timer-value.urgent { color: #ff976e; }
+#hunt-lives { margin-top: 4px; font-size: 14px; font-weight: 700; color: #ffd3d7; }
+#hunt-lives.urgent { color: #ff976e; }
+#hunt-lives::before {
+  content: ""; display: inline-block; width: 16px; height: 14px; margin-right: 6px; vertical-align: -2px;
+  background: linear-gradient(#ff9da1 28%, #ff5678 28% 70%, #de3d66 70%);
+  clip-path: polygon(0 14%, 13% 14%, 13% 0, 38% 0, 38% 14%, 62% 14%, 62% 0, 87% 0,
+    87% 14%, 100% 14%, 100% 57%, 87% 57%, 87% 71%, 75% 71%, 75% 85%, 62% 85%,
+    62% 100%, 38% 100%, 38% 85%, 25% 85%, 25% 71%, 13% 71%, 13% 57%, 0 57%);
+}
 #timer-label { display: block; font-size: 10px; letter-spacing: .075em; }
 #party[data-phase=lobby] .round-clock, #party[data-phase=lobby] .arena-footer { display: none; }
 #party[data-phase=lobby] .arena-heading::after {

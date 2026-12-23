@@ -69,7 +69,7 @@ export function setupMusic(audio, mute, slider, status, select) {
   let context, gain, backing;
   let lastCue, listening = false;
   let phase, gateOpen, lastSpring, waterfallLit, pianoNotes, litStars, caught;
-  let starPortal, litCaps, windUntil;
+  let starPortal, litCaps, windUntil, lives;
   audio.loop = true;
   function apply() {
     mute.setAttribute('aria-pressed', String(muted));
@@ -182,9 +182,13 @@ export function setupMusic(audio, mute, slider, status, select) {
       lastCue = cue.id;
     }
     if (!quiet) lastCue = null;
-    const count = next === 'ghosts' && state.phase === 'playing' ? state.ghosts?.caught : undefined;
-    if (count > caught) chime(count === state.ghosts.total - 1 ? [392, 494, 587, 784] : [784, 1047]);
-    caught = count;
+    const hunt = next === 'ghosts' && (state.phase === 'playing' || state.phase === 'results') ? state.ghosts : null;
+    if (hunt?.lives < lives) chime([440, 330, 220]);
+    else if (hunt?.caught > caught && state.phase === 'playing') {
+      chime(hunt.caught === hunt.total - 1 ? [392, 494, 587, 784] : [784, 1047]);
+    }
+    caught = hunt?.caught;
+    lives = hunt?.lives;
     const spring = state?.players[playerId]?.jumpedAtMs;
     const gust = state?.players[playerId]?.windUntilMs;
     if (phase === 'lobby' && state?.phase === 'lobby') {

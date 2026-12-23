@@ -5,16 +5,20 @@ const STORAGE_KEY = 'kottabos.stats.v1';
 const HISTORY_LIMIT = 50;
 let unsaved;
 
-// Keep only the fields needed for this browser's record. A canceled round,
-// a spectator or a player who left before scoring receives no award.
+// Cancellations, spectators and departures never receive a personal record.
+// A completed co-op loss can carry zero points or a historical award.
 function scoredRound(record) {
   if (!record) return null;
   const { playerId, round, sessionRound, gameId, playedAt, points, place, players, won, tied } = record;
   if (typeof playerId !== 'string' || !playerId || !GAME_CHOICES.includes(gameId) ||
-      ![round, sessionRound, playedAt, points, players].every(n => Number.isSafeInteger(n) && n > 0) ||
-      !Number.isFinite(new Date(playedAt).getTime()) || players > MAX_PLAYERS || points > MAX_PLAYERS ||
-      !Number.isInteger(place) || place > players || (isCoop(gameId) ? place !== 0 : place < 1) ||
+      ![round, sessionRound, playedAt, players].every(n => Number.isSafeInteger(n) && n > 0) ||
+      !Number.isFinite(new Date(playedAt).getTime()) || players > MAX_PLAYERS ||
+      !Number.isInteger(points) || points < 0 || points > MAX_PLAYERS ||
+      !Number.isInteger(place) || place > players ||
       typeof won !== 'boolean' || typeof tied !== 'boolean') return null;
+  if (isCoop(gameId)) {
+    if (place !== 0 || players < 2 || tied || (won && !points)) return null;
+  } else if (place < 1 || !points) return null;
   return { playerId, round, sessionRound, gameId, playedAt, points, place, players, won, tied };
 }
 
@@ -34,7 +38,7 @@ function load() {
     if (!game) continue;
     const { rounds, points, wins, shared } = game;
     if ([rounds, points, wins, shared].every(n => Number.isSafeInteger(n) && n >= 0) &&
-        rounds > 0 && shared <= wins && wins <= rounds && points >= rounds) {
+        rounds > 0 && shared <= wins && wins <= rounds && points >= (isCoop(id) ? wins : rounds)) {
       games[id] = { rounds, points, wins, shared };
     }
   }

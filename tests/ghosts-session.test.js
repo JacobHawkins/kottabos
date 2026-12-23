@@ -105,17 +105,51 @@ test('Ghostlight Guild restores the hunt, shares a win and admits a spectator on
   await startHunt(late, 2);
   assert.ok(host.state.players.get(observer.id).participating);
   assert.equal(host.state.winnerIds.length, 0);
+  state.entities[0].due = state.gameEndsMs + 1000;
   state.roundElapsedMs = state.gameEndsMs - 1;
   room.step();
   await until(() => late.state.round === 2 && late.state.phase === 'results', 'new teammate sees midnight');
+  assert.match(late.state.resultText, /Midnight/);
   assert.equal(late.state.winnerIds.length, 0);
   assert.equal(late.state.standings.length, 3);
-  assert.deepEqual(late.records.map(r => [r.points, r.players, r.won, r.tied]), [[1, 3, false, false]]);
+  assert.deepEqual(late.records.map(r => [r.points, r.players, r.won, r.tied]), [[0, 3, false, false]]);
   for (const row of late.state.standings) {
     assert.match(row.outcome, /Team loss/);
-    assert.equal(row.points, 1);
+    assert.equal(row.points, 0);
+    const player = late.state.players.get(row.id);
+    assert.equal(player.score, row.id === observer.id ? 0 : 3);
+    assert.equal(player.sessionPoints, player.score);
   }
+
+  // A departed teammate appears on the scoreboard but the loss belongs to
+  // the two people who finished the hunt.
+  room.setTimestep(dt => room.simulate(dt), STEP_MS);
+  await startHunt(host, 3);
+  await late.leave();
+  await until(() => !state.players.has(observer.id), 'the observer leaves permanently');
+  for (let lives = state.ghosts.lives; lives > 0; lives--) {
+    state.entities[0].due = state.roundElapsedMs + 1;
+    room.step();
+    assert.equal(state.ghosts.lives, lives - 1);
+  }
+  await until(() => back.state.phase === 'results' && back.state.round === 3, 'remaining team sees a loss');
+  assert.match(back.state.resultText, /Out of lives/);
+  assert.match(back.state.standings.find(row => row.id === b.id).outcome, /Team loss/);
+  assert.equal(back.state.standings.find(row => row.id === observer.id).outcome, 'Left round');
+  assert.deepEqual(back.records.map(r => [r.round, r.points, r.players, r.won]),
+    [[1, 3, 2, true], [2, 0, 3, false], [3, 0, 2, false]]);
+
+  room.setTimestep(dt => room.simulate(dt), STEP_MS);
+  await startHunt(host, 4);
+  await back.leave();
+  await until(() => !state.players.has(b.id), 'one hunter remains');
+  room.step();
+  await until(() => host.state.phase === 'results', 'the solo hunt is canceled');
+  assert.equal(host.state.standings.find(row => row.id === a.id).outcome, 'Round canceled');
+  assert.equal(host.state.standings.find(row => row.id === b.id).outcome, 'Left round');
+  assert.deepEqual(host.records.map(r => r.round), [1, 2, 3], 'a cancellation does not count as a team loss');
+
   host.send('stop');
-  await until(() => back.state.phase === 'final', 'host can end the co-op session');
-  assert.deepEqual(back.state.standings.map(row => row.points), [4, 4, 1]);
+  await until(() => host.state.phase === 'final', 'host can end the co-op session');
+  assert.deepEqual(host.state.standings.map(row => row.points), [3, 3, 0]);
 });

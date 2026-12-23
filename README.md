@@ -61,13 +61,14 @@ Stats start with the first scored round on this version. Leaving a party or star
 
 ## Ghostlight Guild
 
-Choose **Party vote**, start a session and pick **Ghostlight Guild** under **Co-op**. Everyone has **50 seconds** to clear Moonveil Manor before midnight. You can switch jobs just by moving with WASD, arrows or the joystick.
+Choose **Party vote**, start a session and pick **Ghostlight Guild** under **Co-op**. Clear Moonveil Manor in **25 seconds**. Each pair of hunters adds six wisps and one team life. The team also gets one starting life. Two or three players share two lives and hunt six wisps, then the crowned ghost. Move with WASD, arrows or the joystick.
 
 1. Approach a ghost. Your flashlight automatically shines on the nearest one and freezes it.
-2. Have a teammate step inside the glowing ring. Stay together until the ring fills. If you split up too soon, the trap resets.
-3. In larger parties, split into pairs to hunt several wisps at once. For the last ghost, follow the crown and gather the number of players shown. Keep one person in the ring for 1.5 seconds.
+2. Have a teammate step inside the glowing ring. Stay together until the ring fills. If you split up too soon, the trap resets. Freezing a ghost keeps it still, but its escape timer keeps ticking.
+3. Split into pairs and watch the warning badges. The first wisps escape after nine seconds. Each new wisp gives you five seconds. **Each escape costs one team life** and sends that ghost to a new spot.
+4. For the final catch, gather the number of players shown at the crown. Keep one person in the ring for 1.5 seconds. The crowned ghost escapes after six seconds.
 
-Everyone plays until the end. Each participant gets **3 points** for clearing the manor or **1 point** at midnight. If fewer than two participants remain in the party, the hunt ends without points. A reserved seat keeps its place and score, but its flashlight and trap stop working until the player reconnects. Late arrivals can watch and join the next round.
+Clear the manor for **3 points each**. Run out of lives or reach midnight and the team loses, earning **0 points**. Earlier scores stay intact. If fewer than two participants remain in the party, the hunt is canceled and doesn’t count as a loss. A reserved seat keeps its place and score, but its flashlight and trap stop working until the player reconnects. Late arrivals can watch and join the next round.
 
 ## Lobby playgrounds
 

@@ -33,7 +33,7 @@
           <li><strong>Get together.</strong> Pick a nickname, create a party and share the invite link or six-letter code. Each player uses a separate browser or phone.</li>
           <li><strong>Pick your color.</strong> Lock in a color and look for the YOU label over your character. Try the spring pads or kick the ball around the village. The host can start as soon as two players are in.</li>
           <li><strong>Free-for-all.</strong> Everyone plays for their own score. Earn 1 point each round, plus 1 for every player you beat. Tied players earn the same points.</li>
-          <li><strong>Co-op.</strong> In Ghostlight Guild, hunt together. Everyone earns 3 points for clearing the manor or 1 if time runs out.</li>
+          <li><strong>Co-op.</strong> In Ghostlight Guild, each escape costs a team life. Clear the manor for 3 points each. Run out of lives or time and everyone scores zero.</li>
           <li><strong>Follow the scores.</strong> The leaderboard appears every five rounds for two minutes. The host can continue early or end the session to see final scores. Open My stats on the home screen to revisit your own results.</li>
         </ol>
         <p class="muted">Lost your connection? Reopen the game in the same browser within two minutes to reclaim your spot.</p>
@@ -182,7 +182,15 @@
           </section>
         </aside>
         <section class="arena-column">
-          <div class="arena-heading"><div><div id="round-label" class="eyebrow">Free play</div><h1 id="phase-label">Party lobby</h1><div id="runner-cue" hidden></div></div><div class="round-clock"><span id="timer-value">—</span><span id="timer-label">HOST STARTS THE ROUND</span></div></div>
+          <div class="arena-heading">
+            <div>
+              <div id="round-label" class="eyebrow">Free play</div>
+              <h1 id="phase-label">Party lobby</h1>
+              <div id="runner-cue" hidden></div>
+              <div id="hunt-lives" role="status" hidden></div>
+            </div>
+            <div class="round-clock"><span id="timer-value">—</span><span id="timer-label">HOST STARTS THE ROUND</span></div>
+          </div>
           <section id="vote-panel" class="panel vote-panel" hidden>
             <p id="vote-hint" role="status"></p>
             <div id="vote-options"></div>
