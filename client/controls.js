@@ -94,7 +94,11 @@ export class Controls {
         return;
       }
       if (!MOVEMENT_KEYS.has(event.code) || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable) return;
-      if (this.canMove()) { event.preventDefault(); this.keys.add(event.code); }
+      if (this.canMove()) {
+        event.preventDefault();
+        // A held key can keep auto-repeating after travel cleared movement.
+        if (this.phase !== 'lobby' || !event.repeat) this.keys.add(event.code);
+      }
     });
     window.addEventListener('keyup', (event) => {
       if (inArcade(this.session.state) && this.session.state.gameId === 'runner' && event.code === 'Space' &&
@@ -296,9 +300,12 @@ export class Controls {
     const me = this.me;
     const movable = Boolean(this.canMove());
     const phase = this.session.state?.phase || '';
+    const lobbyMap = phase === 'lobby' ? this.session.state.mapName : undefined;
     const round = this.session.state?.round ?? -1;
     const stroke = me?.traceIndex ?? 0;
-    if (this.stroke !== stroke || this.round !== round || this.phase !== phase || (this.wasMovable && !movable) || (this.wasAlive && !me?.alive)) this.clear();
+    if (this.stroke !== stroke || this.round !== round || this.phase !== phase || this.lobbyMap !== lobbyMap ||
+        (this.wasMovable && !movable) || (this.wasAlive && !me?.alive)) this.clear();
+    this.lobbyMap = lobbyMap;
     this.round = round;
     this.stroke = stroke;
     this.phase = phase;
