@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { PartyState, PlayerState } from '../server/state.js';
 import { openVillage, placeInLobby, updateVillage } from '../server/lobby.js';
 import {
-  ALL_STARS, BALL_RADIUS, GATE, HOUSES, OBSERVATORY, PIANO, PLATES, PORTALS, SPRINGS, STARS, VILLAGE,
-  WATERFALL, inside, moveVillage,
+  ALL_CAPS, ALL_STARS, BALL_RADIUS, CAPS, CENTER_PORTAL, GATE, GROVE, GROVE_EXIT, GROVE_TUNE,
+  HOME_TUNE, HOUSES, OBSERVATORY, PIANO, PLATES, PORTALS, SPRINGS, STARS, VILLAGE,
+  WATERFALL, WIND_FLOWERS, WIND_MS, inside, moveVillage,
 } from '../shared/lobby.js';
 import { MAX_PLAYERS, PLAYER_RADIUS, STEP_MS } from '../shared/constants.js';
 
@@ -160,4 +161,157 @@ test('teleporters, shared piano chords and the crown of stars work in the second
   assert.equal(state.mapName, 'Village');
   assert.equal(state.litStars, 0);
   assert.equal(state.pianoNotes, 0);
+});
+
+function standOnKey(player, note) {
+  const key = PIANO[note - 1];
+  player.x = key.x + key.width / 2;
+  player.y = key.y + key.height / 2;
+}
+
+test('walking a tune opens the center portal, a second tune redirects it and standing still never travels', () => {
+  const { state, players, step } = setup(MAX_PLAYERS);
+  state.mapName = OBSERVATORY;
+  const [pianist, visitor, offline] = players;
+  Object.assign(visitor, CENTER_PORTAL);
+  Object.assign(offline, { ...CENTER_PORTAL, connected: false, score: 42 });
+  standOnKey(pianist, 1);
+  step(45);
+  step(13, { x: 1 });
+  step(60);
+  assert.equal(state.starPortal, '', 'a held key cannot supply the last note');
+  step(13, { x: -1 });
+  assert.equal(state.starPortal, 'Village');
+  step(60);
+  assert.equal(state.mapName, OBSERVATORY, 'the portal opened under an idle visitor');
+  standOnKey(pianist, 6);
+  step();
+  step(26, { x: 1 });
+  assert.equal(state.starPortal, 'Village');
+  step(13, { x: -1 });
+  assert.equal(state.starPortal, GROVE);
+  visitor.x += 50;
+  step();
+  assert.equal(state.mapName, OBSERVATORY, 'the reserved seat cannot take the party through');
+  Object.assign(visitor, CENTER_PORTAL);
+  step();
+  assert.equal(state.mapName, GROVE);
+  assert.equal(state.pianoNotes, 0);
+  assert.equal(state.starPortal, '');
+  assert.equal(state.litStars, 0);
+  assert.equal(offline.score, 42);
+  assert.equal(offline.connected, false);
+  assert.equal(new Set(players.map(p => [p.x, p.y].join())).size, MAX_PLAYERS);
+  Object.assign(visitor, GROVE_EXIT);
+  step();
+  assert.equal(state.mapName, OBSERVATORY);
+  assert.equal(state.starPortal, '');
+  for (const note of HOME_TUNE) { standOnKey(pianist, note); step(); }
+  Object.assign(visitor, CENTER_PORTAL);
+  step();
+  assert.equal(state.mapName, 'Village');
+  assert.equal(state.waterfallLit, true, 'the party can revisit the observatory without scoring again');
+  assert.equal(state.starPortal, '');
+  Object.assign(visitor, { x: 384, y: 464 });
+  step();
+  assert.equal(state.mapName, OBSERVATORY);
+  openVillage(state);
+  assert.equal(state.waterfallLit, false, 'a fresh lobby starts with a locked waterfall');
+});
+
+test('friends can share a melody, or finish their own over other players and wrong notes', () => {
+  const { state, players: [a, b, c], step } = setup(3);
+  state.mapName = OBSERVATORY;
+  standOnKey(a, 1);
+  standOnKey(b, 2);
+  step();
+  standOnKey(c, 1);
+  step();
+  assert.equal(state.starPortal, '', 'a simultaneous chord is unordered');
+  for (const player of [a, b, c]) player.y = 320;
+  step();
+  for (const [i, note] of HOME_TUNE.entries()) {
+    const player = [a, b, c][i];
+    standOnKey(player, note);
+    step();
+    player.y = 320;
+    step();
+  }
+  assert.equal(state.starPortal, 'Village');
+  for (const note of [6, 7, 4, 8, 7]) { standOnKey(a, note); step(); }
+  assert.equal(state.starPortal, 'Village', 'a wrong note breaks the sequence');
+  for (const [i, note] of GROVE_TUNE.entries()) {
+    standOnKey(a, note);
+    standOnKey(b, i % 2 ? 3 : 4);
+    step();
+  }
+  assert.equal(state.starPortal, GROVE);
+});
+
+test('rejoining on a held piano key does not finish a shared tune', () => {
+  const { state, players: [a, b], step } = setup();
+  state.mapName = OBSERVATORY;
+  standOnKey(a, 1);
+  step();
+  a.connected = false;
+  standOnKey(b, 2);
+  step();
+  a.connected = true;
+  step();
+  assert.equal(state.starPortal, '');
+  a.y = 320;
+  step();
+  standOnKey(a, 1);
+  step();
+  assert.equal(state.starPortal, 'Village');
+});
+
+test('glowcaps start a replayable eight-second firefly dance and the star arch clears grove progress', () => {
+  const { state, players: [a, b], step } = setup();
+  state.mapName = GROVE;
+  Object.assign(b, { ...CAPS[0], connected: false });
+  for (const cap of CAPS.slice(1)) { Object.assign(a, cap); step(); }
+  assert.equal(state.litCaps, ALL_CAPS - 1);
+  b.connected = true;
+  step();
+  assert.equal(state.litCaps, ALL_CAPS);
+  a.y = b.y = 180;
+  step(235);
+  assert.equal(state.litCaps, ALL_CAPS);
+  step(10);
+  assert.equal(state.litCaps, 0);
+  Object.assign(a, CAPS[0]);
+  step();
+  assert.equal(state.litCaps, 1);
+  Object.assign(b, GROVE_EXIT);
+  step();
+  assert.equal(state.litCaps, 0);
+  assert.equal(state.mapName, OBSERVATORY);
+});
+
+test('wind flowers double speed on entry, match prediction and wear off even while occupied', () => {
+  const { state, players: [a, b], step } = setup();
+  state.mapName = GROVE;
+  const flower = WIND_FLOWERS[0];
+  Object.assign(a, { x: flower.x - 31, y: flower.y });
+  const right = { x: 1 };
+  let predicted = a;
+  for (let i = 0; i < 2; i++) {
+    predicted = moveVillage(predicted, right, STEP_MS, (state.tick + 1) * STEP_MS, false, GROVE);
+    step(1, right);
+    assert.equal(a.windUntilMs, predicted.windUntilMs);
+    assert.equal(a.x, predicted.x);
+  }
+  assert.equal(a.x, flower.x - 16);
+  const expiry = a.windUntilMs;
+  step(Math.ceil(WIND_MS / STEP_MS) + 1);
+  step(1, right);
+  assert.equal(a.windUntilMs, expiry);
+  assert.equal(a.x, flower.x - 11);
+  step(10, right);
+  step(3, { x: -1 });
+  assert.ok(a.windUntilMs > expiry);
+  Object.assign(b, GROVE_EXIT);
+  step();
+  assert.equal(a.windUntilMs, 0);
 });

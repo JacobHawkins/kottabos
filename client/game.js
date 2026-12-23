@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { PLAYER_COLORS } from '../shared/constants.js';
-import { OBSERVATORY, VILLAGE } from '../shared/lobby.js';
+import { PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
+import { GROVE, OBSERVATORY, VILLAGE } from '../shared/lobby.js';
 import { arenaFor, inFieldGame } from '../shared/arena.js';
 import { drawMeadow, drawTerritory } from './field-view.js';
 import { drawMaze } from './maze-view.js';
@@ -27,6 +27,7 @@ import { createFloor } from './platform-view.js';
 import { animateWalker } from './crew.js';
 import { animateVillagePlayer, drawVillage } from './village-view.js';
 import { drawObservatory } from './observatory-view.js';
+import { drawGrove, drawGust } from './grove-view.js';
 import villageMap from './assets/pixel/village.png';
 import heroes from './assets/pixel/crew.png';
 import tiles from './assets/pixel/tiles.png';
@@ -138,8 +139,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         this.scale.setGameSize(width, height);
       }
       const observatory = state.mapName === OBSERVATORY;
+      const grove = state.mapName === GROVE;
       const village = state.mapName === 'Village';
-      const lobby = village || observatory;
+      const lobby = village || observatory || grove;
       this.village.setVisible(village);
       graphics.clear();
       this.projectiles.clear();
@@ -151,6 +153,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       const arcadeNow = arcade || field ? controls.arcadeTime() : 0;
       this.arcadeTitle.setVisible(arcade);
       if (observatory) drawObservatory(graphics, state, PADDING);
+      else if (grove) drawGrove(graphics, state, PADDING);
       else if (village) drawVillage(graphics, state, PADDING, time);
       else if (pattern) {
         const me = state.players[session.playerId];
@@ -265,6 +268,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         if (fall) character.sprite.setY(35 * fall);
         const x = PADDING + position.x;
         const y = PADDING + position.y;
+        if (grove && player.connected && state.tick * STEP_MS < player.windUntilMs) {
+          drawGust(graphics, x, y, character.facing, action === 'walk', time);
+        }
         if (size > 1 && character.sprite.texture.key === 'heroes') {
           const height = Math.min(48, (y - 2) / size);
           character.sprite.setDisplaySize(height, height);

@@ -1,6 +1,6 @@
 # Architecture and implementation decisions
 
-One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders the village, observatory and 19 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
+One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders three lobby playgrounds and 19 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
 
 ## JavaScript and dependency choices
 
@@ -31,7 +31,7 @@ Direct dependencies are pinned in `package.json`; `package-lock.json` pins the r
 | `server/public-guard.js` | HTTP/WebSocket origin checks, request budgets and bounded JSON bodies |
 | `server/party-room.js` | Identity, seats, host controls, phase changes, validated inputs, and cumulative scores |
 | `server/state.js` | Explicit synchronized schema fields |
-| `server/lobby.js` | Village spawns and physics, gate and waterfall unlocks, shared observatory interactions |
+| `server/lobby.js` | Lobby spawns and travel, village physics, piano melodies and shared star and mushroom puzzles |
 | `server/minigames/` | Game registry, round setup, action validation, hazards, collisions and round outcomes |
 | `shared/` | Browser-independent movement, board geometry, timers and game choices |
 | `art/` | Editable art and palette sources, excluded from the browser bundle |
@@ -85,6 +85,10 @@ The village is a 16 × 10 grid of 48-unit cells. `shared/lobby.js` supplies coll
 The server gives the ball an impulse on contact, applies drag and reflects its velocity off solid faces. A ball stranded against scenery returns to the middle after three seconds. A player or ball on each pressure plate opens the north gate for six seconds. It stays open while the enclosure is occupied, including by a reserved character. The current ball position and velocity, plate occupancy, gate state and spring times travel in ordinary room snapshots. A new lobby resets the playground.
 
 When the ball crosses the open gate, `waterfallLit` stays true until a connected player touches the southern waterfall. The server switches `mapName` to Starfall Observatory and repositions all seats, including reservations. The scene keeps its dimensions and controls. `shared/lobby.js` supplies portal geometry and landing offsets for movement and prediction. The server publishes occupied piano keys and collected stars as bit masks. The client sounds newly pressed notes through the existing volume and mute controls. Completing the constellation sets off a six-second meteor shower before the stars reset. The current map and progress survive a refresh and late arrivals see the same state.
+
+The numbered piano plaques and the server use the same two melodies from `shared/lobby.js`. The server remembers up to four key presses per player and for the whole party. Only a new step onto a key adds a note. Simultaneous presses on distinct keys clear the shared sequence while individual players can still finish their own tunes. The latest completed melody sets `starPortal` to the Village or Glowcap Grove. Someone already inside its radius must step out and back in to trigger travel.
+
+In Glowcap Grove, entering a wind flower sets `windUntilMs` on the room clock. Shared movement doubles that player's speed for 1.8 seconds. The `litCaps` mask tracks mushrooms visited by connected players. Completing the set starts an eight-second firefly display before the puzzle resets. The star arch always leads to the observatory. Each trip clears queued movement, boosts and puzzle state, preserves party seats and scores, and keeps the waterfall unlocked on a trip home. Returning from a session starts a fresh village.
 
 The server assigns each joining seat an unused color. A player can claim an available color when gathering or during the game ballot. The server checks every active and reserved seat when processing that request. The seat color selects one of 16 adventurers in the [character sheet](art.md). The same index drives the CSS portrait and Phaser frame. Tile Takeover uses the owner’s color on each painted tile. The pale ring and YOU label identify the local player. The colored base marks the predicted or interpolated point used for contact.
 

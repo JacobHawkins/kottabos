@@ -20,7 +20,11 @@ The server settles positions, falls, winners and scores. Your own player is pred
 
 The original host keeps controls through later joins. Refreshing, losing connection or leaving transfers controls to the earliest remaining connected player; returning does not take them back. The current host is named on screen.
 
-Try the village ball, springs and gate on two devices. Check that a friend joining mid-kick sees the ball roll in the same direction. Kick through the open gate. Check that the waterfall changes color for everyone and that a guest can take the party through it. Refresh, try a portal, play a chord together and light all seven stars. Start a session and check that returning to the lobby restores the village.
+Try the village ball, springs and gate on two devices. Check that a friend joining mid-kick sees the ball roll in the same direction. Kick through the open gate. Check that the waterfall changes color for everyone and that a guest can take the party through it. Refresh, try a side portal, play a chord together and light all seven stars.
+
+1. Check that the clues and piano numbers are legible with sound off. Stand in the center while a friend walks 1 → 2 → 1. The house portal should open and wait. Walk 6 → 7 → 8 → 7 to switch it to a mushroom.
+2. Step out and back in. Verify everyone reaches Glowcap Grove. Try both wind flowers, light a few mushrooms, refresh and finish the set together. Watch for eight seconds of dancing fireflies.
+3. Use the star arch to return. Play the house tune, walk through and check that the waterfall is still pink. Revisit the grove and start a session. Returning to the lobby after the session should restore the village with a blue waterfall.
 
 In Brink, compare a gentle push with a running collision. Watch the edge warning and try to steer back into bounds. In both survival arenas, try a throw after elimination. Scroll the phone screen, then tap a target. Only the tap should throw. Reload during flight and check the cooldown. A late spectator should have no targeting controls.
 

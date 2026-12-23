@@ -531,7 +531,12 @@ export function createPartyRoomClass({
         }
       }
       if (this.state.phase === 'lobby') {
+        const previous = this.state.mapName;
         updateVillage(this.state, this.village, inputs);
+        if (this.state.mapName !== previous) {
+          // A queued step intended for a portal should not move the new spawn.
+          for (const id of this.state.players.keys()) this.clearInputs(id);
+        }
         return;
       }
       const result = games[this.state.gameId].updateRound(this.state, this.roundGame, { dtMs: STEP_MS, inputs });

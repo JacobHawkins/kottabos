@@ -13,16 +13,24 @@ import { inRopeArena, STRIKES_OUT } from '../shared/rope.js';
 import { MAX_PLAYERS, PLAYER_COLORS } from '../shared/constants.js';
 import { inFieldGame } from '../shared/arena.js';
 import { brinkBounds, throwingRocks } from '../shared/brink.js';
-import { ALL_STARS, OBSERVATORY } from '../shared/lobby.js';
+import { ALL_CAPS, ALL_STARS, GROVE, GROVE_TUNE, HOME_TUNE, OBSERVATORY } from '../shared/lobby.js';
 
 const $ = (id) => document.getElementById(id);
 const villageGuide = document.querySelector('.village-guide');
 const defaultGuide = villageGuide.textContent;
 
-function lobbyGuide(state) {
-  if (state.mapName === OBSERVATORY) return state.litStars === ALL_STARS
-    ? 'The crown is complete! Watch for shooting stars.'
-    : 'Play the rainbow keys, step through a portal or light up all seven stars together.';
+function lobbyGuide(state, describeClues = false) {
+  if (state.mapName === OBSERVATORY) {
+    const clues = describeClues
+      ? ` Keys run from 1 to 8, left to right. Play ${HOME_TUNE.join(', ')} for the Village or ${GROVE_TUNE.join(', ')} for ${GROVE}.`
+      : '';
+    if (state.starPortal) return `Step into the center portal to take everyone to ${state.starPortal}.` + clues;
+    if (state.litStars === ALL_STARS) return 'The crown is complete! Watch for shooting stars.' + clues;
+    return 'Follow the signs and step on the rainbow keys to open a portal, or light all seven stars together.' + clues;
+  }
+  if (state.mapName === GROVE) return state.litCaps === ALL_CAPS
+    ? 'The fireflies are dancing! The star arch takes everyone back to the observatory.'
+    : 'Light all five mushrooms together. Wind flowers give you a boost. The star arch leads back.';
   if (state.waterfallLit) return 'The waterfall turned pink! Walk into it to take the whole party through.';
   if (state.gateOpen) return 'The gate is open! Kick the ball inside before it closes.';
   return defaultGuide;
@@ -389,7 +397,7 @@ function renderControls(state, me, online) {
     return;
   }
   $('game-container').setAttribute('aria-label', state.phase === 'lobby'
-    ? state.mapName + (touch ? '. Drag the joystick to move. ' : '. Move with WASD or arrow keys. ') + lobbyGuide(state)
+    ? state.mapName + (touch ? '. Drag the joystick to move. ' : '. Move with WASD or arrow keys. ') + lobbyGuide(state, true)
     : MINIGAMES[state.gameId] + '. ' + guideDescription(state.gameId, touch));
   if (pattern) {
     $('party').dataset.game = 'pattern';
@@ -499,7 +507,7 @@ function render(state) {
   const active = state.sessionRound && !['lobby', 'final'].includes(state.phase);
   const intermission = state.phase === 'leaderboard';
   if (state.phase === 'lobby') {
-    $('round-label').textContent = state.mapName === OBSERVATORY ? OBSERVATORY : 'Free play';
+    $('round-label').textContent = state.mapName === 'Village' ? 'Free play' : state.mapName;
     const guide = lobbyGuide(state);
     if (guide !== villageGuide.textContent) villageGuide.textContent = guide;
   } else if (intermission) $('round-label').textContent = `After round ${state.sessionRound}`;
@@ -708,6 +716,7 @@ if (tabClaim === 'claimed') {
       ball: session.state?.ball, gateOpen: session.state?.gateOpen, plates: session.state?.plates,
       mapName: session.state?.mapName, waterfallLit: session.state?.waterfallLit,
       pianoNotes: session.state?.pianoNotes, litStars: session.state?.litStars,
+      starPortal: session.state?.starPortal, litCaps: session.state?.litCaps,
       rocks: session.state?.rocks || [],
     }) });
   }

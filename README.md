@@ -69,13 +69,17 @@ Choose **Party vote**, start a session and pick **Ghostlight Guild** under **Co-
 
 Everyone plays until the end. Each participant gets **3 points** for clearing the manor or **1 point** at midnight. If fewer than two participants remain in the party, the hunt ends without points. A reserved seat keeps its place and score, but its flashlight and trap stop working until the player reconnects. Late arrivals can watch and join the next round.
 
-## Village playground
+## Lobby playgrounds
 
 The title screen shares the village's moving leaves, bees, lamps, flowers and waterfall. On desktop, the lobby gives the village most of the window and moves the player list below the party controls when space is tight. In minigames the desktop controls sit beside or below the board to give the full map room to scale. Map dimensions, controls and movement rules stay the same. When you stop walking in the lobby, your adventurer turns to face you, blinks and breathes. Enable reduced motion on your device for a still idle pose.
 
 Use WASD, arrows or the joystick to explore the island while the party gathers. Walk into the striped ball to kick it. The ball rebounds off houses and returns to the square if it gets stuck. The red spring pads launch you north. Stand on the two gold switches together, or leave the ball on one and step on the other. The gate to the little shrine opens for at least six seconds and stays open while someone is inside. Everyone sees the same playground, including a friend arriving late.
 
-**A secret beyond the waterfall.** Kick the ball through the open gate. When the waterfall at the bottom turns pink and gold, anyone can walk into it to bring the entire party to **Starfall Observatory**. Step on the rainbow piano keys to play together, try the two portal rings, and light all seven stars for a meteor shower. You can start a session from either area. Returning to the lobby after a session resets the village.
+**A secret beyond the waterfall.** Kick the ball through the open gate. When the waterfall at the bottom turns pink and gold, anyone can walk into it to bring the entire party to **Starfall Observatory**. Play the rainbow piano together, hop between the two side rings or light all seven stars for a meteor shower.
+
+**Two tunes open the center portal.** Match the numbered keys to the house and mushroom signs above the stars. Walk across **1 → 2 → 1** for the Village or **6 → 7 → 8 → 7** for **Glowcap Grove**. Play alone or take turns. The portal shows where it leads. Play the other tune to change the destination, then step into the center to take everyone through.
+
+**Glowcap Grove.** Run through a spinning wind flower for a burst of speed. Light all five mushrooms to bring out the dancing fireflies. The star arch at the top takes everyone back to the observatory. If you return to the Village, the waterfall stays unlocked. The host can start a session from any of the three areas. Returning to the lobby after a session resets the village.
 
 ## Brink and rock throws
 

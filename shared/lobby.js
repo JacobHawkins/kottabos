@@ -16,11 +16,27 @@ export const WATERFALL = { x: 345, y: 450, width: 78, height: 30 };
 export const OBSERVATORY = 'Starfall Observatory';
 export const PORTALS = [{ x: 56, y: 224 }, { x: 712, y: 224 }];
 export const PIANO = Array.from({ length: 8 }, (_, i) => ({ x: 128 + i * 64, y: 374, width: 64, height: 80 }));
+// Number the keys from the left. Both tunes can be walked without leaving the piano.
+export const HOME_TUNE = [1, 2, 1];
+export const GROVE_TUNE = [6, 7, 8, 7];
+export const CENTER_PORTAL = { x: 384, y: 186 };
 export const STARS = [
   { x: 132, y: 102 }, { x: 272, y: 182 }, { x: 384, y: 54 }, { x: 496, y: 182 },
   { x: 636, y: 102 }, { x: 560, y: 306 }, { x: 208, y: 306 },
 ];
 export const ALL_STARS = (1 << STARS.length) - 1;
+export const GROVE = 'Glowcap Grove';
+export const GROVE_EXIT = { x: 384, y: 56 };
+export const CAPS = [
+  { x: 128, y: 92 }, { x: 640, y: 92 }, { x: 128, y: 388 }, { x: 384, y: 404 }, { x: 640, y: 388 },
+];
+export const ALL_CAPS = (1 << CAPS.length) - 1;
+export const WIND_FLOWERS = [{ x: 84, y: 240 }, { x: 684, y: 240 }];
+export const WIND_MS = 1800;
+
+export function near(point, center, radius = 30) {
+  return Math.hypot(point.x - center.x, point.y - center.y) < radius;
+}
 
 export function inside(point, box, radius) {
   return point.x > box.x - radius && point.x < box.x + box.width + radius &&
@@ -45,11 +61,18 @@ export function slide(point, dx, dy, radius, gateOpen) {
 }
 
 export function moveVillage(player, input, dtMs, now, gateOpen, mapName) {
+  if (mapName === GROVE) {
+    const speed = now < player.windUntilMs ? PLAYER_SPEED * 2 : PLAYER_SPEED;
+    const next = movePlayer(player, input, dtMs / 1000, VILLAGE, speed);
+    // Only crossing into a flower starts a gust. Staying on it cannot chain boosts.
+    const gust = WIND_FLOWERS.some(flower => near(next, flower) && !near(player, flower));
+    return { ...next, windUntilMs: gust ? now + WIND_MS : player.windUntilMs };
+  }
   if (mapName === OBSERVATORY) {
     const next = movePlayer(player, input, dtMs / 1000, VILLAGE);
     // Emerge just beyond the opposite ring so standing still cannot bounce
     // back and forth. Both the client and server predict the same landing.
-    const portal = PORTALS.findIndex(p => Math.hypot(next.x - p.x, next.y - p.y) < 30);
+    const portal = PORTALS.findIndex(p => near(next, p));
     if (portal !== -1) next.x = PORTALS[1 - portal].x + (portal ? 68 : -68);
     return next;
   }

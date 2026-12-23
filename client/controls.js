@@ -342,8 +342,8 @@ export class Controls {
 
   snapshot() {
     const state = this.session.state;
-    const { x, y, jumpedAtMs, vx = 0, vy = 0 } = this.me;
-    return { x, y, vx, vy, jumpedAtMs, now: state.phase === 'lobby' ? state.tick * STEP_MS : state.roundElapsedMs };
+    const { x, y, jumpedAtMs, windUntilMs, vx = 0, vy = 0 } = this.me;
+    return { x, y, vx, vy, jumpedAtMs, windUntilMs, now: state.phase === 'lobby' ? state.tick * STEP_MS : state.roundElapsedMs };
   }
 
   predict(position, input, dtMs) {
