@@ -220,7 +220,7 @@ The first three synchronized entities represent shoreline mirrors. Each eliminat
 
 ## Ghostlight Guild
 
-The room starts a 25-second co-op hunt. `server/minigames/ghosts.js` counts the full pairs among the starting players. Each pair adds six wisps, one simultaneous target and one extra life to the single starting life. The team finishes with one crowned ghost. Each simulation step moves connected hunters and computes teams with `shared/ghosts.js`. A hunter targets only the nearest ghost within 150 units. One light freezes a wisp. The closest additional hunter within 54 units traps it. Roles can swap without losing progress while coverage holds. Losing coverage empties the trap.
+The room starts a 30-second co-op hunt. `server/minigames/ghosts.js` counts the full pairs among the starting players. Each pair adds six wisps, one simultaneous target and one extra life to the single starting life. The team finishes with one crowned ghost. Each simulation step moves connected hunters and computes teams with `shared/ghosts.js`. A hunter targets only the nearest ghost within 150 units. One light freezes a wisp. The closest additional hunter within 54 units traps it. Roles can swap without losing progress while coverage holds. Losing coverage empties the trap.
 
 The final ghost requires two to four connected participants, including the trapper. Ordinary traps take 850 ms, the last takes 1.5 seconds. Server entities carry positions and trap progress. The nested `ghosts` state holds the total, catch count and current group requirement. The client draws beams from synchronized positions. A disconnected hunter contributes no light or trap. The clock keeps running.
 

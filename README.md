@@ -61,7 +61,7 @@ Stats start with the first scored round on this version. Leaving a party or star
 
 ## Ghostlight Guild
 
-Choose **Party vote**, start a session and pick **Ghostlight Guild** under **Co-op**. Clear Moonveil Manor in **25 seconds**. Each pair of hunters adds six wisps and one team life. The team also gets one starting life. Two or three players share two lives and hunt six wisps, then the crowned ghost. Move with WASD, arrows or the joystick.
+Choose **Party vote**, start a session and pick **Ghostlight Guild** under **Co-op**. Clear Moonveil Manor in **30 seconds**. Each pair of hunters adds six wisps and one team life. The team also gets one starting life. Two or three players share two lives and hunt six wisps, then the crowned ghost. Move with WASD, arrows or the joystick.
 
 1. Approach a ghost. Your flashlight automatically shines on the nearest one and freezes it.
 2. Have a teammate step inside the glowing ring. Stay together until the ring fills. If you split up too soon, the trap resets. Freezing a ghost keeps it still, but its escape timer keeps ticking.

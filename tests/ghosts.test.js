@@ -136,7 +136,7 @@ test('a last-instant catch beats midnight, otherwise the party shares a loss', (
 test('a frozen wisp can escape mid-trap, consuming a life without counting as a catch', () => {
   const { state, players: [a, b], step } = manor();
   const ghost = state.entities[0];
-  assert.equal(state.gameEndsMs, 25_000);
+  assert.equal(state.gameEndsMs, 30_000);
   assert.equal(ghost.due, OPENING_ESCAPE_MS);
   const { id, x, y } = ghost;
   Object.assign(a, { x, y });

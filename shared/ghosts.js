@@ -1,6 +1,6 @@
 export const FLASH_RANGE = 150;
 export const TRAP_RANGE = 54;
-export const GHOST_ROUND_MS = 25_000;
+export const GHOST_ROUND_MS = 30_000;
 export const OPENING_ESCAPE_MS = 9_000;
 export const WISP_ESCAPE_MS = 5_000;
 export const ROYAL_ESCAPE_MS = 6_000;
