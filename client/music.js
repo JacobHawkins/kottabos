@@ -1,4 +1,4 @@
-import { ALL_STARS } from '../shared/lobby.js';
+import { ALL_CAPS, ALL_STARS, GROVE } from '../shared/lobby.js';
 import { echoCue } from '../shared/echo.js';
 
 function track(label, filename) {
@@ -37,17 +37,15 @@ const DEFAULTS = {
   heist: 'zelda-deku',
   stack: 'banjo-peak',
   echo: 'smash-yoshi',
-  moon: 'dragon-ball-z',
   dive: 'dk-walrus',
   patch: 'castle',
   safari: 'hunter-x-hunter',
-  pinball: 'full-metal',
   ghosts: 'ghost-fighter',
 };
 
 function musicScene(state) {
   if (!state) return null;
-  if (state.phase === 'final') return 'leaderboard';
+  if (state.phase === 'leaderboard' || state.phase === 'final') return 'leaderboard';
   // The server keeps the previous game ID until the next round starts.
   // Before round one the ID is just a placeholder, even on a fresh connection.
   if (state.phase === 'lobby' || (['gameVote', 'waiting'].includes(state.phase) && !state.sessionRound)) return 'lobby';
@@ -71,6 +69,7 @@ export function setupMusic(audio, mute, slider, status, select) {
   let context, gain, backing;
   let lastCue, listening = false;
   let phase, gateOpen, lastSpring, waterfallLit, pianoNotes, litStars, caught;
+  let starPortal, litCaps, windUntil, lives;
   audio.loop = true;
   function apply() {
     mute.setAttribute('aria-pressed', String(muted));
@@ -183,10 +182,15 @@ export function setupMusic(audio, mute, slider, status, select) {
       lastCue = cue.id;
     }
     if (!quiet) lastCue = null;
-    const count = next === 'ghosts' && state.phase === 'playing' ? state.ghosts?.caught : undefined;
-    if (count > caught) chime(count === state.ghosts.total - 1 ? [392, 494, 587, 784] : [784, 1047]);
-    caught = count;
+    const hunt = next === 'ghosts' && (state.phase === 'playing' || state.phase === 'results') ? state.ghosts : null;
+    if (hunt?.lives < lives) chime([440, 330, 220]);
+    else if (hunt?.caught > caught && state.phase === 'playing') {
+      chime(hunt.caught === hunt.total - 1 ? [392, 494, 587, 784] : [784, 1047]);
+    }
+    caught = hunt?.caught;
+    lives = hunt?.lives;
     const spring = state?.players[playerId]?.jumpedAtMs;
+    const gust = state?.players[playerId]?.windUntilMs;
     if (phase === 'lobby' && state?.phase === 'lobby') {
       if (state.gateOpen && !gateOpen) chime([523, 659, 784]);
       if (spring >= 0 && spring !== lastSpring) chime([392, 784]);
@@ -194,6 +198,13 @@ export function setupMusic(audio, mute, slider, status, select) {
       if (state.litStars !== litStars && state.litStars) {
         chime(state.litStars === ALL_STARS ? [659, 784, 988, 1319, 1568] : [988, 1319]);
       }
+      if (state.starPortal && state.starPortal !== starPortal) {
+        chime(state.starPortal === GROVE ? [659, 784, 988, 1319] : [784, 659, 523]);
+      }
+      if (state.litCaps & ~litCaps) {
+        chime(state.litCaps === ALL_CAPS ? [587, 740, 880, 1175, 1480] : [740, 880]);
+      }
+      if (gust > windUntil) chime([494, 988]);
       // Only strike newly occupied notes. Friends can hold a chord together.
       const pressed = state.pianoNotes & ~pianoNotes;
       if (pressed) [262, 294, 330, 349, 392, 440, 494, 523].forEach((hz, i) => {
@@ -208,6 +219,9 @@ export function setupMusic(audio, mute, slider, status, select) {
     waterfallLit = state?.waterfallLit;
     pianoNotes = state?.pianoNotes;
     litStars = state?.litStars;
+    starPortal = state?.starPortal;
+    litCaps = state?.litCaps;
+    windUntil = gust;
     lastSpring = spring;
   }
   return { setRound, playFruit, playJumpCue: () => chime([880]) };

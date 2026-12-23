@@ -1,9 +1,34 @@
-import { ALL_STARS, PIANO, PORTALS, STARS } from '../shared/lobby.js';
+import { ALL_STARS, CENTER_PORTAL, GROVE, GROVE_TUNE, HOME_TUNE, PIANO, PORTALS, STARS } from '../shared/lobby.js';
 import { STEP_MS } from '../shared/constants.js';
 import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
 import { CREAM, GOLD, INK } from './landscape.js';
 
 const NOTES = ['#ff648f', '#ff9854', '#ffdc56', '#9dec68', '#48eac9', '#56c2ff', '#9c87ff', '#ef8df8'];
+const DIGITS = [
+  ['.#.', '##.', '.#.', '.#.', '###'], ['###', '..#', '###', '#..', '###'],
+  ['###', '..#', '.##', '..#', '###'], ['#.#', '#.#', '###', '..#', '..#'],
+  ['###', '#..', '###', '..#', '###'], ['###', '#..', '###', '#.#', '###'],
+  ['###', '..#', '..#', '.#.', '.#.'], ['###', '#.#', '###', '#.#', '###'],
+];
+const NUMBER_INK = { '#': '#1c1238' };
+const HOME = {
+  tune: HOME_TUNE, glow: '#ffb332', rim: '#fff894', shade: '#e04766',
+  colors: { g: GOLD, r: '#ff7654', b: '#a33857', w: CREAM, d: '#542443', a: '#e48c59' },
+  icon: [
+    '......g..bb..', '.....grb.rb..', '....grrrbrb..', '...grrrrrbb..', '..grrrrrrrb..',
+    '.grrrggrrrrb.', 'grrrrrrrrrrrb', 'bbbbbbbbbbbbb', '..wwwwwwwwa..', '..wddwwwdda..',
+    '..wggwddgga..', '..wwwwddwwa..', '..aaaaddaaa..',
+  ],
+};
+const FOREST = {
+  tune: GROVE_TUNE, glow: '#32ebff', rim: '#a6ffda', shade: '#895fff',
+  colors: { t: '#c49ffd', c: '#9467ee', w: '#fffbd9', b: '#5d42ad', p: '#84ffe1', a: '#a692ed' },
+  icon: [
+    '....ttttt....', '...tcccwwt...', '..tcwwccwwb..', '.tcwwwcccccb.', '.tccccccwwcb.',
+    'twwccccbwwcbb', 'cccbbccbbcccb', 'bbbbbbbbbbbbb', '..ppppppppp..', '....awwwa....',
+    '....wwwwa....', '...twwwwaa...', '....aaaaa....',
+  ],
+};
 const STAR = [
   '......#......', '.....#x#.....', '.....#x#.....', '....#xxy#....', '####xxxxy####',
   '#xxxxxxxxxyy#', '.#xxxxxxxyy#.', '..#xxxxxyy#..', '...#xxxyy#...', '..#xxxyyyy#..',
@@ -16,6 +41,26 @@ function glint({ box }, x, y, radius, color) {
   box(color, x - radius, y, radius * 2 + 1);
   box(color, x, y - radius, 1, radius * 2 + 1);
   box('#ffffff', x, y);
+}
+
+// The same colors and large pixel numerals mark the playable keys and the
+// two brass plaques on the upper rail, above the stars and player labels.
+function tunePlaque({ box, stamp }, x, destination) {
+  const { icon, colors, tune } = destination;
+  box(INK, x - 2, 4, 120, 36);
+  box('#8c4569', x, 3, 116, 38);
+  box(GOLD, x, 3, 116, 35);
+  box(CREAM, x + 2, 3, 112, 2);
+  box(INK, x + 2, 6, 112, 30);
+  stamp(icon, colors, x + 5, 8, 2);
+  const slot = 80 / tune.length;
+  tune.forEach((note, i) => {
+    const u = x + 32 + slot * i;
+    box(NOTES[note - 1], u + 1, 8, slot - 2, 26);
+    box('#ffffff88', u + 1, 8, slot - 2, 2);
+    box('#28134466', u + 1, 32, slot - 2, 2);
+    stamp(DIGITS[note - 1], NUMBER_INK, u + slot / 2 - 6, 11, 4);
+  });
 }
 
 // A brass-trimmed deck high above the clouds. The stars and portals sit on
@@ -103,6 +148,8 @@ function deck(p, width, height) {
     box('#cf6759', base - 25, 249, 51, 7);
     box(GOLD, base - 25, 249, 51, 2);
   }
+  tunePlaque(p, cx - 144, HOME);
+  tunePlaque(p, cx + 27, FOREST);
 }
 
 function ring(p, x, y, frame, side) {
@@ -126,7 +173,31 @@ function ring(p, x, y, frame, side) {
   }
 }
 
-function piano({ box, oval }, pad, notes, frame) {
+function travelPortal(p, pad, frame, destination) {
+  const { oval, box, stamp } = p;
+  const { icon, colors, glow, rim, shade } = destination;
+  const x = pad + CENTER_PORTAL.x / 2, y = pad + CENTER_PORTAL.y / 2;
+  // A pulsing halo and three comet tails circle the destination crest.
+  const pulse = Math.round(2 * Math.sin(frame * .24));
+  oval(glow + '30', x, y, 32 + pulse, 29 + pulse);
+  oval(glow + '60', x, y, 28 + pulse, 25 + pulse);
+  oval(INK, x, y, 25, 22);
+  oval(rim, x, y, 24, 21);
+  oval(shade, x, y, 22, 19);
+  oval(glow, x, y, 20, 17);
+  oval('#171337', x, y, 18, 16);
+  for (let i = 0; i < 3; i++) {
+    for (let j = 14; j >= 0; j--) {
+      const a = frame * .14 + i * Math.PI * 2 / 3 - j * .09;
+      const u = x + Math.cos(a) * (26 - j * .35), v = y + Math.sin(a) * (23 - j * .35);
+      if (!j) glint(p, u, v, 4, '#ffffff');
+      else box(j > 7 ? glow : rim, u - 1, v - 1, 3, 3);
+    }
+  }
+  stamp(icon, colors, x - 13, y - 13, 2);
+}
+
+function piano({ box, oval, stamp }, pad, notes, frame) {
   const x = pad + PIANO[0].x / 2, y = pad + PIANO[0].y / 2;
   box(INK, x - 6, y - 5, 268, 54);
   box(GOLD, x - 5, y - 4, 266, 51);
@@ -140,10 +211,11 @@ function piano({ box, oval }, pad, notes, frame) {
     box(down ? '#fffde5' : color, u + 1, v, 30, 36);
     box('#ffffff97', u + 1, v, 30, 2);
     box('#ffffff66', u + 1, v, 2, 34);
+    stamp(DIGITS[i], NUMBER_INK, u + 5, v + 8, 4);
     const ink = '#301944aa';
-    oval(ink, u + 14, v + 24, 5, 4);
-    box(ink, u + 16, v + 10, 3, 14);
-    box(ink, u + 19, v + 11, 5, 4);
+    oval(ink, u + 22, v + 22, 3, 2);
+    box(ink, u + 23, v + 12, 2, 10);
+    box(ink, u + 25, v + 12, 3, 3);
     if (down) {
       const rise = (frame + i * 2) % 15;
       oval(color, u + 12, y - 10 - rise, 3, 2);
@@ -176,16 +248,18 @@ export function drawObservatory(graphics, state, padding) {
   const paint = fieldSurface(graphics.scene, 'observatory', (p, width, height) => {
     deck(p, width, height);
     const restore = p.copy(), pad = padding / 2;
-    let beat, notes, stars;
-    return (frame, pianoNotes, litStars) => {
-      if (beat === frame && notes === pianoNotes && stars === litStars) return;
+    let beat, notes, stars, portal;
+    return (frame, pianoNotes, litStars, starPortal) => {
+      if (beat === frame && notes === pianoNotes && stars === litStars && portal === starPortal) return;
       beat = frame;
       notes = pianoNotes;
       stars = litStars;
+      portal = starPortal;
       restore();
       PORTALS.forEach((point, i) => ring(p, pad + point.x / 2, pad + point.y / 2, beat, i));
       piano(p, pad, notes, beat);
       constellation(p, pad, stars, beat);
+      if (portal) travelPortal(p, pad, beat, portal === GROVE ? FOREST : HOME);
       if (stars === ALL_STARS) {
         for (let i = 0; i < 16; i++) {
           const age = (beat + 13 * i) % 40;
@@ -198,5 +272,5 @@ export function drawObservatory(graphics, state, padding) {
       }
     };
   });
-  paint(sceneryFrame(state.tick * STEP_MS, 70), state.pianoNotes, state.litStars);
+  paint(sceneryFrame(state.tick * STEP_MS, 70), state.pianoNotes, state.litStars, state.starPortal);
 }

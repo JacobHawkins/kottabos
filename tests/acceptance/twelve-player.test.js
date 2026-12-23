@@ -106,6 +106,7 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
       room.reconnection.enabled = false;
       const player = { room, id: '', seq: 0 };
       room.onMessage('welcome', ({ playerId }) => { player.id = playerId; });
+      room.onMessage('roundRecord', record => { player.record = record; });
       room.onMessage('notice', () => {});
       room.onMessage('pong', ({ sentAt }) => { roundTripMs.push(performance.now() - sentAt); });
       room.onError(() => {});
@@ -221,6 +222,11 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
     const expectedWinners = [...host.room.state.winnerIds];
     assert.ok(expectedWinners.length >= 1, 'the player-driven round has a winner or simultaneous final fall');
     const standings = [...host.room.state.standings];
+    for (const { id, record } of players) {
+      assert.equal(record.playerId, id);
+      assert.equal(record.players, MAX_PLAYERS);
+      assert.equal(record.points, standings.find(row => row.id === id).points);
+    }
     assert.equal(standings.length, MAX_PLAYERS);
     assert.equal(standings.at(-1).points, 1);
     for (const { id, roundPoints } of expectedScores) {

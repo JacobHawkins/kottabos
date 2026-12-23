@@ -19,7 +19,7 @@ test('a jumper can tap, use Space, recover after elimination and speed up the su
     const id = await page.locator('.local-player').getAttribute('data-player-id');
     for (const name of ['Birch', 'Ash']) {
       const room = await new Client(baseURL).joinById(code, { name });
-      for (const type of ['welcome', 'notice', 'pong']) room.onMessage(type, () => {});
+      for (const type of ['welcome', 'notice', 'pong', 'roundRecord']) room.onMessage(type, () => {});
       bots.push({ room, lastSwing: 0 });
     }
     const state = () => bots[0].room.state;

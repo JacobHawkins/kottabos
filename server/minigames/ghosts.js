@@ -1,12 +1,14 @@
 import { STEP_MS } from '../../shared/constants.js';
-import { ghostTeams, GHOST_ROUND_MS, TRAP_MS, ROYAL_TRAP_MS } from '../../shared/ghosts.js';
+import {
+  ghostTeams, GHOST_ROUND_MS, TRAP_MS, ROYAL_TRAP_MS, OPENING_ESCAPE_MS, WISP_ESCAPE_MS, ROYAL_ESCAPE_MS,
+} from '../../shared/ghosts.js';
 import { GhostState } from '../state.js';
 import { entity, removeEntity } from './arcade-common.js';
 import { advanceField, prepareField } from './field.js';
 
 const MARGIN = 48;
 
-function spawn(state, round, players) {
+function spawn(state, round, players, escaped) {
   const { width, height } = round.arena;
   const royal = state.gameStage === 'royal';
   // Favor open floor, especially for the finale. Leave room between targets
@@ -23,7 +25,11 @@ function spawn(state, round, players) {
       spot = { x, y };
     }
   }
-  const ghost = entity(state, round, { ...spot, kind: royal ? 'royal' : 'wisp' });
+  // An escape moves the same target and wipes the old trap. Only successful
+  // catches remove an entity and advance the team toward the crown.
+  const ghost = escaped ?? entity(state, round, { kind: royal ? 'royal' : 'wisp' });
+  const lifetime = royal ? ROYAL_ESCAPE_MS : state.roundElapsedMs === 0 ? OPENING_ESCAPE_MS : WISP_ESCAPE_MS;
+  Object.assign(ghost, spot, { power: 0, due: state.roundElapsedMs + lifetime });
   const angle = round.pick(360) * Math.PI / 180;
   const speed = royal ? 104 : 65 + round.pick(24);
   round.flights.set(ghost.id, { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed });
@@ -35,7 +41,7 @@ function replenish(state, round, players) {
     state.gameStage = 'royal';
     spawn(state, round, players);
   } else {
-    const count = Math.min(Math.floor(round.participantIds.length / 2), remaining - 1);
+    const count = Math.min(round.pairs, remaining - 1);
     while (state.entities.length < count) spawn(state, round, players);
   }
 }
@@ -44,7 +50,10 @@ export function createRound(state) {
   const round = prepareField(state, { columns: 12, rows: 8, size: 48, name: 'Moonveil Manor', duration: GHOST_ROUND_MS });
   round.flights = new Map();
   state.gameStage = 'wisps';
-  state.ghosts = new GhostState({ caught: 0, total: 3 + 2 * round.participantIds.length, required: 2 });
+  // An odd player can help anywhere but cannot trap another ghost alone.
+  // Each pair adds one concurrent target, six wisps and a shared spare life.
+  round.pairs = Math.floor(round.participantIds.length / 2);
+  state.ghosts = new GhostState({ caught: 0, total: 6 * round.pairs + 1, required: 2, lives: round.pairs + 1 });
   replenish(state, round, round.participantIds.map(id => state.players.get(id)));
   return round;
 }
@@ -72,11 +81,12 @@ function roam(state, round, ghost, step) {
 function finish(state, round, reason) {
   const ids = round.participantIds.filter(id => state.players.has(id));
   const cleared = reason === 'cleared';
-  const points = cleared ? 3 : reason === 'midnight' ? 1 : 0;
+  const points = cleared ? 3 : 0;
   const { caught, total } = state.ghosts;
   const label = caught + '/' + total + ' caught';
-  const resultText = points ? (cleared ? 'Manor cleared! ' : 'Midnight! ') + label + ' · +' + points + ' each'
-    : 'Hunt canceled. Two players needed.';
+  const headline = cleared ? 'Manor cleared!' : reason === 'midnight' ? 'Midnight!' : 'Out of lives!';
+  const resultText = reason === 'too-few-players' ? 'Hunt canceled. Two players needed.'
+    : `${headline} ${label} · ${cleared ? '+3 each' : '0 points'}`;
   round.outcome = {
     reason, resultText, winnerIds: cleared ? ids : [],
     pointsByPlayer: Object.fromEntries(ids.map(id => [id, points])),
@@ -97,7 +107,12 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   const delta = Number.isFinite(dtMs) ? Math.max(0, dtMs) : 0;
   const end = Math.min(state.gameEndsMs, state.roundElapsedMs + delta);
   do {
-    const { active, step } = advanceField(state, round, inputs, Math.min(STEP_MS, end - state.roundElapsedMs));
+    // Stop exactly at the first deadline so an on-time catch wins the tie
+    // without letting a late trap use the remainder of the simulation tick.
+    let until = end;
+    for (const ghost of state.entities) until = Math.min(until, ghost.due);
+    const dt = Math.max(0, Math.min(STEP_MS, until - state.roundElapsedMs));
+    const { active, step } = advanceField(state, round, inputs, dt);
     if (state.gameStage === 'royal') state.ghosts.required = royalTeamSize(active);
     const before = state.ghosts.caught;
     for (const { ghost, frozen, catcher } of ghostTeams(state, active)) {
@@ -111,6 +126,13 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     }
     if (state.ghosts.caught === state.ghosts.total) return finish(state, round, 'cleared');
     if (state.roundElapsedMs >= state.gameEndsMs) return finish(state, round, 'midnight');
+    for (const ghost of state.entities) {
+      if (state.roundElapsedMs < ghost.due) continue;
+      state.ghosts.lastEscapeMs = state.roundElapsedMs;
+      state.ghosts.lives--;
+      if (!state.ghosts.lives) return finish(state, round, 'escaped');
+      spawn(state, round, active, ghost);
+    }
     if (state.ghosts.caught !== before) {
       replenish(state, round, active);
       if (state.gameStage === 'royal') state.ghosts.required = royalTeamSize(active);

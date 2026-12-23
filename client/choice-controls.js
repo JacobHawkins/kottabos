@@ -3,27 +3,22 @@ import { BOAT_NAMES, ferryAction } from '../shared/ferry.js';
 import { heistAction } from '../shared/heist.js';
 import { stackAction, stackOptions } from '../shared/stack.js';
 import { echoAction, echoOptions, echoTarget } from '../shared/echo.js';
-import { moonAction, moonOptions } from '../shared/moon.js';
 import { diveAction, diveOptions } from '../shared/dive.js';
 import { patchAction, patchOptions } from '../shared/patch.js';
 import { safariAction, safariOptions } from '../shared/safari.js';
-import { pinballAction, pinballOptions } from '../shared/pinball.js';
 
 const choices = {
   ferry: { options: () => BOAT_NAMES, action: ferryAction, label: ['Pick a boat', 'Place a ghost'] },
   heist: { options: (_, me) => me.alive ? [] : ['Left', 'Bottom', 'Right'], action: heistAction, label: ['Turn a mirror'] },
   stack: { options: stackOptions, action: stackAction, label: ['Drop a room', 'Choose the next room'] },
   echo: { options: echoOptions, action: echoAction, label: ['Repeat the tune', 'Pick a ghost fruit'] },
-  moon: { options: moonOptions, action: moonAction, label: ['Choose an orbit'] },
   dive: { options: diveOptions, action: diveAction, label: ['Return to the surface', 'Place a pearl'] },
   patch: { options: patchOptions, action: patchAction, label: ['Fit the patch', 'Choose a pattern'] },
   safari: { options: safariOptions, action: safariAction, label: ['Take a photo', 'Call wildlife'] },
-  pinball: { options: pinballOptions, action: pinballAction, label: ['Flip', 'Trigger a bumper'] },
 };
 
 function pressed(state, me, session) {
   if (state.gameId === 'ferry') return me.alive ? session.ferryChoice ?? -1 : me.ferryBoat;
-  if (state.gameId === 'moon') return state.moonOrbit;
   if (!me.alive && state.gameId === 'stack') return me.stackVote;
   if (!me.alive && state.gameId === 'patch') return me.patchVote;
   if (!me.alive && state.gameId === 'dive') return me.diveVote - 3;
@@ -46,11 +41,8 @@ export function setupChoices(panel, session, arena, playFruit) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'secondary';
-    button.onpointerdown = event => {
-      if (event.button === 0 && session.state?.gameId === 'pinball') choose(index);
-    };
     button.onclick = event => {
-      if (!event.detail || session.state?.gameId !== 'pinball') choose(index);
+      choose(index);
       if (event.detail && ['ferry', 'echo', 'patch'].includes(session.state?.gameId)) button.blur();
     };
     return button;
@@ -65,10 +57,10 @@ export function setupChoices(panel, session, arena, playFruit) {
     const onButton = event.target.closest?.('button');
     if (index == null && onButton && !panel.contains(onButton)) return;
     if (panel.childElementCount === 1 && ['Space', 'Enter'].includes(event.code)) index = 0;
-    if (alive && (state.gameId === 'patch' || state.gameId === 'pinball')) {
+    if (alive && state.gameId === 'patch') {
       if (['KeyA', 'ArrowLeft'].includes(event.code)) index = 0;
       if (['KeyD', 'ArrowRight'].includes(event.code)) index = 1;
-      if (state.gameId === 'patch' && event.code === 'Enter' && !onButton) index = 2;
+      if (event.code === 'Enter' && !onButton) index = 2;
     }
     if (index == null || index >= panel.childElementCount) return;
     event.preventDefault();

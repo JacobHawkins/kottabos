@@ -54,6 +54,7 @@ async function delayedProxy(targetPort, roundTripMs) {
 
 function observe(room) {
   room.onMessage('welcome', () => {});
+  room.onMessage('roundRecord', record => { room.lastRecord = record; });
   room.onMessage('notice', () => {});
   room.onError(() => {});
   room.onLeave(() => {});
@@ -131,7 +132,13 @@ test('100 ms and 250 ms added game WebSocket RTT preserve movement, recovery and
       await until(() => !player.connected, 'hazard victim is disconnected');
       await until(() => authoritative.state.phase === 'results', 'disconnected character remains vulnerable');
       host = track(await client.reconnect(token));
+      host.send('identify');
       await until(() => host.state.phase === 'results' && guest.state.phase === 'results', 'delayed clients agree on results');
+      await until(() => host.lastRecord && guest.lastRecord, 'a player who missed scoring receives their own result on recovery');
+      assert.deepEqual([host.lastRecord.playerId, host.lastRecord.place, host.lastRecord.points, host.lastRecord.won],
+        [hostId, 2, 1, false]);
+      assert.deepEqual([guest.lastRecord.playerId, guest.lastRecord.place, guest.lastRecord.points, guest.lastRecord.won],
+        [guestId, 1, 2, true]);
       assert.equal(host.state.players.get(hostId).alive, false, 'recovery never revives elimination');
       assert.equal(host.state.players.get(hostId).score, 1);
       assert.equal(host.state.players.get(guestId).score, 2);

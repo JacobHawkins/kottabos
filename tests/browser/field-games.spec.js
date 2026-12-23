@@ -3,6 +3,7 @@ import { Client } from '@colyseus/sdk';
 import { MINIGAMES } from '../../shared/party.js';
 import { PLAYER_COLORS } from '../../shared/constants.js';
 import { BITES } from '../../shared/bites.js';
+import { ESCAPE_WARNING_MS } from '../../shared/ghosts.js';
 
 // Read the same room patches a second player sees. All host inputs go through the UI.
 async function walkTo(page, player, axis, target) {
@@ -106,6 +107,9 @@ async function ghosts(page, room, me) {
   const state = room.state;
   const partner = [...state.players.values()].find(p => p.id !== me.id);
   const hud = page.locator('#rope-hud');
+  const lives = page.locator('#hunt-lives');
+  await expect(lives).toHaveText('2 team lives');
+  await expect(lives).toBeInViewport();
   await expect(page.locator('#timer-label')).toHaveText('MIDNIGHT IN');
   await expect(hud).toContainText('0/7 caught');
   await nudgeRight(page, me, 28);
@@ -119,15 +123,28 @@ async function ghosts(page, room, me) {
     if (distance > 28) room.send('input', { x: x / distance, y: y / distance, seq: ++seq });
   }, 33);
   try {
-    await expect.poll(() => Math.hypot(wisp.x - partner.x, wisp.y - partner.y)).toBeLessThan(40);
+    await expect.poll(() => Math.hypot(wisp.x - partner.x, wisp.y - partner.y), { intervals: [40] }).toBeLessThan(40);
   } finally { clearInterval(bot); }
   await walkTo(page, me, 'x', wisp.x + (wisp.x < 288 ? 86 : -86));
   await walkTo(page, me, 'y', wisp.y);
   await expect(hud).toContainText('1/7 caught');
   await expect.poll(() => state.entities[0]?.id).not.toBe(wisp.id);
+  // Split up so the next targets cannot walk into both players. Watch one
+  // escape, reload on the last life and verify a real shared loss.
+  await walkTo(page, me, 'x', partner.x < 288 ? 560 : 16);
+  await expect.poll(() => state.entities[0].due - state.roundElapsedMs, { intervals: [50] }).toBeLessThan(ESCAPE_WARNING_MS - 150);
+  await page.screenshot({ path: test.info().outputPath('escape-warning.png') });
+  await expect(lives).toHaveText('Last team life!');
+  await expect(hud).toContainText('Ghost escaped!');
+  const due = state.entities[0].due;
   await page.reload();
+  await expect(lives).toHaveText('Last team life!');
+  expect(state.entities[0].due).toBe(due);
   await expect(hud).toContainText('1/7 caught');
   await expect(page.locator('#joystick')).toHaveAttribute('aria-disabled', 'false');
+  await expect(page.locator('#result-text')).toHaveText('Out of lives! 1/7 caught · 0 points');
+  await expect(page.locator('#team-results li')).toHaveText([/Team loss/, /Team loss/]);
+  await page.screenshot({ path: test.info().outputPath('team-loss.png') });
 }
 
 for (const [gameId, play] of Object.entries({ maze, territory, bites, ghosts })) {
@@ -143,7 +160,7 @@ for (const [gameId, play] of Object.entries({ maze, territory, bites, ghosts }))
       await page.locator('#create-party').tap();
       await expect(page.locator('#start-button')).toBeVisible();
       room = await new Client(baseURL).joinById(await page.locator('#party-code').innerText(), { name: 'Guide' });
-      for (const message of ['welcome', 'notice', 'pong']) room.onMessage(message, () => {});
+      for (const message of ['welcome', 'notice', 'pong', 'roundRecord']) room.onMessage(message, () => {});
       await page.locator('#start-button').tap();
       await page.locator('[data-choice="' + gameId + '"]').tap();
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');

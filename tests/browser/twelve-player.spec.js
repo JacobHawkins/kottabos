@@ -18,7 +18,7 @@ test('twelve-player party fits phone layouts, keeps distinct costumes and replay
     const room = await new Client(baseURL).joinById(code, { name });
     bots.add(room);
     room.reconnection.enabled = false;
-    for (const type of ['welcome', 'notice', 'pong']) room.onMessage(type, () => {});
+    for (const type of ['welcome', 'notice', 'pong', 'roundRecord']) room.onMessage(type, () => {});
     room.onError(() => {});
     room.onLeave(() => {});
     return room;

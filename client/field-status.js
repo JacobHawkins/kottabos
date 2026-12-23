@@ -3,20 +3,19 @@ import { MIRRORS, heistAction, onDock, sheltered } from '../shared/heist.js';
 import { BOAT_NAMES, GHOST_LOCK_MS } from '../shared/ferry.js';
 import { stackStatus } from '../shared/stack.js';
 import { echoStatus } from '../shared/echo.js';
-import { moonStatus } from '../shared/moon.js';
 import { diveStatus } from '../shared/dive.js';
 import { patchStatus } from '../shared/patch.js';
 import { safariStatus } from '../shared/safari.js';
-import { pinballStatus } from '../shared/pinball.js';
 import { ghostTeams } from '../shared/ghosts.js';
 
 function ghostStatus(state, me) {
-  const { caught, total, required } = state.ghosts;
+  const { caught, total, required, lastEscapeMs } = state.ghosts;
   const count = `${caught}/${total} caught · `;
   if (!me?.participating) return count + 'Spectating';
   if (Object.values(state.players).filter(p => p.connected && p.participating).length < 2) {
     return count + 'A teammate needs to reconnect';
   }
+  if (lastEscapeMs >= 0 && state.roundElapsedMs - lastEscapeMs < 1250) return count + 'Ghost escaped! Find it again';
   const teams = ghostTeams(state);
   const mine = teams.find(t => t.catcher === me || t.lights.includes(me));
   if (mine?.catcher) return count + (mine.catcher === me ? 'Trapping! Stay in the ring' : 'Keep your light on the ghost!');
@@ -79,11 +78,9 @@ export function fieldStatus(state, me, session) {
   if (state.gameId === 'heist') return heistStatus(state, me);
   if (state.gameId === 'stack') return stackStatus(state, me);
   if (state.gameId === 'echo') return echoStatus(state, me, session.echoAnswer);
-  if (state.gameId === 'moon') return moonStatus(state, me);
   if (state.gameId === 'dive') return diveStatus(state, me);
   if (state.gameId === 'patch') return patchStatus(state, me);
   if (state.gameId === 'safari') return safariStatus(state, me);
-  if (state.gameId === 'pinball') return pinballStatus(state, me);
   if (state.gameId === 'maze') {
     if (me.finishedAtMs >= 0) return `Finished in ${(me.finishedAtMs / 1000).toFixed(2)}s`;
     if (!me.alive) return `Gave up · Best ${me.distance}%`;

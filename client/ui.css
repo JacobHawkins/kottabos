@@ -92,15 +92,13 @@ button:active:enabled { filter: brightness(.92); transform: translateY(2px); }
 .icon-fuse, .icon-ferry, .icon-heist { background: url('/client/assets/pixel/party-icons.svg') 0 0 / 300% 100% no-repeat; }
 .icon-ferry { background-position: 50% 0; }
 .icon-heist { background-position: 100% 0; }
-.icon-stack, .icon-echo, .icon-moon, .icon-dive, .icon-patch, .icon-safari, .icon-pinball {
-  background: url('/client/assets/pixel/arcade-icons.svg') 0 0 / 700% 100% no-repeat;
+.icon-stack, .icon-echo, .icon-dive, .icon-patch, .icon-safari {
+  background: url('/client/assets/pixel/arcade-icons.svg') 0 0 / 500% 100% no-repeat;
 }
-.icon-echo { background-position: 16.6667% 0; }
-.icon-moon { background-position: 33.3333% 0; }
+.icon-echo { background-position: 25% 0; }
 .icon-dive { background-position: 50% 0; }
-.icon-patch { background-position: 66.6667% 0; }
-.icon-safari { background-position: 83.3333% 0; }
-.icon-pinball { background-position: 100% 0; }
+.icon-patch { background-position: 75% 0; }
+.icon-safari { background-position: 100% 0; }
 .icon-ghosts { background: url('/client/assets/pixel/ghosts.svg') center / contain no-repeat; }
 .icon-book { background-position: 0 100%; }
 .icon-games { background-position: 25% 100%; }
@@ -329,7 +327,7 @@ select:disabled { opacity: .9; }
 #disband-confirm form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .handbook { width: min(94%, 496px); }
 .handbook ol { padding-left: 1.5em; }
-.handbook li, #game-list p { margin-bottom: 16px; font-size: 15px; line-height: 1.6; }
+.handbook li { margin-bottom: 16px; font-size: 15px; line-height: 1.6; }
 .handbook li::marker, .handbook strong { color: var(--gold); }
 #game-list h3 { color: var(--gold); }
 #game-list details { border-top: 1px solid var(--line); }
@@ -338,9 +336,79 @@ select:disabled { opacity: .9; }
 #game-list summary::-webkit-details-marker { display: none; }
 #game-list summary::after { content: "+"; margin-left: auto; font-size: 22px; color: var(--gold); }
 #game-list details[open] summary::after { content: "−"; }
-#game-list p { color: var(--muted); }
+#game-list .guide-tip { margin: 10px 0 16px; color: var(--muted); font-size: 14px; line-height: 1.4; }
 #game-list .icon, #intro-title .icon { width: 32px; height: 32px; }
 
+/* Share the same control illustrations between the handbook and round intro. */
+#guide-device { display: flex; background: var(--navy); padding: 3px; margin-bottom: 18px; }
+#guide-device button { flex: 1 auto; font-size: 14px; background: none; color: var(--muted); padding: 6px; }
+#guide-device [aria-pressed=true] { color: var(--ink); background: #246579; box-shadow: inset 0 -3px #53d3c8; }
+.guide-goal {
+  display: flex; align-items: baseline; gap: 10px; margin: 8px 0 15px;
+  color: var(--gold); font-size: 1.1rem; font-weight: 650; line-height: 1.35;
+}
+.guide-goal .eyebrow { color: var(--navy); background: var(--gold); padding: 2px 6px; flex: none; }
+.guide-steps {
+  display: grid; grid-template-columns: min(38%, 240px) minmax(0,1fr);
+  background: #202142; gap: 2px 0; margin: 0;
+}
+.guide-input, .guide-effect { display: flex; gap: 6px; justify-content: center; padding: 14px 10px; }
+.guide-input {
+  align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted);
+  text-align: center; background: var(--navy); line-height: 1.25;
+}
+.guide-effect { flex-direction: column; margin: 0; padding-inline: 18px; }
+.guide-effect .eyebrow { color: #81e7df; }
+.guide-input kbd {
+  min-width: 30px; padding: 5px 7px 6px; color: var(--navy); font: bold 16px/1.2 var(--mono);
+  background: #fff4d3; border-radius: 3px; box-shadow: inset 0 -3px #bc9568, 0 2px #0e0d23;
+}
+.guide-buttons kbd {
+  min-width: 0; font: 650 14px/1.3 system-ui,sans-serif; color: var(--ink);
+  background: #23647b; box-shadow: inset 0 2px #49999e, inset 0 -3px #19345b, 0 2px #0e0d23;
+}
+.guide-buttons .guide-primary { color: #35203c; background: #ffca55; box-shadow: var(--sun); }
+.guide-cluster kbd { min-width: 26px; padding-inline: 4px; }
+.guide-cluster { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; }
+.guide-cluster kbd:first-child { grid-column: 2; }
+.guide-cluster kbd:nth-child(2) { grid-column: 1; }
+.guide-joystick {
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid #c2aa81;
+  background: linear-gradient(#ffebbd5c 0 0) center / 1px 80% no-repeat,
+    linear-gradient(#ffebbd5c 0 0) center / 80% 1px no-repeat, #30345c;
+}
+.guide-joystick::before {
+  content: ""; width: 43%; height: 43%; background: #ffca55; box-shadow: var(--sun);
+  border-radius: 50%; border: 1px solid var(--ink); transform: translate(24%, -24%);
+}
+.guide-target {
+  width: 44px; height: 32px; font: bold 24px/1.2 var(--mono); color: var(--gold);
+  border: 2px solid var(--line); background: conic-gradient(#216062 25%, #214659 0 50%, #216062 0 75%, #214659 0) 0 0 / 16px 16px;
+}
+.intro-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+#game-list .guide-goal { font-size: 15px; margin-bottom: 10px; }
+#game-list .guide-steps { grid-template-columns: 43% minmax(0,1fr); font-size: 14px; }
+#game-list :is(.guide-input, .guide-effect) { padding: 9px 6px; gap: 4px; }
+#game-list .guide-input kbd { font-size: 13px; min-width: 22px; padding: 4px 5px 5px; }
+@media (max-width: 680px) {
+  .guide-goal { font-size: 16px; gap: 8px; }
+  .guide-steps { grid-template-columns: 40% minmax(0,1fr); font-size: 15px; }
+  .guide-input, .guide-effect { padding: 10px 7px; gap: 4px; }
+  .guide-input kbd { min-width: 22px; font-size: 13px; padding: 4px 5px 5px; }
+  .guide-joystick { width: 42px; height: 42px; }
+  .guide-effect .eyebrow { font-size: 10px; letter-spacing: .08em; }
+  .intro-actions button { flex: 1 auto; padding-inline: 4px; font-size: 13px; }
+}
+@media (max-width: 530px) {
+  .guide-move { flex-direction: column; }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  #party #intro-panel { padding-block: 13px; }
+  #intro-help .guide-goal { margin: 5px 0 8px; }
+  .guide-input, .guide-effect { padding: 6px; font-size: 14px; }
+  .intro-actions { margin-top: 10px; }
+}
 
 /* A lobby can be explored without turning it into a live round. */
 #party {
@@ -469,6 +537,15 @@ select:disabled { opacity: .9; }
 #timer-value { font: bold 36px/1 var(--display); color: var(--gold); }
 #timer-value.paused { font-size: clamp(20px, 6vw, 28px); }
 #timer-value.urgent { color: #ff976e; }
+#hunt-lives { margin-top: 4px; font-size: 14px; font-weight: 700; color: #ffd3d7; }
+#hunt-lives.urgent { color: #ff976e; }
+#hunt-lives::before {
+  content: ""; display: inline-block; width: 16px; height: 14px; margin-right: 6px; vertical-align: -2px;
+  background: linear-gradient(#ff9da1 28%, #ff5678 28% 70%, #de3d66 70%);
+  clip-path: polygon(0 14%, 13% 14%, 13% 0, 38% 0, 38% 14%, 62% 14%, 62% 0, 87% 0,
+    87% 14%, 100% 14%, 100% 57%, 87% 57%, 87% 71%, 75% 71%, 75% 85%, 62% 85%,
+    62% 100%, 38% 100%, 38% 85%, 25% 85%, 25% 71%, 13% 71%, 13% 57%, 0 57%);
+}
 #timer-label { display: block; font-size: 10px; letter-spacing: .075em; }
 #party[data-phase=lobby] .round-clock, #party[data-phase=lobby] .arena-footer { display: none; }
 #party[data-phase=lobby] .arena-heading::after {
@@ -476,9 +553,7 @@ select:disabled { opacity: .9; }
   font-size: .8rem;
   color: var(--ink);
 }
-@media(pointer:coarse) {
-  #party[data-phase=lobby] .arena-heading::after { content: "Explore with the joystick"; }
-}
+#party[data-phase=lobby]:has(#touch-toggle[aria-pressed=true]) .arena-heading::after { content: "Explore with the joystick"; }
 .stage {
   position: relative;
   margin: auto;
@@ -597,8 +672,8 @@ select:disabled { opacity: .9; }
 .village-guide { text-align: center; font-size: 14px; color: var(--muted); margin-top: 12px; text-wrap: balance; }
 .in-session .village-guide { display: none; }
 .in-session .shell { max-width: none; }
-#result-text, #party[data-phase=final] #phase-label { display: flex; align-items: center; gap: 12px; }
-#result-text::before, #party[data-phase=final] #phase-label::before {
+#result-text, #party:is([data-phase=final],[data-phase=leaderboard]) #phase-label { display: flex; align-items: center; gap: 12px; }
+#result-text::before, #party:is([data-phase=final],[data-phase=leaderboard]) #phase-label::before {
   content: ""; flex: none; display: block; width: 40px; height: 40px;
   background: url('/client/assets/pixel/cup.png') center / contain no-repeat;
   image-rendering: pixelated;
@@ -641,7 +716,29 @@ select:disabled { opacity: .9; }
   vertical-align: middle;
 }
 #final-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-#skip-all { margin-top: 8px; }
+#break-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#break-hint { margin: 0; line-height: 1.4; text-wrap: balance; }
+#continue-session { flex: none; }
+#party[data-phase=leaderboard] #final-panel :is(td,th) { padding-block: 5px; }
+#party[data-phase=leaderboard] td[data-portrait]::before { width: 36px; height: 36px; display: inline-block; }
+#party[data-phase=leaderboard] #final-standings td:last-child { font: bold 20px var(--mono); }
+#party[data-phase=leaderboard] :is(th,td):nth-child(3) { text-align: right; white-space: nowrap; }
+#party[data-phase=leaderboard] td:nth-child(3) { color: #a7ffe5; font: 600 15px var(--mono); }
+.you-tag {
+  display: inline-block; margin-left: 8px; padding: 1px 5px; vertical-align: middle;
+  color: var(--navy); background: #a7ffe5; font: bold 12px var(--mono); text-transform: uppercase;
+}
+@media (max-width: 520px) {
+  #party[data-phase=leaderboard] #phase-label { font-size: 20px; gap: 6px; }
+  #party[data-phase=leaderboard] #phase-label::before { width: 26px; height: 26px; }
+  #party[data-phase=leaderboard] #timer-value { font-size: 26px; }
+  #party[data-phase=leaderboard] #final-panel { padding: 16px 12px; }
+  #party[data-phase=leaderboard] td[data-portrait]::before { width: 26px; height: 26px; margin-right: 4px; }
+  #break-hint, #continue-session { font-size: 13px; }
+  #continue-session { padding-inline: 8px; }
+  #final-panel th:first-child { width: 15%; }
+  #party[data-phase=leaderboard] #final-standings td:last-child { font-size: 16px; }
+}
 .vote-group h2 { color: var(--gold); font-size: 19px; margin-bottom: 8px; }
 .vote-group + .vote-group { margin-top: 14px; }
 .vote-group:has(button:only-child) { display: flex; align-items: center; gap: 14px; }
@@ -732,8 +829,17 @@ select:disabled { opacity: .9; }
   #party:is([data-phase=gameVote],[data-phase=intro]) #round-label { display: none; }
   #intro-panel { padding: 12px; }
   #intro-title { font-size: 18px; margin-bottom: 4px; }
-  #intro-help { font-size: 14px; line-height: 1.4; margin-bottom: 8px; }
-  #skip-all { margin: 0; }
+  #party[data-phase=intro] .arena-column { position: relative; }
+  #party[data-phase=intro] .arena-heading { position: absolute; top: 10px; right: 14px; }
+  #party[data-phase=intro] .arena-heading > div:first-child { display: none; }
+  #intro-title { padding-right: 102px; }
+  #intro-help .guide-goal { margin: 4px 0 6px; font-size: 14px; }
+  #intro-help .guide-steps { font-size: 13px; line-height: 1.2; }
+  #intro-help :is(.guide-input, .guide-effect) { padding: 4px 6px; gap: 3px; }
+  #intro-help .guide-input kbd { font-size: 12px; min-width: 20px; padding: 3px 4px 4px; }
+  #intro-help .guide-joystick { width: 32px; height: 32px; }
+  #intro-help .guide-target { width: 33px; height: 24px; font-size: 17px; }
+  .intro-actions { margin-top: 7px; }
   #party[data-phase=gameVote] .vote-options { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
   #party[data-phase=gameVote] .vote-options button { justify-content: space-between; font-size: clamp(11px,1.8vw,13px); min-height: 44px; }
   #party[data-phase=gameVote] .vote-panel { padding: 8px 12px; }
@@ -788,13 +894,12 @@ select:disabled { opacity: .9; }
 .gone { border: 1px dashed #9fb6c8; }
 #rock-status { color: var(--gold); }
 #party.aiming #game-container canvas { cursor: crosshair; }
-#party:is(.gusting,.launching) #game-container canvas { touch-action: none !important; cursor: crosshair; }
+#party.gusting #game-container canvas { touch-action: none !important; cursor: crosshair; }
 #party:is([data-game=echo],[data-game=stack],[data-game=dive],[data-game=safari]) canvas {
   touch-action: manipulation !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 #party:is(.aiming,.gusting) .stage { grid-column: 1 / -1; }
-#party:is([data-game=stack],[data-game=echo],[data-game=moon],[data-game=dive],[data-game=patch],
-  [data-game=safari],[data-game=pinball]) :is(#touch-controls,#touch-toggle),
+#party:is([data-game=stack],[data-game=echo],[data-game=dive],[data-game=patch],[data-game=safari]) :is(#touch-controls,#touch-toggle),
 #party.gusting .touch-options,
 #party:has(#number-controls:not([hidden])) :is(#touch-toggle,#touch-controls),
 #party[data-game=ferry] :is(#touch-toggle,#touch-controls),
@@ -816,7 +921,7 @@ select:disabled { opacity: .9; }
 #number-controls button { overflow-wrap: anywhere; line-height: 1.15; user-select: none; -webkit-user-select: none; }
 #number-controls button:only-child { min-width: 120px; }
 @media(max-width: 1000px), (max-height: 540px) {
-  #party:is([data-game=moon],[data-game=stack],[data-game=patch],[data-game=echo]):has(#number-controls[hidden]) .stage {
+  #party:is([data-game=stack],[data-game=patch],[data-game=echo]):has(#number-controls[hidden]) .stage {
     grid-column: 1 / -1;
   }
 }

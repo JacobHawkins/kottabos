@@ -18,6 +18,7 @@ async function until(predicate, message, timeout = 3000) {
 
 function observe(room) {
   room.onMessage('welcome', () => {});
+  room.onMessage('roundRecord', () => {});
   room.onMessage('notice', () => {});
   room.onMessage('pong', () => {});
   room.onError(() => {});
@@ -138,7 +139,9 @@ test('reserved colors and majority skips survive a wait for the second player', 
 });
 
 test('round standings keep departures, simultaneous eliminations and their places through recovery', async t => {
-  const server = await createAppServer({ port: 0, countdownMs: 50, introMs: 100, voteMs: 250, log: false });
+  // This test disbands with a reserved seat. Keep its outstanding reservation
+  // timer short, as the full two-minute expiry is covered in test:expiry.
+  const server = await createAppServer({ port: 0, countdownMs: 50, introMs: 100, voteMs: 250, reconnectionSeconds: 5, log: false });
   await server.listen();
   const client = new Client(`http://127.0.0.1:${server.httpServer.address().port}`);
   const host = observe(await client.create('party', { name: 'Winner' }));

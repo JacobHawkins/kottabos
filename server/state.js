@@ -22,6 +22,7 @@ export const PlayerState = schema({
   lastInputSeq: t.number().default(0),
   ropeDings: t.uint8().default(0),
   jumpedAtMs: t.number().default(-1),
+  windUntilMs: t.number().default(0),
   dingAtMs: t.number().default(-1),
   pulledSwing: t.number().default(0),
   traceIndex: t.uint8().default(0),
@@ -37,8 +38,6 @@ export const PlayerState = schema({
   haul: t.uint8().default(0),
   diveVote: t.uint8().default(0),
   diveStatus: t.string().default(''),
-  aimX: t.number().default(0),
-  aimY: t.number().default(0),
   hearts: t.uint8().default(0),
   tower: t.array(StackRoom),
   centered: t.uint8().default(0),
@@ -74,7 +73,7 @@ export const EntityState = schema({
 
 export const Standing = schema({
   id: t.string(), name: t.string(), color: t.string(), place: t.number(),
-  outcome: t.string(), points: t.number(),
+  outcome: t.string(), points: t.number(), gained: t.number(),
 }, 'Standing');
 
 export const PatternAttempt = schema({
@@ -111,6 +110,7 @@ export const DiveState = schema({
 
 export const GhostState = schema({
   caught: t.uint8(), total: t.uint8(), required: t.uint8(),
+  lives: t.uint8(), lastEscapeMs: t.number().default(-1),
 }, 'GhostState');
 
 export const PartyState = schema({
@@ -131,7 +131,9 @@ export const PartyState = schema({
   gateOpen: t.boolean().default(false),
   waterfallLit: t.boolean().default(false),
   pianoNotes: t.uint8().default(0),
+  starPortal: t.string().default(''),
   litStars: t.uint8().default(0),
+  litCaps: t.uint8().default(0),
   columns: t.number().default(VILLAGE.columns),
   rows: t.number().default(VILLAGE.rows),
   phaseEndsAt: t.number().default(0),
@@ -144,9 +146,6 @@ export const PartyState = schema({
   stackRoom: t.uint8().default(0),
   patchIndex: t.uint8().default(0),
   patchKind: t.uint8().default(0),
-  moonLaunch: t.uint8().default(0),
-  moonOrbit: t.uint8().default(1),
-  moonPilotId: t.string().default(''),
   gameEndsMs: t.number().default(0),
   cellSize: t.number().default(VILLAGE.tileSize),
   laneCount: t.uint8().default(0),

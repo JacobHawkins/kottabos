@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Controls, joystickDirection } from '../client/controls.js';
 import { animateWalker } from '../client/crew.js';
 import { PLAYER_SPEED, STEP_MS } from '../shared/constants.js';
-import { moveVillage } from '../shared/lobby.js';
+import { GROVE, OBSERVATORY, moveVillage } from '../shared/lobby.js';
 import { PAINT_SPEED } from '../shared/arena.js';
 import { moveBrink } from '../shared/brink.js';
 
@@ -248,6 +248,28 @@ test('blur, hidden page, page close, rotation, and disabling touch clear every i
     assert.equal(controls.pending.length, 0);
     assert.equal(joystick.captures.size, 0);
   }
+});
+
+test('travelling between playgrounds stops held keys and drags until a fresh press', t => {
+  const { controls, session, window, pointer } = harness(t);
+  const state = Object.assign(session.state, { phase: 'lobby', mapName: OBSERVATORY, tick: 0 });
+  controls.reconcile();
+  emit(window, 'keydown', { code: 'ArrowUp' });
+  pointer('pointerdown', 1);
+  controls.update(STEP_MS);
+  assert.ok(controls.direction().x > 0 && controls.direction().y < 0);
+  state.mapName = GROVE;
+  Object.assign(controls.me, { x: 336, y: 144, windUntilMs: 0 });
+  controls.reconcile();
+  emit(window, 'keydown', { code: 'ArrowUp', repeat: true });
+  pointer('pointermove', 1);
+  for (let tick = 0; tick < 20; tick++) controls.update(STEP_MS);
+  assert.equal(controls.position().x, 336);
+  assert.equal(controls.position().y, 144);
+  emit(window, 'keyup', { code: 'ArrowUp' });
+  emit(window, 'keydown', { code: 'ArrowUp' });
+  pointer('pointerdown', 2);
+  assert.ok(controls.direction().x > 0 && controls.direction().y < 0);
 });
 
 test('disconnect, elimination, new round, and phase transitions clear all held movement', (t) => {

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { PLAYER_COLORS } from '../shared/constants.js';
-import { OBSERVATORY, VILLAGE } from '../shared/lobby.js';
+import { PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
+import { GROVE, OBSERVATORY, VILLAGE } from '../shared/lobby.js';
 import { arenaFor, inFieldGame } from '../shared/arena.js';
 import { drawMeadow, drawTerritory } from './field-view.js';
 import { drawMaze } from './maze-view.js';
@@ -10,11 +10,9 @@ import { drawHeist, markHeistPlayer } from './heist-view.js';
 import { drawGhosts } from './ghosts-view.js';
 import { drawStack } from './stack-view.js';
 import { drawEcho } from './echo-view.js';
-import { drawMoon, moonControls } from './moon-view.js';
 import { drawDive } from './dive-view.js';
 import { drawPatch } from './patch-view.js';
 import { drawSafari } from './safari-view.js';
-import { drawPinball } from './pinball-view.js';
 
 import { drawPattern } from './pattern-view.js';
 import { inArcade, runnerCue } from '../shared/arcade.js';
@@ -29,14 +27,15 @@ import { createFloor } from './platform-view.js';
 import { animateWalker } from './crew.js';
 import { animateVillagePlayer, drawVillage } from './village-view.js';
 import { drawObservatory } from './observatory-view.js';
+import { drawGrove, drawGust } from './grove-view.js';
 import villageMap from './assets/pixel/village.png';
 import heroes from './assets/pixel/crew.png';
 import tiles from './assets/pixel/tiles.png';
 
 const PADDING = 48;
 // These games paint their own players instead of the shared walking sprites.
-const boards = { stack: drawStack, echo: drawEcho, moon: drawMoon, dive: drawDive,
-  patch: drawPatch, safari: drawSafari, pinball: drawPinball };
+const boards = { stack: drawStack, echo: drawEcho, dive: drawDive,
+  patch: drawPatch, safari: drawSafari };
 const toColor = (color) => Number.parseInt(color.replace('#', ''), 16);
 
 function createCharacter(scene, seat) {
@@ -76,11 +75,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       this.board = this.add.graphics();
       this.aim = rockControls(this.game.canvas, session, PADDING);
       this.wind = fuseControls(this.game.canvas, session, PADDING);
-      this.launch = moonControls(this.game.canvas, session, PADDING);
       this.events.once('shutdown', () => {
         this.aim.destroy();
         this.wind.destroy();
-        this.launch.destroy();
       });
       this.projectiles = this.add.graphics().setDepth(2000);
       this.ropeLayer = this.add.graphics();
@@ -142,8 +139,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         this.scale.setGameSize(width, height);
       }
       const observatory = state.mapName === OBSERVATORY;
+      const grove = state.mapName === GROVE;
       const village = state.mapName === 'Village';
-      const lobby = village || observatory;
+      const lobby = village || observatory || grove;
       this.village.setVisible(village);
       graphics.clear();
       this.projectiles.clear();
@@ -155,6 +153,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       const arcadeNow = arcade || field ? controls.arcadeTime() : 0;
       this.arcadeTitle.setVisible(arcade);
       if (observatory) drawObservatory(graphics, state, PADDING);
+      else if (grove) drawGrove(graphics, state, PADDING);
       else if (village) drawVillage(graphics, state, PADDING, time);
       else if (pattern) {
         const me = state.players[session.playerId];
@@ -164,13 +163,13 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         // Drive both timing cues from the same frame, including between patches.
         const me = state.players[session.playerId];
         if (state.gameId === 'runner' && cue && !cue.hidden) {
-          const instruction = runnerCue(state, arcadeNow, me);
+          const instruction = runnerCue(state, arcadeNow, me, controls.touchEnabled);
           if (cue.textContent !== instruction) {
             cue.textContent = instruction;
             cue.dataset.ready = String(instruction.includes('NOW!'));
           }
         }
-        this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow, me));
+        this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow, me, controls.touchEnabled));
         drawArcade(graphics, state, arcadeNow, session.playerId);
       } else if (rope) drawCourt(graphics, this.ropeLayer, state, now, prompt);
       else if (field && state.gameId === 'territory') drawTerritory(graphics, state, PADDING);
@@ -269,6 +268,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         if (fall) character.sprite.setY(35 * fall);
         const x = PADDING + position.x;
         const y = PADDING + position.y;
+        if (grove && player.connected && state.tick * STEP_MS < player.windUntilMs) {
+          drawGust(graphics, x, y, character.facing, action === 'walk', time);
+        }
         if (size > 1 && character.sprite.texture.key === 'heroes') {
           const height = Math.min(48, (y - 2) / size);
           character.sprite.setDisplaySize(height, height);
@@ -329,7 +331,6 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
     destroy: () => {
       scene?.aim?.destroy();
       scene?.wind?.destroy();
-      scene?.launch?.destroy();
       resizeObserver.disconnect();
       game.destroy(true);
     },
