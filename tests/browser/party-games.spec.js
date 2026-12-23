@@ -151,35 +151,6 @@ async function echo({ page, me, state, capture }) {
   expect(me.echoCorrect).toBe(3);
 }
 
-async function moon({ page, me, state, capture }) {
-  const canvas = page.locator('#game-container canvas');
-  for (let launch = 1; launch <= 2; launch++) {
-    await expect.poll(() => state.moonLaunch === launch && state.gameStage === 'aim', quick).toBe(true);
-    await expect(canvas).toHaveCSS('touch-action', 'none');
-    const box = await canvas.boundingBox();
-    const x = box.x + box.width * (me.x + 48) / 864, y = box.y + box.height * (me.y + 48) / 608;
-    const end = y - box.height * .26;
-    if (launch === 1) {
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: end }] });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await cdp.detach();
-    } else {
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x, end);
-      await page.mouse.up();
-    }
-    await expect.poll(() => me.aimY).toBeGreaterThan(.95);
-    if (launch === 1) await capture('moon');
-  }
-  await expect(page.locator('#rope-hud')).toContainText('Your moon!');
-  await page.locator('#number-controls button').last().tap();
-  await expect.poll(() => state.moonOrbit, quick).toBe(2);
-  await capture('orbit');
-}
-
 async function dive({ page, peers, me, state, capture }) {
   const rival = [...state.players.values()].find(p => p.id !== me.id);
   for (let wave = 1; wave <= 2; wave++) {
@@ -223,27 +194,15 @@ async function safari({ page, me, state, capture }) {
   await capture('bird');
 }
 
-async function pinball({ page, me, capture }) {
-  const buttons = page.locator('#number-controls button');
-  await page.keyboard.press('ArrowLeft');
-  await expect.poll(() => me.charge, quick).toBe(-1);
-  await expect(buttons.last()).toBeDisabled();
-  await buttons.last().tap();
-  await expect.poll(() => me.charge, quick).toBe(1);
-  await capture('pinball');
-}
-
 for (const [id, play, song, width, height, guests = 1] of [
   ['fuse', fuse, /DK-Racing/, 390, 844, 6],
   ['ferry', ferry, /dk-walrus/, 320, 568, 6],
   ['heist', heist, /zelda-deku/, 844, 390],
   ['stack', stack, /banjo-peak/, 390, 844],
   ['echo', echo, /smash-yoshi/, 320, 568, 2],
-  ['moon', moon, /dragon-ball-z/, 390, 844],
   ['dive', dive, /dk-walrus/, 844, 390],
   ['patch', patch, /Mario-Castle/, 375, 667],
   ['safari', safari, /hunter-x-hunter/, 390, 844],
-  ['pinball', pinball, /full-metal/, 844, 390, 5],
 ]) {
   test(MINIGAMES[id] + ' starts from the phone ballot and responds to player input', async ({ baseURL }, info) => {
     const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
@@ -264,7 +223,7 @@ for (const [id, play, song, width, height, guests = 1] of [
         peers.set(name, room);
       }
       await page.locator('#start-button').tap();
-      await expect(page.locator('[data-choice=pinball]')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-choice=safari]')).toBeInViewport({ ratio: 1 });
       await page.locator('[data-choice=' + id + ']').tap();
       await capture('ballot');
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');

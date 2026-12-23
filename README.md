@@ -1,6 +1,6 @@
 # PlayBlast
 
-PlayBlast is a browser party game for **two to twelve people**. Compete in **20 free-for-all games** or team up in [Ghostlight Guild](#ghostlight-guild), the first **co-op** game. Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
+PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [Ghostlight Guild](#ghostlight-guild), the first **co-op** game. Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
 
 **Play:** [playblast.onrender.com](https://playblast.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -34,23 +34,30 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 
 ## Play in Chrome and Edge
 
-Open **How to play** for the basics or **Minigames** for all 21 game guides. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
+Open **How to play** for the basics or **Minigames** for all 19 game guides. Each guide shows the goal and pairs the controls with their effects. Preview **Keyboard & mouse** or **Touch** without changing how you play. The instructions before each round use your device’s controls, including any **Touch controls** preference you set in the lobby. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Moonshot, Deep Dive, Patchwork Panic, Shutter Safari, Pinball Panic and Ghostlight Guild. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
+4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Deep Dive, Patchwork Panic, Shutter Safari and Ghostlight Guild. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
 5. Stay on the Platform always uses the **16 × 10 Courtyard**. Move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated players can throw rocks. Late arrivals watch until the next round.
 7. Each free-for-all game awards **1 point plus 1 for each opponent you beat**. With five distinct finishes, players earn **5, 4, 3, 2, 1**. Two players tied for second both earn 3, giving **5, 3, 3, 2, 1**. In survival games, staying in longer places you higher. Simultaneous eliminations share a place. Reserved players still compete. Late spectators and players who leave the party get no points for that round.
 8. When a game is selected, the party goes straight to eight seconds of instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
-9. Round standings appear for six seconds. Free-for-all games show places. Co-op games show the shared outcome. The next round follows the lobby setting automatically. Returning to the lobby lets the host change it. The host can select **End game** from the top bar during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
+9. Round standings appear for six seconds. Free-for-all games show places. Co-op games show the shared outcome. **Every five rounds**, the leaderboard shows session totals and points earned in the last five rounds. After two minutes, the next vote, sequential game or random draw starts automatically. The host can choose **Continue now** to resume early.
+10. The host can select **End game** during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
 
 In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. There is no pushing or jumping.
 
-On phones, use the thumb joystick in the lobby and on the tile board. Drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control, except on the arena when aiming a gust in Pass the Fuse or a launch in Moonshot. Use the hosted **HTTPS** invitation. Plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
+On phones, use the thumb joystick in the lobby and on the tile board. Drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control, except on the arena when aiming a gust in Pass the Fuse. Use the hosted **HTTPS** invitation. Plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
 
 The first player keeps host controls when others join. A refresh/drop/leave transfers those controls to a connected player; rejoining does not take them back. The current host is named in the party interface. This permission never changes simulation authority: positions, floor hazards and scoring are settled by the server.
+
+## My stats
+
+Open **My stats** on the home screen, even before joining a party. See points, rounds and wins by game, plus your most recent 50 results with dates and places. Free-for-all stats separate solo wins from shared wins and count opponents beaten. The win rate includes both kinds of wins. Compare the latest five free-for-all rounds with the preceding five once you have enough recent games. Co-op wins have their own record.
+
+Stats start with the first scored round on this version. Leaving a party or starting another session keeps them. All nicknames on this site in the same browser profile share the record. Use separate profiles for separate histories. Clearing site data erases the record, and it stays on that device. If storage is blocked or full, new results last only while the page is open.
 
 ## Ghostlight Guild
 
@@ -147,12 +154,6 @@ Watch the fruit light up and repeat the tune by tapping the trees or pressing **
 
 **Once out**, take turns picking a ghost fruit during the reveal. It slips into the next tune as a hollow note.
 
-## Moonshot
-
-Drag back from your ship with a finger or mouse and release. Everyone launches together. Use the pull of the planet and moon to collect stars in eight flights. Finish outside the ring and lose one of two shields. The most stars wins, even if you run out of shields.
-
-**Once out**, take turns moving the moon west, north or east before everyone aims.
-
 ## Deep Dive
 
 You dive automatically. Tap **Surface**, tap the board or press **Space** to swim back. Deeper pearls are worth more, but the return trip takes longer. If the shark strikes before you reach the surface, you lose the current haul and one of two hearts. Bank the most pearls over six dives.
@@ -171,22 +172,16 @@ Tap **Snap**, tap the board or press **Space**. You have eight shots and 40 seco
 
 **Once out of film**, whistle to call a rare bird for the remaining photographers.
 
-## Pinball Panic
-
-Tap either flipper or use **A/D** or the left and right arrows to send incoming balls away from your goal. You have two hearts. Stay in longest or survive until the 45-second buzzer.
-
-**Once out**, trigger one of three bumpers. Watch its warning ring expand before it deflects the balls.
-
 ## Player colors and music
 
 Each color has a distinct adventurer. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobby theme through the opening vote. Each game's theme then plays from its introduction through play, results and voting until the next game starts. When the host clicks **End game**, the final leaderboard plays our original 16-second chiptune **Last Light**. Pick any of the 12 songs to change the music for the current game, lobby or final leaderboard. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
+Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobby theme through the opening vote. Each game's theme plays during instructions, play, results and the following vote. Both the five-round leaderboard and the final leaderboard use our original 16-second chiptune **Last Light**. Pick any of the 12 songs to change the music for the current game, lobby or leaderboard. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
 
 | Game | Theme |
 | --- | --- |
 | Party lobby and opening vote | Samurai X Theme |
-| Final leaderboard after End game | Last Light |
+| Five-round and final leaderboards | Last Light |
 | Stay on the Platform | Ghost Fighter |
 | Jump Wheel | Mario Castle |
 | Wind-up Rally | Full Metal |
@@ -202,11 +197,9 @@ Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobb
 | Lighthouse Heist | Zelda Deku |
 | Stack Shack | Banjo Peak |
 | Echo Orchard | Smash Yoshi |
-| Moonshot | Dragon Ball Z |
 | Deep Dive | DK Walrus |
 | Patchwork Panic | Mario Castle |
 | Shutter Safari | Hunter X Hunter |
-| Pinball Panic | Full Metal |
 | Ghostlight Guild | Ghost Fighter |
 
 ## Build and serve production
@@ -308,6 +301,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has 21 minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has 19 minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

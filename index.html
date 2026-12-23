@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#212041" />
     <link rel="stylesheet" href="/client/ui.css" />
-    <meta name="description" content="Play 20 free-for-all minigames or hunt ghosts together in Ghostlight Guild. For 2–12 players on phones and computers." />
+    <link rel="stylesheet" href="/client/stats.css" />
+    <meta name="description" content="Play 18 free-for-all minigames or hunt ghosts together in Ghostlight Guild. For 2–12 players on phones and computers." />
     <meta name="application-name" content="PlayBlast" />
     <meta name="apple-mobile-web-app-title" content="PlayBlast" />
     <meta property="og:site_name" content="PlayBlast" />
     <meta property="og:title" content="PlayBlast · Party games for 2–12 players" />
-    <meta property="og:description" content="Team up in Ghostlight Guild or challenge your friends to 20 free-for-all minigames." />
+    <meta property="og:description" content="Team up in Ghostlight Guild or challenge your friends to 18 free-for-all minigames." />
     <link rel="icon" type="image/png" href="/client/assets/pixel/cup.png" />
     <title>PlayBlast · Party games for 2–12 players</title>
   </head>
@@ -33,14 +34,58 @@
           <li><strong>Pick your color.</strong> Lock in a color and look for the YOU label over your character. Try the spring pads or kick the ball around the village. The host can start as soon as two players are in.</li>
           <li><strong>Free-for-all.</strong> Everyone plays for their own score. Earn 1 point each round, plus 1 for every player you beat. Tied players earn the same points.</li>
           <li><strong>Co-op.</strong> In Ghostlight Guild, hunt together. Everyone earns 3 points for clearing the manor or 1 if time runs out.</li>
-          <li><strong>See who wins.</strong> End the session from the host’s screen to see the final scores.</li>
+          <li><strong>Follow the scores.</strong> The leaderboard appears every five rounds for two minutes. The host can continue early or end the session to see final scores. Open My stats on the home screen to revisit your own results.</li>
         </ol>
         <p class="muted">Lost your connection? Reopen the game in the same browser within two minutes to reclaim your spot.</p>
       </div>
       <div popover id="games-panel" class="settings-panel handbook">
         <button class="close" aria-label="Close" popovertarget="games-panel" popovertargetaction="hide">×</button>
         <h2>Minigames</h2>
+        <div id="guide-device" role="group" aria-label="Preview controls">
+          <button type="button" id="guide-keyboard">Keyboard &amp; mouse</button>
+          <button type="button" id="guide-touch">Touch</button>
+        </div>
         <div id="game-list"></div>
+      </div>
+      <div popover id="stats-panel" class="settings-panel" role="dialog" aria-labelledby="stats-title">
+        <button class="close" aria-label="Close" popovertarget="stats-panel" popovertargetaction="hide">×</button>
+        <h2 id="stats-title">My stats</h2>
+        <p class="muted">All nicknames in this browser share these stats. Clearing site data resets them.</p>
+        <p id="stats-warning" hidden>Browser storage is unavailable. New results will disappear when you close or reload this page.</p>
+        <p id="stats-empty">Finish a round to start tracking your points, wins and game history.</p>
+        <div id="stats-data" hidden>
+          <dl class="stats-totals">
+            <div><dt>Points</dt><dd id="stats-points"></dd></div>
+            <div><dt>Rounds</dt><dd id="stats-rounds"></dd></div>
+            <div><dt>Games</dt><dd id="stats-games"></dd></div>
+          </dl>
+          <section id="stats-competitive">
+            <h3>Free-for-all <span id="stats-solo-rounds"></span></h3>
+            <p id="stats-wins"></p>
+            <h4>Win rate including shared wins</h4>
+            <div id="stats-rates"></div>
+          </section>
+          <section id="stats-coop">
+            <h3>Co-op <span id="stats-team-rounds"></span></h3>
+            <p id="stats-team-wins"></p>
+          </section>
+          <details>
+            <summary>By game</summary>
+            <table>
+              <caption>All rounds. Wins include shared and team wins.</caption>
+              <thead><tr><th>Game</th><th>Rounds</th><th>Wins</th><th>Pts</th></tr></thead>
+              <tbody id="stats-by-game"></tbody>
+            </table>
+          </details>
+          <details>
+            <summary>Recent rounds</summary>
+            <table>
+              <caption>Last 50 rounds, newest first.</caption>
+              <thead><tr><th>Game</th><th>Result</th><th>Pts</th></tr></thead>
+              <tbody id="stats-history"></tbody>
+            </table>
+          </details>
+        </div>
       </div>
       <div popover id="music-panel" class="settings-panel">
         <button class="close" aria-label="Close" popovertarget="music-panel" popovertargetaction="hide">×</button>
@@ -102,6 +147,8 @@
           <button class="text-button" popovertarget="help-panel"><span class="icon icon-book" aria-hidden="true"></span>How to play</button>
           <i></i>
           <button class="text-button" popovertarget="games-panel"><span class="icon icon-games" aria-hidden="true"></span>Minigames</button>
+          <i></i>
+          <button id="stats-button" class="text-button" popovertarget="stats-panel"><img src="/client/assets/pixel/cup.png" width="24" height="24" alt="">My stats</button>
         </nav>
       </main>
       <main id="party" hidden>
@@ -142,8 +189,12 @@
             <details id="vote-color"><summary>Change your character</summary><div id="vote-color-slot"></div></details>
           </section>
           <section id="intro-panel" class="panel intermission" hidden>
-            <h2 id="intro-title"></h2><p id="intro-help"></p><button id="skip-intro" class="secondary">Vote to skip</button>
-            <button id="skip-all" class="secondary" hidden>Skip all instructions</button>
+            <h2 id="intro-title"></h2>
+            <div id="intro-help"></div>
+            <div class="intro-actions">
+              <button id="skip-intro" class="secondary">Vote to skip</button>
+              <button id="skip-all" class="secondary" hidden>Skip all instructions</button>
+            </div>
           </section>
           <section id="pattern-gallery" class="panel intermission" hidden>
             <h3></h3><div class="pattern-grid"></div>
@@ -155,7 +206,15 @@
             <table><caption class="sr-only">Round standings</caption><thead><tr><th>Place</th><th>Player</th><th>Result</th><th>Points</th></tr></thead><tbody id="standings"></tbody></table>
           </section>
           <section id="final-panel" class="panel intermission" hidden>
-            <table><caption class="sr-only">Final session scores</caption><thead><tr><th>Place</th><th>Player</th><th>Points</th></tr></thead><tbody id="final-standings"></tbody></table>
+            <div id="break-actions" hidden>
+              <p id="break-hint"></p>
+              <button id="continue-session" class="primary">Continue now</button>
+            </div>
+            <table>
+              <caption class="sr-only" id="score-caption">Final session scores</caption>
+              <thead><tr><th>Place</th><th>Player</th><th id="gained-label" hidden>Last 5</th><th>Points</th></tr></thead>
+              <tbody id="final-standings"></tbody>
+            </table>
             <div id="final-actions" hidden>
               <button id="return-lobby" class="primary">Return to lobby</button>
               <button id="disband" class="secondary">Disband party</button>
@@ -186,7 +245,7 @@
               <span id="rock-result"></span>
               <strong id="rock-status" aria-hidden="true"></strong>
               <span id="rock-availability" class="sr-only" role="status"></span>
-              · Tap or click the board, or aim with arrows and press Enter
+              · <span id="rock-hint"></span>
             </span>
             <span><i class="legend safe"></i> Safe</span>
             <span><i class="legend warning"></i> Falls in 1.8s</span>

@@ -1,0 +1,233 @@
+import { BOAT_NAMES } from '../shared/ferry.js';
+import { FRUITS } from '../shared/echo.js';
+import { DEPTHS } from '../shared/dive.js';
+import { PATCHES } from '../shared/patch.js';
+import { ROOMS } from '../shared/stack.js';
+
+// Each row pairs the actual input with its effect. The handbook adds a tip
+// to the short version that the party sees during the eight-second intro.
+function guides(touch) {
+  const press = touch ? 'Tap' : 'Click';
+  const arrows = { '←': 'Left arrow', '→': 'Right arrow', '↑': 'Up arrow', '↓': 'Down arrow' };
+  const keys = (...names) => ({ type: 'keys', names, label: names.map(key => arrows[key] ?? key).join(' or ') });
+  const buttons = (...names) => ({ type: 'buttons', names, label: press + ' ' + names.join(' or ') });
+  const action = (button, ...shortcuts) => touch ? buttons(button) : keys(...shortcuts);
+  const choices = names => touch ? buttons(...names) : keys(...names.map((_, i) => String(i + 1)));
+  const move = touch ? { type: 'stick', label: 'Drag the joystick' }
+    : { type: 'move', label: 'WASD or arrow keys' };
+  const board = { type: 'board', label: press + ' the board' };
+  const rocks = [board, 'Throw a rock at a rival.', 'Once out'];
+  const boats = choices(BOAT_NAMES);
+  const fruit = choices(FRUITS);
+  const games = {
+    platform: {
+      goal: 'Be the last player on the platform.',
+      steps: [
+        [move, 'Keep moving. Each tile falls 1.8 seconds after the first step.'],
+        rocks,
+      ],
+      tip: 'Leaving a tile won’t reset its timer. Watch the shrinking bars and dodge the marked rock impacts.',
+    },
+    rope: {
+      goal: 'Be the last jumper. Three misses put you out.',
+      steps: [
+        [action('Jump', 'Space'), 'Jump once when JUMP! lights up.'],
+        [action('Boost', 'Space'), 'Speed up the wheel once per pass.', 'Once out'],
+      ],
+      tip: 'Watch the center bar. You want to be in the air as the symbol crosses the bottom marker.',
+    },
+    windup: {
+      goal: 'Make your toy travel the farthest.',
+      steps: [[buttons('Wind!'), press + ' repeatedly for 10 seconds. Only this button counts.']],
+      tip: 'Each wind adds 10 cm. Your toy races on its own when time runs out.',
+    },
+    runner: {
+      goal: 'Last runner wins. Three hits put you out.',
+      steps: [
+        [action('Jump', 'W', '↑'), 'Jump orange hurdles in the bright zone.'],
+        [action('Duck', 'S', '↓'), 'Duck under purple bars.'],
+        [action('Speed up', 'Enter'), touch ? 'Aim with the joystick to speed up a rival’s obstacles.'
+          : 'Aim with WASD to speed up a rival’s obstacles.', 'Once out'],
+      ],
+      tip: 'You run automatically. Act before obstacles reach the white line at your feet.',
+    },
+    pattern: {
+      goal: 'Trace three shapes as accurately as you can.',
+      steps: [
+        [move, 'Follow the outline back to the gold dot. You get 15 seconds.'],
+        [action('Finish shape', 'Enter'), 'Submit your drawing early.'],
+      ],
+      tip: 'A large closed shape of your own can add a creativity point to your average accuracy.',
+    },
+    rocket: {
+      goal: 'Fuel your rocket for 10 seconds to fly the farthest.',
+      steps: [
+        [action('Left', 'A', '←'), 'Start here to add fuel.'],
+        [action('Right', 'D', '→'), 'Add more fuel. Keep alternating left and right.'],
+      ],
+      tip: 'Follow the highlighted side. Each correct press adds 10 meters to your flight.',
+    },
+    maze: {
+      goal: 'Race to the flag before anyone else.',
+      steps: [
+        [move, 'Follow the bridges. A fall costs one second.'],
+        [buttons('Give up'), 'Stop racing and rank below active racers.'],
+        [board, 'Throw a rock at a racer.', 'After finishing or giving up'],
+      ],
+      tip: 'If you run out of time after 45 seconds, your best progress along the course counts.',
+    },
+    territory: {
+      goal: 'Own the most tiles after 35 seconds.',
+      steps: [[move, 'Run over tiles to paint them. Cross dry paint alone to steal it.']],
+      tip: 'Fresh paint is safe for 0.8 seconds. If you share a tile, its owner keeps it.',
+    },
+    bites: {
+      goal: 'Collect the most points in 35 seconds.',
+      steps: [[move, 'Catch fireflies for 7 points, berries for 3 and crumbs for 1.']],
+      tip: 'Food reappears around the meadow. Keep moving between pickups.',
+    },
+    brink: {
+      goal: 'Be the last player on the shrinking ice.',
+      steps: [
+        [move, 'Build speed to bump rivals off the edge. Steer back toward the center.'],
+        rocks,
+      ],
+      tip: 'The court shrinks every eight seconds. Leave the flashing band before the edge moves.',
+    },
+    fuse: {
+      goal: 'Be the last player with a heart left.',
+      steps: [
+        [move, 'Run into a rival to pass the firecracker. Holding it at zero costs a heart.'],
+        [{ type: 'drag', label: 'Drag across the board' }, 'Blow players along your path.', 'Once out'],
+      ],
+      tip: 'You run faster with the firecracker and get a short shield after passing it.',
+    },
+    ferry: {
+      goal: 'Survive each crossing. The busiest boat sinks.',
+      steps: [
+        [boats, 'Pick Sun, Moon or Star. Switch in secret until the bell.'],
+        [boats, 'Add a ghost before the last two seconds.', 'Once out'],
+      ],
+      tip: 'A sinking boat costs one heart. In a tie, the wave sinks the first tied boat it reaches.',
+    },
+    heist: {
+      goal: 'Bank the most treasure in 45 seconds.',
+      steps: [
+        [move, 'Collect gems and return to the bottom dock. Hide from the beam behind cover.'],
+        [choices(['Left', 'Bottom', 'Right']), 'Turn a mirror to redirect the beam.', 'Once out'],
+      ],
+      tip: 'Heavy bags slow you down. The beam spills your bag and costs a heart, but banked gems stay safe.',
+    },
+    stack: {
+      goal: 'Build the tallest tower in ten drops.',
+      steps: [
+        [action('Drop', 'Space'), 'Drop the room when the gold diamond lines up with your roof.'],
+        [choices(ROOMS.map(room => room.name)), 'Vote for the next room.', 'Once out'],
+      ],
+      tip: 'A miss or timeout costs one heart. Centered landings break ties.',
+    },
+    echo: {
+      goal: 'Survive the most verses by repeating each tune.',
+      steps: [
+        [fruit, 'Repeat the lit fruit in order. Skip hollow fruit.'],
+        [fruit, 'Choose a ghost fruit on your turn.', 'Once out'],
+      ],
+      tip: 'Read the trees from left to right. You have two hearts and lose one for each missed verse.',
+    },
+    dive: {
+      goal: 'Bank the most pearls over six dives.',
+      steps: [
+        [action('Surface', 'Space'), 'You dive automatically. Swim back before the shark strikes.'],
+        [choices(DEPTHS.map(depth => 'Row ' + depth)), 'Place a gold pearl on row 3, 4 or 5.', 'Once out'],
+      ],
+      tip: 'Deeper pearls pay more but take longer to bring back. A bite costs your haul and one of two hearts.',
+    },
+    patch: {
+      goal: 'Fit the most patches in eight tries.',
+      steps: [
+        [touch ? buttons('Turn left', 'Turn right') : keys('←', '→'), 'Rotate the patch to match the hole.'],
+        [action('Stitch', 'Enter'), 'Stitch the patch in place.'],
+        [choices(PATCHES.map(patch => patch.name)), 'Vote for the next pattern.', 'Once out'],
+      ],
+      tip: 'A wrong fit or timeout costs one of your three hearts.',
+    },
+    safari: {
+      goal: 'Score the most points with eight photos in 40 seconds.',
+      steps: [
+        [action('Snap', 'Space'), 'Photograph every animal in the frame. The gold strip doubles points.'],
+        [action('Whistle', 'Space'), 'Call a rare bird for the others.', 'Out of film'],
+      ],
+      tip: 'Zebras score 2, gazelles 3, lions 5 and birds 7.',
+    },
+    ghosts: {
+      goal: 'Catch every ghost together before midnight.',
+      steps: [[move, 'Get close to freeze a ghost. A teammate stays in its ring until it fills.']],
+      tip: 'Gather around the crowned ghost for the last catch. Keep one teammate in the ring.',
+    },
+  };
+  // A fresh room snapshot arrives 20 times per second, but the accessible
+  // description is constant for a given game and device.
+  for (const guide of Object.values(games)) {
+    const steps = guide.steps.map(([input, action, when]) =>
+      (when ? when + '. ' : '') + input.label + (input.label.endsWith('!') ? ' ' : '. ') + action);
+    guide.description = [guide.goal, ...steps].join(' ');
+  }
+  return games;
+}
+
+const keyboardGuides = guides(false);
+const touchGuides = guides(true);
+
+export function gameGuide(id, touch) {
+  return (touch ? touchGuides : keyboardGuides)[id];
+}
+
+export function guideDescription(id, touch) {
+  return gameGuide(id, touch).description;
+}
+
+function element(tag, className, text = '') {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function drawInput({ type, label, names }) {
+  const input = element('dt', 'guide-input guide-' + type);
+  input.setAttribute('role', 'img');
+  input.setAttribute('aria-label', label);
+  if (type === 'move') {
+    for (const group of ['WASD', '↑←↓→']) {
+      if (input.childElementCount) input.append('or');
+      const cluster = element('span', 'guide-cluster');
+      for (const key of group) cluster.append(element('kbd', '', key));
+      input.append(cluster);
+    }
+  } else if (type === 'stick') {
+    input.append(element('span', 'guide-joystick'), 'Drag');
+  } else if (type === 'board' || type === 'drag') {
+    input.append(element('span', 'guide-target', type === 'drag' ? '↗' : '◎'), label);
+  } else {
+    names.forEach((name, index) => {
+      if (type === 'keys' && names.length === 2 && index === 1) input.append('or');
+      const accent = names.length === 1 && ['Wind!', 'Boost', 'Jump', 'Speed up', 'Left'].includes(name);
+      input.append(element('kbd', accent ? 'guide-primary' : '', name));
+    });
+  }
+  return input;
+}
+
+export function renderGuide(container, id, touch, handbook = false) {
+  const { goal, steps, tip } = gameGuide(id, touch);
+  const objective = element('div', 'guide-goal');
+  objective.append(element('span', 'eyebrow', 'Goal'), goal);
+  const list = element('dl', 'guide-steps');
+  for (const [input, action, when] of steps) {
+    const effect = element('dd', 'guide-effect', action);
+    if (when) effect.prepend(element('span', 'eyebrow', when));
+    list.append(drawInput(input), effect);
+  }
+  container.replaceChildren(objective, list);
+  if (handbook) container.append(element('p', 'guide-tip', tip));
+}

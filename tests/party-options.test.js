@@ -5,8 +5,8 @@ import { winningChoice } from '../server/voting.js';
 
 test('ballots resolve empty, plurality and tied choices, including the last tied option', () => {
   assert.deepEqual(GAME_CHOICES, ['platform', 'rope', 'windup', 'runner', 'pattern', 'rocket', 'maze',
-    'territory', 'bites', 'brink', 'fuse', 'ferry', 'heist', 'stack', 'echo', 'moon', 'dive', 'patch', 'safari', 'pinball', 'ghosts']);
-  assert.deepEqual(Object.keys(GAME_CATEGORIES['Free-for-all']), GAME_CHOICES.slice(0, 20));
+    'territory', 'bites', 'brink', 'fuse', 'ferry', 'heist', 'stack', 'echo', 'dive', 'patch', 'safari', 'ghosts']);
+  assert.deepEqual(Object.keys(GAME_CATEGORIES['Free-for-all']), GAME_CHOICES.slice(0, 18));
   assert.deepEqual(GAME_CHOICES.filter(isCoop), ['ghosts']);
   const ballots = (...votes) => votes.map(vote => ({ vote }));
   assert.equal(winningChoice(ballots('', '9'), GAME_CHOICES), null);

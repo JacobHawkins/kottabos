@@ -1,6 +1,5 @@
 import { chromium, expect, test } from '@playwright/test';
 import { GAME_CATEGORIES, MINIGAMES } from '../../shared/party.js';
-import { GAME_HELP } from '../../shared/arcade.js';
 
 test('phone visitors can read every game guide and join directly from an invitation', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: 'chrome' });
@@ -8,6 +7,7 @@ test('phone visitors can read every game guide and join directly from an invitat
     const host = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
     await host.goto(baseURL);
     await host.getByRole('button', { name: 'Minigames' }).tap();
+    await expect(host.locator('#guide-touch')).toHaveAttribute('aria-pressed', 'true');
     for (const [name, games] of Object.entries(GAME_CATEGORIES).reverse()) {
       const heading = host.getByRole('heading', { name: `${name} (${Object.keys(games).length})` });
       const category = host.locator('#game-list section').filter({ has: heading });
@@ -15,13 +15,22 @@ test('phone visitors can read every game guide and join directly from an invitat
       await expect(category.locator('summary')).toHaveText(Object.values(games));
       const last = category.locator('details').last();
       await last.locator('summary').tap();
-      await expect(last.locator('p')).toHaveText(GAME_HELP[Object.keys(games).at(-1)]);
+      await expect(last.locator('.guide-goal')).toBeVisible();
+      await expect(last.locator('.guide-input').first()).toBeVisible();
+      await expect(last.locator('.guide-effect').first()).toBeVisible();
       await last.locator('summary').tap();
     }
+    await host.locator('#guide-keyboard').tap();
+    const ghost = host.locator('#game-list details').first();
+    await ghost.locator('summary').tap();
+    await expect(ghost.locator('.guide-cluster').first().locator('kbd')).toHaveText(['W', 'A', 'S', 'D']);
+    await expect(ghost.locator('.guide-effect')).toContainText('teammate');
+    await expect(ghost.locator('.guide-joystick')).toHaveCount(0);
     await host.keyboard.press('Escape');
     await host.locator('#nickname').fill('Iris');
     await host.locator('#nickname').press('Enter');
     await expect(host.locator('#party-code')).toHaveText(/^[A-Z]{6}$/);
+    await expect(host.locator('#touch-toggle')).toHaveAttribute('aria-pressed', 'true');
     const guest = await browser.newPage();
     await guest.goto(await host.locator('#invite-link').inputValue());
     await expect(guest.locator('#room-code')).toHaveValue(await host.locator('#party-code').innerText());
@@ -53,22 +62,25 @@ test('an empty ballot pauses until the first phone vote immediately chooses the 
       await expect(page.locator('#timer-value')).toHaveText('PAUSED');
       await expect(page.locator('#timer-label')).toHaveText('FIRST VOTE WINS');
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
-      await expect(page.getByRole('group', { name: 'Free-for-all' }).getByRole('button')).toHaveCount(20);
+      await expect(page.getByRole('group', { name: 'Free-for-all' }).getByRole('button')).toHaveCount(Object.keys(GAME_CATEGORIES['Free-for-all']).length);
       await expect(page.getByRole('group', { name: 'Co-op' }).getByRole('button')).toContainText('Ghostlight Guild');
     }
     await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
     await expect(guest.locator('#timer-value')).toBeInViewport({ ratio: 1 });
     await guest.setViewportSize({ width: 568, height: 320 });
     await expect(guest.locator('[data-choice=ghosts]')).toBeInViewport({ ratio: 1 });
-    await expect(guest.locator('[data-choice=pinball]')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('[data-choice=safari]')).toBeInViewport({ ratio: 1 });
     await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
-    await guest.locator('[data-choice=pinball]').tap();
+    await guest.locator('[data-choice=safari]').tap();
     // Both Playwright servers use a 1500 ms ballot. Don't wait out a second one.
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'intro', { timeout: 1200 });
     for (const page of [host, guest]) {
-      await expect(page.locator('#intro-title')).toHaveText(MINIGAMES.pinball);
+      await expect(page.locator('#intro-title')).toHaveText(MINIGAMES.safari);
       await expect(page.locator('#vote-panel')).toBeHidden();
     }
+    await expect(host.locator('#intro-help kbd')).toHaveText(['Space', 'Space']);
+    await expect(guest.locator('#intro-help kbd')).toHaveText(['Snap', 'Whistle']);
+    await expect(guest.locator('#skip-intro')).toBeInViewport({ ratio: 1 });
   } finally {
     await browser.close();
   }
@@ -138,6 +150,7 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
 
     await late.goto(invite);
     await late.locator('#nickname').fill('Iris');
+    await guest.locator('#touch-toggle').click();
     await host.locator('#start-button').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
     await expect(audio(host)).toHaveAttribute('src', /samurai-x/);
@@ -147,7 +160,9 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await expect(host.locator('#phase-label')).not.toHaveAttribute('data-phase', 'gameVote');
     expect(await host.locator('#vote-panel').isVisible()).toBe(false);
     await expect(host.locator('#round-label')).toHaveText('Round 1 · Courtyard');
-    await expect(guest.locator('#intro-help')).toContainText('joystick');
+    await expect(guest.locator('#intro-help .guide-joystick')).toBeVisible();
+    await expect(host.locator('#intro-help .guide-move')).toHaveAccessibleName('WASD or arrow keys');
+    await expect(host.locator('#intro-help .guide-goal')).toContainText('last player');
     await expect(audio(host)).toHaveAttribute('src', /ghost-fighter/);
     await expect(guest.locator('#music-song option:checked')).toHaveText('Auto · Ghost Fighter');
     await host.locator('#skip-intro').click();
@@ -215,7 +230,9 @@ test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obey
     await host.locator('[data-choice=pattern]').tap();
     await expect(host.locator('[data-choice=pattern]')).toHaveAttribute('aria-pressed', 'true');
     await expect(guest.locator('[data-choice=pattern]')).toContainText('1 vote');
-    await expect(host.locator('#intro-help')).toContainText('arrow keys');
+    await expect(host.locator('#intro-help .guide-joystick')).toBeVisible();
+    await expect(host.locator('#intro-help kbd')).toHaveText('Finish shape');
+    await expect(guest.locator('#intro-help .guide-keys kbd')).toHaveText('Enter');
     await expect(guest.locator('#skip-all')).toBeHidden();
     await host.locator('#skip-all').tap();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');

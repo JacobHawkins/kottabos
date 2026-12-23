@@ -10,11 +10,9 @@ import { drawHeist, markHeistPlayer } from './heist-view.js';
 import { drawGhosts } from './ghosts-view.js';
 import { drawStack } from './stack-view.js';
 import { drawEcho } from './echo-view.js';
-import { drawMoon, moonControls } from './moon-view.js';
 import { drawDive } from './dive-view.js';
 import { drawPatch } from './patch-view.js';
 import { drawSafari } from './safari-view.js';
-import { drawPinball } from './pinball-view.js';
 
 import { drawPattern } from './pattern-view.js';
 import { inArcade, runnerCue } from '../shared/arcade.js';
@@ -35,8 +33,8 @@ import tiles from './assets/pixel/tiles.png';
 
 const PADDING = 48;
 // These games paint their own players instead of the shared walking sprites.
-const boards = { stack: drawStack, echo: drawEcho, moon: drawMoon, dive: drawDive,
-  patch: drawPatch, safari: drawSafari, pinball: drawPinball };
+const boards = { stack: drawStack, echo: drawEcho, dive: drawDive,
+  patch: drawPatch, safari: drawSafari };
 const toColor = (color) => Number.parseInt(color.replace('#', ''), 16);
 
 function createCharacter(scene, seat) {
@@ -76,11 +74,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       this.board = this.add.graphics();
       this.aim = rockControls(this.game.canvas, session, PADDING);
       this.wind = fuseControls(this.game.canvas, session, PADDING);
-      this.launch = moonControls(this.game.canvas, session, PADDING);
       this.events.once('shutdown', () => {
         this.aim.destroy();
         this.wind.destroy();
-        this.launch.destroy();
       });
       this.projectiles = this.add.graphics().setDepth(2000);
       this.ropeLayer = this.add.graphics();
@@ -164,13 +160,13 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         // Drive both timing cues from the same frame, including between patches.
         const me = state.players[session.playerId];
         if (state.gameId === 'runner' && cue && !cue.hidden) {
-          const instruction = runnerCue(state, arcadeNow, me);
+          const instruction = runnerCue(state, arcadeNow, me, controls.touchEnabled);
           if (cue.textContent !== instruction) {
             cue.textContent = instruction;
             cue.dataset.ready = String(instruction.includes('NOW!'));
           }
         }
-        this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow, me));
+        this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow, me, controls.touchEnabled));
         drawArcade(graphics, state, arcadeNow, session.playerId);
       } else if (rope) drawCourt(graphics, this.ropeLayer, state, now, prompt);
       else if (field && state.gameId === 'territory') drawTerritory(graphics, state, PADDING);
@@ -329,7 +325,6 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
     destroy: () => {
       scene?.aim?.destroy();
       scene?.wind?.destroy();
-      scene?.launch?.destroy();
       resizeObserver.disconnect();
       game.destroy(true);
     },

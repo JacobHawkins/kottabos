@@ -19,6 +19,7 @@ async function until(predicate, message, timeout = 6000) {
 
 function observe(room) {
   room.onMessage('welcome', () => {});
+  room.onMessage('roundRecord', () => {});
   room.onMessage('notice', () => {});
   room.onError(() => {});
   room.onLeave(() => {});

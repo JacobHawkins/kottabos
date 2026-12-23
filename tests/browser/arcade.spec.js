@@ -19,7 +19,7 @@ for (const [gameId, title] of Object.entries(games)) {
       const id = await page.locator('.local-player').getAttribute('data-player-id');
       for (let i = 0; i < 3; i++) {
         const room = await new Client(baseURL).joinById(code, { name: `Bot ${i}` });
-        for (const type of ['welcome', 'notice', 'pong']) room.onMessage(type, () => {});
+        for (const type of ['welcome', 'notice', 'pong', 'roundRecord']) room.onMessage(type, () => {});
         bots.push(room);
       }
       const state = () => bots[0].state;

@@ -11,7 +11,7 @@ export async function createAppServer({
   host = '127.0.0.1',
   reconnectionSeconds = 120,
   countdownMs = 3000,
-  introMs, resultsMs, voteMs,
+  introMs, resultsMs, voteMs, leaderboardMs,
   maxRooms = 4,
   allowedOrigin = '',
   revision,
@@ -24,7 +24,7 @@ export async function createAppServer({
   if (!Number.isFinite(countdownMs) || countdownMs < 0) {
     throw new Error('Invalid countdown timing configuration.');
   }
-  for (const duration of [introMs, voteMs, resultsMs]) {
+  for (const duration of [introMs, voteMs, resultsMs, leaderboardMs]) {
     if (duration !== undefined && (!Number.isFinite(duration) || duration <= 0)) throw new Error('Invalid intermission duration.');
   }
   const instanceId = randomUUID();
@@ -75,7 +75,7 @@ export async function createAppServer({
     devMode: false,
   });
   gameServer.define('party', createPartyRoomClass({
-    rooms, instanceId, reconnectionSeconds, countdownMs, introMs, resultsMs, voteMs, maxRooms, log: log || (() => {}),
+    rooms, instanceId, reconnectionSeconds, countdownMs, introMs, resultsMs, voteMs, leaderboardMs, maxRooms, log: log || (() => {}),
   }));
   let closed = false;
   return {

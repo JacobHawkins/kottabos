@@ -37,8 +37,6 @@ export const PlayerState = schema({
   haul: t.uint8().default(0),
   diveVote: t.uint8().default(0),
   diveStatus: t.string().default(''),
-  aimX: t.number().default(0),
-  aimY: t.number().default(0),
   hearts: t.uint8().default(0),
   tower: t.array(StackRoom),
   centered: t.uint8().default(0),
@@ -74,7 +72,7 @@ export const EntityState = schema({
 
 export const Standing = schema({
   id: t.string(), name: t.string(), color: t.string(), place: t.number(),
-  outcome: t.string(), points: t.number(),
+  outcome: t.string(), points: t.number(), gained: t.number(),
 }, 'Standing');
 
 export const PatternAttempt = schema({
@@ -144,9 +142,6 @@ export const PartyState = schema({
   stackRoom: t.uint8().default(0),
   patchIndex: t.uint8().default(0),
   patchKind: t.uint8().default(0),
-  moonLaunch: t.uint8().default(0),
-  moonOrbit: t.uint8().default(1),
-  moonPilotId: t.string().default(''),
   gameEndsMs: t.number().default(0),
   cellSize: t.number().default(VILLAGE.tileSize),
   laneCount: t.uint8().default(0),

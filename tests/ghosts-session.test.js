@@ -19,6 +19,8 @@ test('Ghostlight Guild restores the hunt, shares a win and admits a spectator on
   function observe(peer) {
     members.push(peer);
     for (const type of ['welcome', 'notice', 'pong']) peer.onMessage(type, () => {});
+    peer.records = [];
+    peer.onMessage('roundRecord', record => peer.records.push(record));
     return peer;
   }
   t.after(async () => {
@@ -96,6 +98,9 @@ test('Ghostlight Guild restores the hunt, shares a win and admits a spectator on
     assert.equal(peer.state.players.get(observer.id).score, 0);
   }
 
+  assert.equal(late.records.length, 0, 'a spectator does not get a personal award');
+  assert.deepEqual(back.records.map(r => [r.playerId, r.points, r.place, r.players, r.won, r.tied]),
+    [[b.id, 3, 0, 2, true, false]], 'a co-op win is distinct from a tie');
   room.setTimestep(dt => room.simulate(dt), STEP_MS);
   await startHunt(late, 2);
   assert.ok(host.state.players.get(observer.id).participating);
@@ -105,6 +110,7 @@ test('Ghostlight Guild restores the hunt, shares a win and admits a spectator on
   await until(() => late.state.round === 2 && late.state.phase === 'results', 'new teammate sees midnight');
   assert.equal(late.state.winnerIds.length, 0);
   assert.equal(late.state.standings.length, 3);
+  assert.deepEqual(late.records.map(r => [r.points, r.players, r.won, r.tied]), [[1, 3, false, false]]);
   for (const row of late.state.standings) {
     assert.match(row.outcome, /Team loss/);
     assert.equal(row.points, 1);

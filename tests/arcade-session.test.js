@@ -12,6 +12,8 @@ async function until(check, timeout = 4000) {
 }
 function observe(room) {
   for (const type of ['welcome', 'notice', 'pong']) room.onMessage(type, () => {});
+  room.records = [];
+  room.onMessage('roundRecord', record => room.records.push(record));
   return room;
 }
 
@@ -57,7 +59,7 @@ test('Last Ferry sends tickets only to their owner and restores the latest pick 
   assert.deepEqual(fromHost, []);
 });
 
-test('eleven rounds include both arcade games, synchronize state, recover identity and award each round once', async t => {
+test('voting pauses after rounds five and ten, with personal records and an early restart only for the host', async t => {
   const server = await createAppServer({ port: 0, countdownMs: 100, voteMs: 240, introMs: 140, resultsMs: 240, log: false });
   await server.listen();
   const client = new Client(`http://127.0.0.1:${server.httpServer.address().port}`);
@@ -70,6 +72,7 @@ test('eleven rounds include both arcade games, synchronize state, recover identi
   const selection = ['windup', 'runner'];
   host.send('start');
   const totals = new Map([...state.players.keys()].map(id => [id, 0]));
+  const previous = new Map();
   for (let n = 1; n <= 11; n++) {
     await until(() => state.phase === 'gameVote');
     guest.send('vote', { phase: 'gameVote', round: state.round, choice: selection[(n - 1) % 2] });
@@ -98,6 +101,28 @@ test('eleven rounds include both arcade games, synchronize state, recover identi
     for (const p of state.players.values()) {
       totals.set(p.id, totals.get(p.id) + p.roundPoints);
       assert.equal(p.score, totals.get(p.id)); assert.equal(p.sessionPoints, p.score);
+    }
+    await until(() => host.records.length === n && guest.records.length === n);
+    assert.equal(host.records.at(-1).playerId, state.hostId);
+    assert.equal(guest.records.at(-1).playerId, guestId);
+    assert.equal(guest.records.at(-1).round, n);
+    assert.equal(host.records.at(-1).points, state.players.get(state.hostId).roundPoints);
+    if (n === 5 || n === 10) {
+      await until(() => host.state.phase === 'leaderboard' && guest.state.phase === 'leaderboard');
+      assert.ok(state.phaseEndsAt - Date.now() > 118_000 && state.phaseEndsAt - Date.now() <= 120_000);
+      assert.deepEqual(host.state.standings.toJSON(), guest.state.standings.toJSON());
+      for (const row of guest.state.standings) {
+        assert.equal(row.points, totals.get(row.id));
+        assert.equal(row.gained, row.points - (previous.get(row.id) ?? 0));
+        previous.set(row.id, row.points);
+      }
+      guest.send('continue', n);
+      host.send('continue', n - 1);
+      guest.send('vote', { phase: 'leaderboard', round: n, choice: 'platform' });
+      await delay(100);
+      assert.equal(state.phase, 'leaderboard');
+      host.send('continue', n);
+      host.send('continue', n);
     }
   }
   await until(() => host.state.phase === 'results' && guest.state.phase === 'results');
@@ -141,16 +166,16 @@ test('a late vote cannot change a timed winner and the first valid pick breaks a
   assert.equal(state.phase, 'gameVote');
   guest.send('vote', { ...ballot('brink'), round: 0 });
   guest.send('vote', ballot('invalid'));
-  guest.send('vote', ballot('moon'));
+  guest.send('vote', ballot('dive'));
   guest.send('vote', ballot('echo'));
   await until(() => host.state.sessionRound === 2 && guest.state.sessionRound === 2);
-  assert.equal(host.state.gameId, 'moon');
-  assert.equal(guest.state.gameId, 'moon');
+  assert.equal(host.state.gameId, 'dive');
+  assert.equal(guest.state.gameId, 'dive');
   assert.equal(host.state.players.get(state.hostId).sessionPoints, 1);
 });
 
 test('only the lobby host sets game selection; sequential wraps, replays restart, and random skips the game ballot', async t => {
-  const server = await createAppServer({ port: 0, countdownMs: 50, voteMs: 100, introMs: 100, resultsMs: 100, log: false });
+  const server = await createAppServer({ port: 0, countdownMs: 50, voteMs: 100, introMs: 100, resultsMs: 100, leaderboardMs: 180, log: false });
   await server.listen();
   const client = new Client('http://127.0.0.1:' + server.httpServer.address().port);
   const host = observe(await client.create('party', { name: 'Host' }));
@@ -180,6 +205,11 @@ test('only the lobby host sets game selection; sequential wraps, replays restart
     }
     for (let tick = 0; state.phase === 'playing' && tick < 2700; tick++) room.step();
     assert.equal(state.phase, 'results');
+    if ((index + 1) % 5 === 0) {
+      await until(() => guest.state.phase === 'leaderboard');
+      assert.equal(guest.state.sessionRound, index + 1);
+      assert.equal(guest.state.standings.length, 2);
+    }
   }
   host.send('stop');
   await until(() => state.phase === 'final');
@@ -203,7 +233,12 @@ test('only the lobby host sets game selection; sequential wraps, replays restart
     guest.send('start');
     await until(() => !['lobby', 'waiting'].includes(state.phase));
     assert.equal(state.phase, 'intro', 'random selection goes straight to instructions');
-    await until(() => state.phase === 'playing');
-    assert.ok(order.includes(state.gameId));
+    for (let n = 1; n <= 6; n++) {
+      await until(() => state.phase === 'playing' && state.sessionRound === n);
+      assert.ok(order.includes(state.gameId));
+      for (let tick = 0; state.phase === 'playing' && tick < 2700; tick++) room.step();
+      assert.equal(state.phase, 'results');
+      if (n === 5) await until(() => peer.state.phase === 'leaderboard');
+    }
   } finally { await peer.leave(); }
 });

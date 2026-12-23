@@ -143,7 +143,7 @@ for (const [gameId, play] of Object.entries({ maze, territory, bites, ghosts }))
       await page.locator('#create-party').tap();
       await expect(page.locator('#start-button')).toBeVisible();
       room = await new Client(baseURL).joinById(await page.locator('#party-code').innerText(), { name: 'Guide' });
-      for (const message of ['welcome', 'notice', 'pong']) room.onMessage(message, () => {});
+      for (const message of ['welcome', 'notice', 'pong', 'roundRecord']) room.onMessage(message, () => {});
       await page.locator('#start-button').tap();
       await page.locator('[data-choice="' + gameId + '"]').tap();
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');

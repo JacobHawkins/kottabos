@@ -70,7 +70,7 @@ test('Echo plays a single note per beat, gives ghosts a soft echo and respects m
   cue(4, 3);
   music.playFruit(2);
   assert.deepEqual(sounds, [523, 523, 392, 392, 659]);
-  show('intro', 'moon');
+  show('intro', 'dive');
   assert.deepEqual(levels, [.18, 1]);
 });
 
@@ -81,8 +81,8 @@ test('each game loops uninterrupted through results, voting and waiting until an
     pattern: 'zelda-deku', rocket: 'dragon-ball-z', maze: 'DK-Racing', territory: 'hunter-x-hunter',
     bites: 'dk-walrus', brink: 'smash-yoshi',
     fuse: 'DK-Racing', ferry: 'dk-walrus', heist: 'zelda-deku',
-    stack: 'banjo-peak', echo: 'smash-yoshi', moon: 'dragon-ball-z',
-    dive: 'dk-walrus', patch: 'Mario-Castle', safari: 'hunter-x-hunter', pinball: 'full-metal',
+    stack: 'banjo-peak', echo: 'smash-yoshi',
+    dive: 'dk-walrus', patch: 'Mario-Castle', safari: 'hunter-x-hunter',
     ghosts: 'ghost-fighter',
   };
   assert.equal(audio.loop, true);
@@ -110,13 +110,13 @@ test('each game loops uninterrupted through results, voting and waiting until an
   assert.equal(audio.src, undefined);
 });
 
-test('only the final leaderboard defaults to Last Light, including when the host ends a game early', t => {
+test('both leaderboards default to Last Light, including when the host ends a game early', t => {
   const { audio, select, show } = browser(t)();
   show('playing', 'brink');
   show('results', 'brink');
   assert.ok(audio.src.endsWith('/smash-yoshi.mp3'));
-  for (let i = 0; i < 2; i++) {
-    show('final', 'brink');
+  for (const phase of ['leaderboard', 'final']) {
+    show(phase, 'brink');
     assert.equal(select.options[0].text, 'Auto · Last Light');
     assert.equal(select.value, 'auto');
     assert.ok(audio.src.endsWith('/brink.wav'));
@@ -173,8 +173,8 @@ test('games sharing a song keep independent overrides across rejoin', t => {
   const openPage = browser(t);
   const page = openPage();
   for (const [game, original] of [['fuse', 'maze'], ['ferry', 'bites'], ['heist', 'pattern'],
-    ['stack', 'runner'], ['echo', 'brink'], ['moon', 'rocket'], ['dive', 'bites'],
-    ['patch', 'rope'], ['safari', 'territory'], ['pinball', 'windup'], ['ghosts', 'platform']]) {
+    ['stack', 'runner'], ['echo', 'brink'], ['dive', 'bites'],
+    ['patch', 'rope'], ['safari', 'territory'], ['ghosts', 'platform']]) {
     page.show('intro', game);
     const song = page.audio.src;
     page.choose('castle');

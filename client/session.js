@@ -81,8 +81,8 @@ function readSaved() {
 }
 
 export class PartySession {
-  constructor({ onState, onStatus, onNotice, onReset }) {
-    this.callbacks = { onState, onStatus, onNotice, onReset };
+  constructor({ onState, onStatus, onNotice, onReset, onRound }) {
+    this.callbacks = { onState, onStatus, onNotice, onReset, onRound };
     this.operation = null;
     this.room = null;
     this.state = null;
@@ -341,6 +341,9 @@ export class PartySession {
       this.callbacks.onState(this.state);
     };
     listen(room.onStateChange, update);
+    this.cleanups.push(room.onMessage('roundRecord', record => {
+      if (current() && record.playerId === this.playerId) this.callbacks.onRound?.(record);
+    }));
     this.cleanups.push(room.onMessage('ferryChoice', (ticket) => {
       if (current()) this.ticket = ticket;
     }));

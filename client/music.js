@@ -37,17 +37,15 @@ const DEFAULTS = {
   heist: 'zelda-deku',
   stack: 'banjo-peak',
   echo: 'smash-yoshi',
-  moon: 'dragon-ball-z',
   dive: 'dk-walrus',
   patch: 'castle',
   safari: 'hunter-x-hunter',
-  pinball: 'full-metal',
   ghosts: 'ghost-fighter',
 };
 
 function musicScene(state) {
   if (!state) return null;
-  if (state.phase === 'final') return 'leaderboard';
+  if (state.phase === 'leaderboard' || state.phase === 'final') return 'leaderboard';
   // The server keeps the previous game ID until the next round starts.
   // Before round one the ID is just a placeholder, even on a fresh connection.
   if (state.phase === 'lobby' || (['gameVote', 'waiting'].includes(state.phase) && !state.sessionRound)) return 'lobby';

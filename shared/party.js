@@ -2,8 +2,8 @@ const freeForAll = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump
   windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern',
   rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt', brink: 'Brink',
   fuse: 'Pass the Fuse', ferry: 'Last Ferry', heist: 'Lighthouse Heist',
-  stack: 'Stack Shack', echo: 'Echo Orchard', moon: 'Moonshot',
-  dive: 'Deep Dive', patch: 'Patchwork Panic', safari: 'Shutter Safari', pinball: 'Pinball Panic' });
+  stack: 'Stack Shack', echo: 'Echo Orchard',
+  dive: 'Deep Dive', patch: 'Patchwork Panic', safari: 'Shutter Safari' });
 
 const coOp = Object.freeze({ ghosts: 'Ghostlight Guild' });
 export const GAME_CATEGORIES = Object.freeze({ 'Free-for-all': freeForAll, 'Co-op': coOp });
@@ -12,6 +12,8 @@ export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
 export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
 export const INTRO_MS = 8000;
 export const RESULTS_MS = 6000;
+export const LEADERBOARD_INTERVAL = 5;
+export const LEADERBOARD_MS = 120_000;
 export const VOTE_MS = 5000;
 export const DISBAND_CODE = 4012;
 export const KICK_CODE = 4011;
@@ -29,8 +31,8 @@ export function canMoveInParty(phase, player, gameId, elapsedMs = 0) {
   if (phase === 'lobby') return true;
   if (phase !== 'playing' || !player.participating) return false;
   if (gameId === 'runner') return !player.alive;
-  if (!player.alive || ['rope', 'windup', 'rocket', 'ferry', 'stack', 'echo', 'moon',
-    'dive', 'patch', 'safari', 'pinball'].includes(gameId)) return false;
+  if (!player.alive || ['rope', 'windup', 'rocket', 'ferry', 'stack', 'echo',
+    'dive', 'patch', 'safari'].includes(gameId)) return false;
   if (gameId === 'maze') return player.finishedAtMs < 0 && player.stunnedUntilMs <= elapsedMs;
   return gameId !== 'pattern' || !player.traceDone;
 }

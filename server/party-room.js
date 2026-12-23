@@ -4,7 +4,10 @@ import { Room, ServerError } from '@colyseus/core';
 import { PartyState, PlayerState, Standing } from './state.js';
 import { MAX_PLAYERS, PATCH_HZ, PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
 import { normalizeInput } from '../shared/movement.js';
-import { canChooseColor, canMoveInParty, isCoop, KICK_CODE, DISBAND_CODE, GAME_CHOICES, GAME_SELECTION, INTRO_MS, RESULTS_MS, VOTE_MS } from '../shared/party.js';
+import {
+  canChooseColor, canMoveInParty, isCoop, KICK_CODE, DISBAND_CODE, GAME_CHOICES, GAME_SELECTION,
+  INTRO_MS, RESULTS_MS, VOTE_MS, LEADERBOARD_INTERVAL, LEADERBOARD_MS,
+} from '../shared/party.js';
 import { games } from './minigames/index.js';
 import { openVillage, placeInLobby, updateVillage } from './lobby.js';
 import { winningChoice } from './voting.js';
@@ -29,7 +32,10 @@ export function validateName(value) {
 }
 
 // Capture trusted server configuration, never merge it with client join options.
-export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, countdownMs, voteMs = VOTE_MS, introMs = INTRO_MS, resultsMs = RESULTS_MS, maxRooms = 4, log }) {
+export function createPartyRoomClass({
+  rooms, instanceId, reconnectionSeconds, countdownMs, voteMs = VOTE_MS, introMs = INTRO_MS,
+  resultsMs = RESULTS_MS, leaderboardMs = LEADERBOARD_MS, maxRooms = 4, log,
+}) {
   return class PartyRoom extends Room {
     onCreate(options) {
       // Check and reserve synchronously so concurrent matchmaking requests
@@ -45,6 +51,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       this.seatReservationTimeout = 15;
       this.state = new PartyState({ code: this.roomId });
       this.inputState = new Map();
+      this.lastResults = new Map();
       this.recoveryReservations = new Map();
       this.accumulator = 0;
       this.roundGame = null;
@@ -70,6 +77,9 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         player.color = color;
       });
       this.onMessage('stop', client => this.endSession(client));
+      this.onMessage('continue', (client, round) => {
+        if (this.isHost(client) && this.state.phase === 'leaderboard' && round === this.state.round) this.selectNextGame();
+      });
       this.onMessage('returnLobby', client => this.returnToLobby(client));
       this.onMessage('disband', client => {
         if (!this.isHost(client) || this.state.phase !== 'final') return;
@@ -172,6 +182,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const departing = this.state.players.get(id);
       if (departing && this.sessionMembers?.has(id)) this.rememberMember(departing);
       this.state.players.delete(id);
+      this.lastResults.delete(id);
       this.inputState.delete(id);
       this.recoveryReservations.delete(id);
       this.transferHost();
@@ -203,7 +214,23 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
 
     sendWelcome(client) {
       client.send('welcome', { playerId: client.userData.playerId, reconnectionSeconds, instanceId });
+      const record = this.lastResults.get(client.userData.playerId);
+      if (record) client.send('roundRecord', record);
       this.sendPrivateProgress(client);
+    }
+
+    // A reserved player can finish the current game but cannot enter the next
+    // one until they reconnect. Only the last award is needed for recovery.
+    sendRoundRecords(playedAt) {
+      const { round, sessionRound, gameId, standings, winnerIds } = this.state;
+      const awarded = standings.filter(row => row.points > 0);
+      for (const { id, points, place } of awarded) {
+        const won = winnerIds.includes(id);
+        const record = { playerId: id, round, sessionRound, gameId, playedAt, points, place,
+          players: awarded.length, won, tied: won && !isCoop(gameId) && winnerIds.length > 1 };
+        this.lastResults.set(id, record);
+        this.clients.find(peer => peer.userData?.playerId === id)?.send('roundRecord', record);
+      }
     }
 
     // Restore only the caller's unfinished picks. Everyone sees them at reveal.
@@ -375,11 +402,11 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
     }
 
     rememberMember({ id, name, color, sessionPoints }) {
-      this.sessionMembers.set(id, { id, name, color, points: sessionPoints });
+      const previous = this.sessionMembers.get(id)?.previous ?? 0;
+      this.sessionMembers.set(id, { id, name, color, points: sessionPoints, previous });
     }
 
-    endSession(client) {
-      if (!this.isHost(client) || ['lobby', 'final'].includes(this.state.phase)) return;
+    showLeaderboard(phase, deadline) {
       for (const p of this.state.players.values()) {
         if (this.sessionMembers.has(p.id)) this.rememberMember(p);
         this.clearInputs(p.id);
@@ -389,12 +416,19 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       let place = 1;
       members.forEach((member, i) => {
         if (i && member.points !== members[i - 1].points) place = i + 1;
-        this.state.standings.push(new Standing({ ...member, place, outcome: '' }));
+        const { id, name, color, points, previous } = member;
+        this.state.standings.push(new Standing({ id, name, color, points, place, outcome: '', gained: points - previous }));
+        member.previous = points;
       });
-      this.sessionMembers = null;
       this.roundGame = null;
-      this.state.phaseEndsAt = 0;
-      this.state.phase = 'final';
+      this.state.phaseEndsAt = deadline;
+      this.state.phase = phase;
+    }
+
+    endSession(client) {
+      if (!this.isHost(client) || ['lobby', 'final'].includes(this.state.phase)) return;
+      this.showLeaderboard('final', 0);
+      this.sessionMembers = null;
     }
 
     returnToLobby(client) {
@@ -465,7 +499,11 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
       const now = Date.now();
       this.state.serverTime = now;
       this.state.tick += 1;
-      if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) this.selectNextGame();
+      if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) {
+        if (this.state.sessionRound % LEADERBOARD_INTERVAL === 0) this.showLeaderboard('leaderboard', now + leaderboardMs);
+        else this.selectNextGame();
+      }
+      if (this.state.phase === 'leaderboard' && now >= this.state.phaseEndsAt) this.selectNextGame();
       if (this.state.phase === 'gameVote' && this.state.phaseEndsAt && now >= this.state.phaseEndsAt) this.closeGameVote();
       if (this.state.phase === 'waiting' && this.connectedCount() >= 2) this.startRound();
       if (this.state.phase === 'intro') {
@@ -511,6 +549,7 @@ export function createPartyRoomClass({ rooms, instanceId, reconnectionSeconds, c
         this.clearInputs(player.id);
       }
       this.publishStandings(result);
+      this.sendRoundRecords(now);
       log('results', this.roomId, this.state.round, result.reason);
     }
   };
