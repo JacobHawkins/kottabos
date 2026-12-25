@@ -3,6 +3,8 @@ import { BITES } from '../../shared/bites.js';
 import { prepareField, advanceField } from './field.js';
 import { entity, rankedResult, removeEntity } from './arcade-common.js';
 
+export { punch as act } from './field.js';
+
 function weightedKind(pick) {
   const roll = pick(100);
   return roll < 70 ? 'crumb' : roll < 93 ? 'berry' : 'firefly';

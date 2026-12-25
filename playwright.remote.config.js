@@ -7,7 +7,8 @@ export default defineConfig({
   testMatch: ['production.spec.js', 'twelve-player.spec.js', 'session-options.spec.js'],
   grep: /Chrome\/Edge invitation|twelve-player party|disband returns every player home/,
   timeout: 150_000,
-  expect: { timeout: 30_000 },
+  // A full vote, instruction screen and countdown take 32 seconds.
+  expect: { timeout: 40_000 },
   workers: 1,
   retries: 0,
   reporter: 'list',

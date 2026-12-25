@@ -2,6 +2,8 @@ import { STEP_MS } from '../shared/constants.js';
 import { movePlayer, normalizeInput } from '../shared/movement.js';
 import { canMoveInParty } from '../shared/party.js';
 import { arenaFor, PAINT_SPEED } from '../shared/arena.js';
+import { isPunchGame, punchAction } from '../shared/field.js';
+import { GamepadInput } from './gamepad.js';
 import { moveVillage } from '../shared/lobby.js';
 import { moveBrink, movePlatform } from '../shared/brink.js';
 import { moveFuse } from '../shared/fuse.js';
@@ -22,8 +24,13 @@ export function joystickDirection(x, y, radius) {
 
 // One controller for the page lifetime, independent of reconnecting Room objects.
 export class Controls {
-  constructor(session, { joystick, toggle, panel, hint, arena, actionButton, secondaryButton } = {}) {
+  constructor(session, { joystick, toggle, panel, hint, arena, actionButton, secondaryButton, onPadButton } = {}) {
     this.session = session;
+    this.gamepad = new GamepadInput();
+    this.onPadButton = onPadButton;
+    this.usingPad = false;
+    this.padConnected = false;
+    this.pad = null;
     this.keys = new Set();
     this.pending = [];
     this.sequence = 0;
@@ -55,7 +62,9 @@ export class Controls {
     const secondaryAction = () => this.arcadeAction(this.session.state?.gameId === 'rocket' ? 'right' : 'duck');
     secondaryButton?.addEventListener('pointerdown', event => { if (event.button === 0) secondaryAction(); });
     secondaryButton?.addEventListener('click', event => { if (event.detail === 0) secondaryAction(); });
+    window.addEventListener('pointerdown', () => { this.usingPad = false; }, true);
     window.addEventListener('keydown', (event) => {
+      this.usingPad = false;
       const runner = inArcade(this.session.state) && this.session.state.gameId === 'runner';
       const editing = event.target.closest?.('input,textarea,select,a,[contenteditable=true]');
       if (this.session.state?.gameId === 'rocket' && this.session.state.phase === 'playing' && !editing) {
@@ -84,7 +93,8 @@ export class Controls {
       }
       const actionKey = event.code === 'Space' || event.key === 'Enter' &&
         (event.target === actionButton || event.target === secondaryButton);
-      if (actionKey && (inRopeArena(this.session.state) || inArcade(this.session.state)) && this.session.state.phase === 'playing') {
+      if (actionKey && (inRopeArena(this.session.state) || inArcade(this.session.state) ||
+          isPunchGame(this.session.state?.gameId)) && this.session.state.phase === 'playing') {
         if (event.target !== actionButton && event.target !== secondaryButton && event.target.closest?.('input,textarea,select,button,a,[contenteditable=true]')) return;
         event.preventDefault();
         if (!event.repeat) {
@@ -94,7 +104,7 @@ export class Controls {
         return;
       }
       if (!MOVEMENT_KEYS.has(event.code) || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable) return;
-      if (this.canMove()) {
+      if (this.canSteer()) {
         event.preventDefault();
         // A held key can keep auto-repeating after travel cleared movement.
         if (this.phase !== 'lobby' || !event.repeat) this.keys.add(event.code);
@@ -105,7 +115,8 @@ export class Controls {
           !event.target.closest?.('input,textarea,select,a,[contenteditable=true]')) event.preventDefault();
       this.keys.delete(event.code);
     });
-    window.addEventListener('blur', () => this.clear());
+    window.addEventListener('blur', () => { this.blurred = true; this.clear(); });
+    window.addEventListener('focus', () => { this.blurred = false; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); });
     window.addEventListener('pagehide', () => this.clear());
     window.addEventListener('resize', () => this.clear());
@@ -134,7 +145,7 @@ export class Controls {
       this.renderTouch();
     });
     this.joystick.addEventListener('pointerdown', (event) => {
-      if (!this.touchEnabled || !this.canMove() || this.pointerId !== null || event.button !== 0) return;
+      if (!this.touchEnabled || !this.canSteer() || this.pointerId !== null || event.button !== 0) return;
       event.preventDefault();
       this.pointerId = event.pointerId;
       // Capture first: no movement is accepted if the browser cannot own the drag.
@@ -146,7 +157,7 @@ export class Controls {
     this.joystick.addEventListener('pointermove', (event) => {
       if (event.pointerId !== this.pointerId) return;
       event.preventDefault();
-      if (!this.canMove() || event.buttons === 0) this.releaseTouch();
+      if (!this.canSteer() || event.buttons === 0) this.releaseTouch();
       else this.moveTouch(event);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -182,15 +193,24 @@ export class Controls {
     this.panel.hidden = !this.touchEnabled;
     this.toggle.setAttribute('aria-pressed', String(this.touchEnabled));
     this.toggle.textContent = `Touch controls: ${this.touchEnabled ? 'on' : 'off'}`;
-    this.joystick.setAttribute('aria-disabled', String(!this.canMove()));
+    this.joystick.setAttribute('aria-disabled', String(!this.canSteer()));
     const autoRun = this.session.state?.phase === 'playing' && this.session.state?.gameId === 'runner' && this.me?.alive;
-    this.hint.textContent = this.canMove() ? 'Drag to move. Release to stop.'
+    this.hint.textContent = this.stunned ? 'Stunned! Keep steering to move when you recover.'
+      : this.canMove() ? 'Drag to move. Release to stop.'
       : this.session.connection !== 'connected' ? 'Movement pauses while reconnecting.'
         : autoRun ? 'You run automatically. Use Jump and Duck.'
         : this.session.state?.phase === 'countdown' ? 'Get ready to move.' : 'Movement is off while you spectate or wait.';
   }
 
   get me() { return this.session.state?.players[this.session.playerId]; }
+  get device() { return this.usingPad ? 'gamepad' : this.touchEnabled ? 'touch' : 'keyboard'; }
+  get stunned() {
+    const state = this.session.state;
+    return isPunchGame(state?.gameId) && state.phase === 'playing' && this.session.connection === 'connected' &&
+      this.me?.connected && this.me.participating && this.me.alive && this.me.stunnedUntilMs > state.roundElapsedMs;
+  }
+  // A short stun pauses movement without making a player lift their thumb.
+  canSteer() { return this.canMove() || this.stunned; }
   canMove() {
     const state = this.session.state;
     return this.session.connection === 'connected' && canMoveInParty(state?.phase, this.me, state?.gameId, state?.roundElapsedMs);
@@ -205,6 +225,10 @@ export class Controls {
 
   primaryAction() {
     if (inRopeArena(this.session.state)) this.ropeAction();
+    else if (isPunchGame(this.session.state?.gameId)) {
+      const input = punchAction(this.session.state, this.me);
+      if (input && this.session.connection === 'connected') this.session.send('action', input);
+    }
     else {
       const action = { rocket: 'left', runner: this.me?.alive ? 'jump' : 'speed' }[this.session.state?.gameId];
       if (action) this.arcadeAction(action);
@@ -273,12 +297,49 @@ export class Controls {
   }
   direction() {
     return normalizeInput({
-      x: this.touch.x + Number(this.keys.has('KeyD') || this.keys.has('ArrowRight')) - Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')),
-      y: this.touch.y + Number(this.keys.has('KeyS') || this.keys.has('ArrowDown')) - Number(this.keys.has('KeyW') || this.keys.has('ArrowUp')),
+      x: (this.pad?.x || 0) + this.touch.x + Number(this.keys.has('KeyD') || this.keys.has('ArrowRight')) - Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')),
+      y: (this.pad?.y || 0) + this.touch.y + Number(this.keys.has('KeyS') || this.keys.has('ArrowDown')) - Number(this.keys.has('KeyW') || this.keys.has('ArrowUp')),
     });
   }
 
+  pollGamepad() {
+    const state = this.session.state;
+    if (!state || this.session.connection !== 'connected' || this.blurred || document.hidden ||
+        (this.padConnected && document.querySelector?.(':is(dialog[open], :popover-open)'))) {
+      if (this.pad) this.gamepad.reset();
+      this.pad = null;
+      return;
+    }
+    const pad = this.gamepad.poll();
+    if (!pad.connected) {
+      this.pad = null;
+      this.padConnected = false;
+      this.usingPad = false;
+      return;
+    }
+    if (!this.padConnected || pad.pressed.size || pad.x || pad.y) this.usingPad = true;
+    this.padConnected = true;
+    this.pad = pad;
+    if (!pad.pressed.size || !this.me?.connected) return;
+    const { pressed } = pad;
+    if (state.phase !== 'playing') return this.onPadButton?.(pressed);
+    if (!this.me.participating) return;
+    // The two shoulders alternate fuel. Face buttons are edge-triggered
+    // even in Wind-up Rally, so holding one never produces extra taps.
+    if (state.gameId === 'rocket') {
+      if (pressed.has(4)) this.arcadeAction('left');
+      else if (pressed.has(5)) this.arcadeAction('right');
+    } else if (state.gameId === 'runner' && this.me.alive && pressed.has(1)) this.arcadeAction('duck');
+    else if (state.gameId === 'windup' && pressed.has(0)) this.arcadeAction('wind');
+    else if (state.gameId === 'pattern' && pressed.has(0)) this.finishShape();
+    else if (inRopeArena(state) || isPunchGame(state.gameId) || state.gameId === 'runner') {
+      if (pressed.has(0)) this.primaryAction();
+    } else this.onPadButton?.(pressed);
+  }
+
   clear() {
+    this.pad = null;
+    this.gamepad.reset();
     this.localJump = null;
     this.localRunner = null;
     this.localShotAt = null;
@@ -304,7 +365,7 @@ export class Controls {
     const round = this.session.state?.round ?? -1;
     const stroke = me?.traceIndex ?? 0;
     if (this.stroke !== stroke || this.round !== round || this.phase !== phase || this.lobbyMap !== lobbyMap ||
-        (this.wasMovable && !movable) || (this.wasAlive && !me?.alive)) this.clear();
+        (this.wasMovable && !movable && !this.stunned) || (this.wasAlive && !me?.alive)) this.clear();
     this.lobbyMap = lobbyMap;
     this.round = round;
     this.stroke = stroke;
@@ -330,6 +391,7 @@ export class Controls {
   }
 
   update(deltaMs) {
+    this.pollGamepad();
     if (!this.canMove()) return;
     if (!this.predicted) this.reconcile();
     // Never replay a large burst after tab suspension or a slow frame.

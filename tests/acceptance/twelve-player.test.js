@@ -162,6 +162,9 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
 
     host.room.send('gameSelection', 'sequential');
     host.room.send('start');
+    await until(() => host.room.state.phase === 'intro', 'the session opens with the instructions');
+    const introDuration = host.room.state.phaseEndsAt - host.room.state.serverTime;
+    assert.ok(introDuration > 23_000 && introDuration <= 24_050, 'the party has 24 seconds to read');
     await until(() => host.room.state.phase === 'countdown' && host.room.state.sessionRound === 1, 'the host starts the first round for twelve players', 30000);
     const startingPositions = new Map([...host.room.state.players].map(([id, player]) => [id, { x: player.x, y: player.y }]));
     assert.equal(new Set([...startingPositions.values()].map(({ x, y }) => `${x},${y}`)).size, 12, 'all twelve spawns are distinct');
@@ -268,7 +271,8 @@ test('twelve real clients complete movement, reserved-seat recovery, shared resu
     players[0] = replacement;
     await until(() => players.every(({ room }) => room.state.players.size === 12), 'the released twelfth seat can be filled');
     assert.equal(replacement.room.state.hostId, players[1].id, 'joining does not steal host controls');
+    players[1].room.send('skipIntros', true);
     players[1].room.send('start');
     await until(() => players.every(({ room }) => room.state.round === 2 && room.state.phase === 'countdown'),
-      'the transferred host can start the next twelve-player round', 30000);
+      'the transferred host can start the next twelve-player round and skip the instructions');
   });

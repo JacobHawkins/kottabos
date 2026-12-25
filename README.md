@@ -43,7 +43,7 @@ Open **How to play** for the basics or **Minigames** for all 19 game guides. Eac
 5. Stay on the Platform always uses the **16 × 10 Courtyard**. Move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated players can throw rocks. Late arrivals watch until the next round.
 7. Each free-for-all game awards **1 point plus 1 for each opponent you beat**. With five distinct finishes, players earn **5, 4, 3, 2, 1**. Two players tied for second both earn 3, giving **5, 3, 3, 2, 1**. In survival games, staying in longer places you higher. Simultaneous eliminations share a place. Reserved players still compete. Late spectators and players who leave the party get no points for that round.
-8. When a game is selected, the party goes straight to eight seconds of instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
+8. When a game is selected, the party gets **24 seconds** to read the instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
 9. Round standings appear for six seconds. Free-for-all games show places. Co-op games show the shared outcome. **Every five rounds**, the leaderboard shows session totals and points earned in the last five rounds. After two minutes, the next vote, sequential game or random draw starts automatically. The host can choose **Continue now** to resume early.
 10. The host can select **End game** during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
 
@@ -52,6 +52,26 @@ In Stay on the Platform, your routes create the floor pattern. Starting tiles be
 On phones, use the thumb joystick in the lobby and on the tile board. Drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control, except on the arena when aiming a gust in Pass the Fuse. Use the hosted **HTTPS** invitation. Plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
 
 The first player keeps host controls when others join. A refresh/drop/leave transfers those controls to a connected player; rejoining does not take them back. The current host is named in the party interface. This permission never changes simulation authority: positions, floor hazards and scoring are settled by the server.
+
+## PC controllers
+
+Join the party as usual, connect a controller and press a button in the lobby. PlayBlast uses the first controller the browser reports with a standard mapping. Release the button and center the stick to begin. There is one player per browser profile. Use **Minigames → Controller** on the home screen to preview the controls.
+
+| Task | Controller |
+| --- | --- |
+| Move or aim | Left stick or D-pad |
+| Begin a session, continue at a leaderboard or return to the lobby as host | Start / Menu |
+| Choose a game and vote | D-pad to highlight, **A** to vote |
+| Vote to skip instructions | **A** |
+| Punch, surface, jump, boost, wind, finish a drawing, throw a rock or use a single action | **A** once per press |
+| Dash & Duck | **A** jumps, **B** ducks. Once out, aim and press **A** to speed up an obstacle. |
+| Rocket Relay | Alternate **LB** and **RB**, starting with **LB**. |
+| Patchwork Panic | **LB** and **RB** rotate. **A** stitches. |
+| Numbered choices and votes during a game | **A**, **B**, **X**, **Y** in the order shown |
+| Lantern Run | **View / Select** gives up the race. Aim and press **A** to throw. |
+| Pass the Fuse after elimination | Aim, hold **A**, move the stick and release **A** to cast a gust. |
+
+The prompts use Xbox labels. **A/B/X/Y** are the bottom/right/left/top face buttons (×/○/□/△ on PlayStation), and **LB/RB** are the left and right shoulder buttons. Keyboard, mouse and touch still work. If the controller is unplugged or unavailable, play continues with those controls.
 
 ## My stats
 
@@ -121,7 +141,9 @@ A large closed drawing of your own can earn **+1 creativity** in each gallery. T
 
 ## Field games
 
-Move with WASD, arrow keys or the phone joystick in all three games.
+Move with WASD, arrow keys, the left stick, D-pad or phone joystick in all three games.
+
+In **Tile Takeover** and **Bite Hunt**, press **Space**, tap **Punch** or press controller **A** to stun the nearest rival within 64 units (one court tile). A hit stops movement, punching, painting and collecting for **0.8 seconds**. Stars show the stun. A mint ring protects the player for one more second after recovery. Every swing takes two seconds to recharge, even if it misses.
 
 | Game | How to play |
 | --- | --- |
@@ -161,9 +183,9 @@ Watch the fruit light up and repeat the tune by tapping the trees or pressing **
 
 ## Deep Dive
 
-You dive automatically. Tap **Surface**, tap the board or press **Space** to swim back. Deeper pearls are worth more, but the return trip takes longer. If the shark strikes before you reach the surface, you lose the current haul and one of two hearts. Bank the most pearls over six dives.
+You dive automatically. Deeper pearls pay more and take longer to bring back. When the shark appears, tap **Surface**, tap the board, press **Space** or press controller **A**. The warning bar and **BITE IN** clock give you 1.7 seconds before its jaws snap. Reach the surface by the bite to bank your haul.
 
-**Once out**, place a gold pearl on row 3, 4 or 5 at the start of each dive. Everyone who reaches it can bring back two extra points.
+If you’re still underwater at the bite, you lose only that dive’s haul. Banked points stay safe and everyone returns for the next dive. The most pearls after six dives wins.
 
 ## Patchwork Panic
 
@@ -298,7 +320,7 @@ One Node process runs Colyseus and the Vite middleware on the same origin and po
 | Browser needs secure features | Use HTTPS and a current browser with Web Locks. An ordinary HTTP LAN URL is not equivalent to loopback testing. |
 | Browser tests cannot launch | Install desktop Chrome and Edge, or explicitly configure available Playwright browser channels. No browser download is needed on the verified machine. |
 
-Environment settings are optional: `PORT` (default 2567), `RECONNECT_SECONDS` (120, positive up to 600), `VOTE_MS` (5000), `INTRO_MS` (8000), and `COUNTDOWN_MS` (3000). Configuration is trusted server-side only; a joining player cannot change it. No `.env` file is required or loaded automatically.
+Optional server settings include `PORT` (default 2567), `RECONNECT_SECONDS` (120, positive up to 600), `VOTE_MS` (5000), `INTRO_MS` (24000), and `COUNTDOWN_MS` (3000). Only the server can change them. No `.env` file is required or loaded automatically.
 
 Source: [JacobHawkins/kottabos](https://github.com/JacobHawkins/kottabos), with development on `codex/test` and releases on `main`, published with the owner's authorization. Layout and decisions are in [docs/architecture.md](docs/architecture.md); contributor instructions are in [AGENTS.md](AGENTS.md). The lockfile and original brief are preserved.
 
@@ -306,6 +328,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has 19 minigames, keyboard/touch controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has 19 minigames, keyboard, mouse, touch and standard gamepad controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

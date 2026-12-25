@@ -1,3 +1,5 @@
+import { isPunchGame } from './field.js';
+
 const freeForAll = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump Wheel',
   windup: 'Wind-up Rally', runner: 'Dash & Duck', pattern: 'Draw the Pattern',
   rocket: 'Rocket Relay', maze: 'Lantern Run', territory: 'Tile Takeover', bites: 'Bite Hunt', brink: 'Brink',
@@ -10,7 +12,7 @@ export const GAME_CATEGORIES = Object.freeze({ 'Free-for-all': freeForAll, 'Co-o
 export const MINIGAMES = Object.freeze(Object.assign({}, ...Object.values(GAME_CATEGORIES)));
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
 export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
-export const INTRO_MS = 8000;
+export const INTRO_MS = 24_000;
 export const RESULTS_MS = 6000;
 export const LEADERBOARD_INTERVAL = 5;
 export const LEADERBOARD_MS = 120_000;
@@ -34,5 +36,6 @@ export function canMoveInParty(phase, player, gameId, elapsedMs = 0) {
   if (!player.alive || ['rope', 'windup', 'rocket', 'ferry', 'stack', 'echo',
     'dive', 'patch', 'safari'].includes(gameId)) return false;
   if (gameId === 'maze') return player.finishedAtMs < 0 && player.stunnedUntilMs <= elapsedMs;
+  if (isPunchGame(gameId)) return !(player.stunnedUntilMs > elapsedMs);
   return gameId !== 'pattern' || !player.traceDone;
 }

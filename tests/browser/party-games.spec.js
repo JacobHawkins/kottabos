@@ -153,17 +153,26 @@ async function echo({ page, me, state, capture }) {
 
 async function dive({ page, peers, me, state, capture }) {
   const rival = [...state.players.values()].find(p => p.id !== me.id);
+  const button = page.locator('#number-controls button');
   for (let wave = 1; wave <= 2; wave++) {
     await expect.poll(() => state.dive.wave === wave && rival.haul >= 1, quick).toBe(true);
     peers.get(rival.name).send('action', diveAction(state, rival, 0));
     await expect.poll(() => rival.diveStatus, quick).toBe('banked');
+    await expect(page.locator('#rope-hud')).toContainText('Shark! Surface now');
+    await expect(button).toBeEnabled();
     if (wave === 1) await capture('dive');
+    await expect.poll(() => button.textContent(), quick).toBe('Haul lost');
+    await expect(button).toBeDisabled();
+    if (wave === 1) await capture('bite');
+    expect(me.alive).toBe(true);
   }
   await expect.poll(() => state.dive.wave, quick).toBe(3);
   await expect(page.locator('#stage-banner')).toBeHidden();
-  await page.locator('#number-controls button').first().tap();
-  await expect.poll(() => me.diveVote, quick).toBe(3);
-  await expect.poll(() => state.dive.bonuses[0], quick).toBe(2);
+  await expect(button).toHaveText('Surface +1');
+  await button.tap();
+  await expect.poll(() => me.diveStatus, quick).toBe('banked');
+  expect(me.fieldScore).toBe(1);
+  await expect(page.locator('#rope-hud')).not.toContainText('♥');
   await capture('pearl');
 }
 

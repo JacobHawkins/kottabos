@@ -5,6 +5,7 @@ import { rankedResult } from './arcade-common.js';
 import { prepareField, advanceField } from './field.js';
 
 export { TILE_LOCK_MS };
+export { punch as act } from './field.js';
 
 export function createRound(state) {
   const { columns, rows, tileSize } = ARENA;

@@ -1,4 +1,5 @@
 import { arenaFor } from '../../shared/arena.js';
+import { PUNCH_IMMUNITY_MS, PUNCH_RANGE, STUN_MS, punchAction } from '../../shared/field.js';
 import { movePlayer } from '../../shared/movement.js';
 import { prepare } from './arcade-common.js';
 
@@ -22,9 +23,37 @@ export function prepareField(state, options) {
   for (let i = 0; i < state.rows * state.columns; i++) state.tiles.push(0);
   const starts = fieldSpawns(round.arena, round.participantIds.length);
   round.participantIds.forEach((id, i) => {
-    Object.assign(state.players.get(id), starts[i], { fieldScore: 0 });
+    Object.assign(state.players.get(id), starts[i], { fieldScore: 0, hitAtMs: -10000 });
   });
   return round;
+}
+
+export function punch(state, player, input, round) {
+  if (!round || round.outcome || input?.action !== 'punch' || input.round !== state.round ||
+      !round.participantIds.includes(player?.id) || state.players.get(player.id) !== player) return;
+  const allowed = punchAction(state, player);
+  if (!allowed || input.previous !== allowed.previous) return;
+
+  // A miss spends the swing too. Choose one nearest rival from server positions,
+  // breaking exact ties without favoring earlier seats.
+  const now = state.roundElapsedMs;
+  player.actionAtMs = now;
+  const targets = [];
+  let closest = PUNCH_RANGE;
+  for (const id of round.participantIds) {
+    const rival = state.players.get(id);
+    if (!rival?.alive || rival === player || rival.immuneUntilMs > now) continue;
+    const gap = Math.hypot(rival.x - player.x, rival.y - player.y);
+    if (gap > closest) continue;
+    if (gap < closest) targets.length = 0;
+    closest = gap;
+    targets.push(rival);
+  }
+  if (!targets.length) return;
+  const target = targets.length === 1 ? targets[0] : targets[round.pick(targets.length)];
+  target.hitAtMs = now;
+  target.stunnedUntilMs = now + STUN_MS;
+  target.immuneUntilMs = target.stunnedUntilMs + PUNCH_IMMUNITY_MS;
 }
 
 export function advanceField(state, round, inputs, dtMs) {
@@ -34,9 +63,11 @@ export function advanceField(state, round, inputs, dtMs) {
   const active = [];
   for (const id of round.participantIds) {
     const player = state.players.get(id);
-    if (!player?.connected) continue;
+    // The same active list drives tile claims and pickup collection.
+    if (!player?.connected || player.stunnedUntilMs > state.roundElapsedMs) continue;
     const input = inputs.get(id);
-    if (input) Object.assign(player, movePlayer(player, input, step / 1000, round.arena, round.speed));
+    const moveMs = Math.min(step, state.roundElapsedMs - player.stunnedUntilMs);
+    if (input && moveMs > 0) Object.assign(player, movePlayer(player, input, moveMs / 1000, round.arena, round.speed));
     active.push(player);
   }
   return { active, step };

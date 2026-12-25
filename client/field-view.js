@@ -1,5 +1,6 @@
 import { PLAYER_COLORS } from '../shared/constants.js';
 import { TILE_LOCK_MS } from '../shared/arena.js';
+import { PUNCH_RANGE, PUNCH_IMMUNITY_MS } from '../shared/field.js';
 import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
 import { canopy, frame, pillar, CREAM, GOLD, INK } from './landscape.js';
 
@@ -219,4 +220,27 @@ function meadow(p, width, height, pad) {
 export function drawMeadow(g, state, pad, time) {
   const paint = fieldSurface(g.scene, 'meadow', (p, width, height) => meadow(p, width, height, pad / 2));
   paint(state, time);
+}
+
+export function markPunch(g, player, x, y, size, now) {
+  const swing = (now - player.actionAtMs) / 280;
+  if (swing >= 0 && swing < 1) {
+    const radius = PUNCH_RANGE * (.4 + .6 * Math.sqrt(swing));
+    g.lineStyle(9, 0x402042, 1 - swing).strokeCircle(x, y, radius);
+    g.lineStyle(5, 0xffe184, 1 - swing).strokeCircle(x, y, radius);
+  }
+  if (player.stunnedUntilMs > now) {
+    // Orbit below the nameplate, including at the upper edge of the arena.
+    for (let i = 0; i < 3; i++) {
+      const angle = now / 135 + i * 2 * Math.PI / 3;
+      const u = Math.round(x + Math.cos(angle) * size * 21);
+      const v = Math.max(10, Math.round(y + (Math.sin(angle) * 5 - 32) * size));
+      for (const [color, r, w] of [[0x39213d, 10, 5], [0xffdc45, 8, 3], [0xfff8d0, 3, 3]]) {
+        g.fillStyle(color).fillRect(u - r, v - w, 2*r, 2*w).fillRect(u - w, v - r, 2*w, 2*r);
+      }
+    }
+  } else if (player.immuneUntilMs > now) {
+    const alpha = Math.min(1, (player.immuneUntilMs - now) * 3 / PUNCH_IMMUNITY_MS);
+    g.lineStyle(4, 0x7fffee, alpha).strokeEllipse(x, y, 48 * size, 25 * size);
+  }
 }

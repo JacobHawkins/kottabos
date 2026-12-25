@@ -54,12 +54,13 @@ export function rockControls(canvas, session, pad) {
       y: (e.clientY - rect.top) * canvas.height / rect.height - pad });
   }, options);
 
-  function constrain(state, dx = 0, dy = 0) {
+  function constrain(state, dx = 0, dy = 0, step) {
     const { width, height, tileSize } = arenaFor(state);
+    step ??= tileSize / 4;
     const min = margin(state) + 1;
     if (!cursor || cursor.round !== state.round) cursor = { round: state.round, x: width / 2, y: height / 2 };
-    cursor.x = Math.max(min, Math.min(width - min, cursor.x + dx * tileSize / 4));
-    cursor.y = Math.max(min, Math.min(height - min, cursor.y + dy * tileSize / 4));
+    cursor.x = Math.max(min, Math.min(width - min, cursor.x + dx * step));
+    cursor.y = Math.max(min, Math.min(height - min, cursor.y + dy * step));
     return cursor;
   }
   window.addEventListener('keydown', e => {
@@ -73,6 +74,11 @@ export function rockControls(canvas, session, pad) {
   }, options);
   return {
     destroy: () => listeners.abort(),
+    gamepad(input, deltaMs) {
+      if (!input?.connected || !thrower(session)) return;
+      const target = constrain(session.state, input.x, input.y, Math.min(50, deltaMs) * .36);
+      if (input.pressed.has(0)) fire(target);
+    },
     target() {
       if (!thrower(session)) cursor = null;
       return cursor && constrain(session.state);

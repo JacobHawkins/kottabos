@@ -25,12 +25,13 @@ export function nextFuelSide(charge) {
 export function runnerObstacleX(obstacle, now) {
   return RUNNER_X + (obstacle.due - now) / obstacle.power * (RUNNER_SPAWN_X - RUNNER_X);
 }
-export function runnerCue(state, now, runner, touch = false) {
+export function runnerCue(state, now, runner, touch = false, gamepad = false) {
   if (!runner?.participating) return 'WATCH THE RUNNERS';
   if (!runner.alive) return 'AIM AT A RUNNER · SPEED UP';
   const next = state.entities.find(e => e.owner === runner.id && e.due > now);
   if (!next) return 'KEEP RUNNING';
-  const action = next.kind === 'hurdle' ? (touch ? 'TAP JUMP' : 'JUMP ↑ / W') : (touch ? 'TAP DUCK' : 'DUCK ↓ / S');
+  const action = next.kind === 'hurdle' ? (gamepad ? 'JUMP A' : touch ? 'TAP JUMP' : 'JUMP ↑ / W')
+    : gamepad ? 'DUCK B' : touch ? 'TAP DUCK' : 'DUCK ↓ / S';
   return next.due - now <= RUNNER_CUE_MS ? `${action} NOW!` : `NEXT: ${action}`;
 }
 export function jumpArc(at, now, duration = RUN_JUMP_MS) {

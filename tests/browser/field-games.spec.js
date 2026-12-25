@@ -3,6 +3,7 @@ import { Client } from '@colyseus/sdk';
 import { MINIGAMES } from '../../shared/party.js';
 import { PLAYER_COLORS } from '../../shared/constants.js';
 import { BITES } from '../../shared/bites.js';
+import { punchAction } from '../../shared/field.js';
 import { ESCAPE_WARNING_MS } from '../../shared/ghosts.js';
 
 // Read the same room patches a second player sees. All host inputs go through the UI.
@@ -87,6 +88,19 @@ async function territory(page, room, me) {
   await expect.poll(() => state.tiles[index]).toBe(ownerColor(me));
   expect(other.fieldScore).toBeLessThan(previous);
   await expect(page.locator('#rope-hud')).toContainText('Your tiles ' + me.fieldScore);
+  await walkTo(page, me, 'x', other.x + 24);
+  const punch = page.locator('#rope-action');
+  await expect(punch).toHaveText('Punch');
+  await expect(punch).toBeInViewport({ ratio: 1 });
+  await punch.tap();
+  await expect.poll(() => other.stunnedUntilMs > state.roundElapsedMs, { intervals: [30] }).toBe(true);
+  await expect(punch).toBeDisabled();
+  await page.screenshot({ path: test.info().outputPath('punch-portrait.png') });
+  await expect(punch).toBeEnabled();
+  room.send('action', punchAction(state, other));
+  await expect.poll(() => punch.textContent(), { intervals: [35] }).toBe('Stunned!');
+  await expect.poll(() => page.locator('#rope-hud').textContent(), { intervals: [35] }).toContain('Shielded');
+  await expect(punch).toBeEnabled();
 }
 
 async function bites(page, room, me) {
@@ -101,6 +115,17 @@ async function bites(page, room, me) {
   await expect.poll(() => room.state.entities.some(e => e.id === target.id)).toBe(false);
   expect(me.fieldScore).toBeGreaterThanOrEqual(before + BITES[target.kind].value);
   await expect(hud).toContainText('Your bites ' + me.fieldScore + ' pts');
+  await page.setViewportSize({ width: 844, height: 390 });
+  const punch = page.locator('#rope-action');
+  await expect(punch).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#joystick')).toBeInViewport({ ratio: 1 });
+  const other = [...room.state.players.values()].find(p => p.id !== me.id);
+  await walkTo(page, me, 'x', other.x);
+  await walkTo(page, me, 'y', other.y - 24);
+  await page.keyboard.press('Space');
+  await expect.poll(() => other.stunnedUntilMs > room.state.roundElapsedMs, { intervals: [30] }).toBe(true);
+  await expect(punch).toBeDisabled();
+  await page.screenshot({ path: test.info().outputPath('punch-landscape.png') });
 }
 
 async function ghosts(page, room, me) {

@@ -291,7 +291,97 @@ test('disconnect, elimination, new round, and phase transitions clear all held m
   }
 });
 
-test('Wind-up Rally counts only primary button presses on Wind!', t => {
+test('a punch pauses prediction and actions, then resumes held steering on recovery', t => {
+  const { controls, session, window, pointer, sent, actionButton } = harness(t);
+  for (const gameId of ['territory', 'bites']) {
+    const state = Object.assign(session.state, { gameId, roundElapsedMs: 1000, gameEndsMs: 35000, round: session.state.round + 1 });
+    Object.assign(controls.me, { actionAtMs: -10000, stunnedUntilMs: 0 });
+    controls.reconcile();
+    pointer('pointerdown');
+    controls.update(STEP_MS);
+    assert.ok(controls.position().x > controls.me.x);
+    controls.me.stunnedUntilMs = 1800;
+    controls.reconcile();
+    const before = sent.length;
+    pointer('pointermove', 1, 70, 119);
+    emit(window, 'keydown', { code: 'Space' });
+    emit(actionButton, 'pointerdown', { button: 0 });
+    controls.update(STEP_MS);
+    assert.equal(controls.pending.length, 0);
+    assert.equal(sent.length, before);
+    assert.deepEqual(controls.position(), { x: controls.me.x, y: controls.me.y });
+    state.roundElapsedMs = 1800;
+    controls.reconcile();
+    controls.update(STEP_MS);
+    assert.ok(controls.position().y > controls.me.y);
+    emit(window, 'keydown', { code: 'Space' });
+    emit(window, 'keydown', { code: 'Space', repeat: true });
+    assert.deepEqual(sent.slice(before).map(m => m.value.action || m.type), ['input', 'punch']);
+  }
+});
+
+test('controller combines bounded movement and blocks held buttons after blur, travel and disconnect', t => {
+  const { controls, session, window, sent } = harness(t);
+  const pad = { connected: true, mapping: 'standard', axes: [0,0], buttons: [{ pressed: false }] };
+  navigator.getGamepads = () => [pad];
+  Object.assign(session.state, { gameId: 'bites', roundElapsedMs: 1000, gameEndsMs: 35000 });
+  Object.assign(controls.me, { actionAtMs: -10000, stunnedUntilMs: 0 });
+  controls.update(0);
+  emit(window, 'keydown', { code: 'KeyW' });
+  pad.axes[0] = 1;
+  controls.update(STEP_MS);
+  const { x, y } = sent.at(-1).value;
+  assert.ok(x > 0 && y < 0 && Math.hypot(x, y) <= 1);
+  emit(window, 'blur');
+  pad.buttons[0].pressed = true;
+  controls.update(STEP_MS);
+  emit(window, 'focus');
+  controls.update(STEP_MS);
+  session.connection = 'reconnecting';
+  controls.reconcile();
+  session.connection = 'connected';
+  controls.reconcile();
+  controls.update(STEP_MS);
+  session.state.round++;
+  controls.reconcile();
+  controls.update(STEP_MS);
+  assert.deepEqual(controls.direction(), { x: 0, y: 0 });
+  assert.equal(sent.some(m => m.type === 'action'), false);
+  pad.buttons[0].pressed = false;
+  pad.axes[0] = 0;
+  controls.update(0);
+  pad.buttons[0].pressed = true;
+  controls.update(0);
+  assert.equal(sent.at(-1).value.action, 'punch');
+});
+
+test('controller actions work without movement and respect game-specific bindings', t => {
+  const { controls, session, sent } = harness(t);
+  const pad = { connected: true, mapping: 'standard', axes: [0,0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+  navigator.getGamepads = () => [pad];
+  const actions = () => sent.filter(m => m.type === 'action').map(m => m.value.action);
+  for (const [gameId, gameStage, key, action] of [
+    ['windup', 'winding', 0, 'wind'], ['rocket', 'fueling', 4, 'left'], ['rocket', 'fueling', 5, 'right'],
+    ['rope', 'play', 0, 'jump'], ['runner', 'play', 1, 'duck'], ['runner', 'play', 0, 'jump'],
+    ['pattern', 'draw', 0, 'finish'],
+  ]) {
+    Object.assign(session.state, { gameId, gameStage, sessionRound: 1, roundElapsedMs: 1000, ropeHitMs: 1500 });
+    Object.assign(controls.me, { id: 'me', jumpedAtMs: -1, duckUntilMs: 0, actionAtMs: -10000 });
+    session.state.round++;
+    controls.reconcile();
+    controls.update(0);
+    sent.length = 0;
+    pad.buttons[key].pressed = true;
+    controls.update(0);
+    controls.update(0);
+    pad.buttons[key].pressed = false;
+    controls.update(0);
+    assert.deepEqual(actions(), [action], gameId);
+  }
+});
+
+test('Wind-up Rally counts only primary pointer presses on Wind! when using mouse, touch or keyboard', t => {
   const { controls, session, sent, window, arena, actionButton } = harness(t);
   Object.assign(session.state, { gameId: 'windup', sessionRound: 1, roundElapsedMs: 1000, gameStage: 'winding' });
   controls.reconcile();

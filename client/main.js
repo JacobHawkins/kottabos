@@ -12,6 +12,7 @@ import { setupTitle } from './title.js';
 import { inRopeArena, STRIKES_OUT } from '../shared/rope.js';
 import { MAX_PLAYERS, PLAYER_COLORS } from '../shared/constants.js';
 import { inFieldGame } from '../shared/arena.js';
+import { isPunchGame, punchAction, PUNCH_COOLDOWN_MS } from '../shared/field.js';
 import { brinkBounds, throwingRocks } from '../shared/brink.js';
 import { ALL_CAPS, ALL_STARS, GROVE, GROVE_TUNE, HOME_TUNE, OBSERVATORY } from '../shared/lobby.js';
 
@@ -49,13 +50,13 @@ $('game-count').textContent = `${GAME_CHOICES.length} minigames`;
 if (import.meta.env.DEV) {
   document.querySelector('.site-footer').insertAdjacentHTML('beforebegin', '<details id="diagnostics" hidden><summary>Local diagnostics <span id="diagnostic-summary"></span></summary><div class="diagnostic-content"><output id="diagnostic-values"></output><button id="simulate-drop" class="secondary">Test a 3-second connection drop</button><p>Development tools. Scores and floor hazards keep running while disconnected.</p></div></details>');
 }
-let session, controls, game, loadingGame, renderChoices;
+let session, controls, game, loadingGame, choices;
 const outRoles = { fuse: 'Casting gusts', ferry: 'Placing ghosts', heist: 'Turning mirrors',
-  stack: 'Building crew', echo: 'Ghost keeper', dive: 'Placing pearls',
+  stack: 'Building crew', echo: 'Ghost keeper',
   patch: 'Choosing patterns', safari: 'Calling wildlife' };
 const stageLabels = { winding: 'WINDING', swing: 'DROP WINDOW', settle: 'LANDING', listen: 'WATCH',
   recall: 'REPEAT', reveal: 'REVEAL', flight: 'IN FLIGHT',
-  descend: 'DIVE TIME', danger: 'SHARK!', splash: 'REST', turn: 'SECONDS LEFT' };
+  descend: 'DIVE TIME', danger: 'BITE IN', splash: 'REST', turn: 'SECONDS LEFT' };
 let lastRoster = '';
 let clockOffset = 0;
 const invitationCode = new URL(location.href).searchParams.get('room')?.toUpperCase() || '';
@@ -115,19 +116,46 @@ for (const [category, group] of Object.entries(GAME_CATEGORIES).reverse()) {
 }
 const voteButtons = $('vote-options').querySelectorAll('button');
 
-// Previewing the other device in the handbook never changes how you play.
-function previewGuides(touch) {
-  $('guide-keyboard').setAttribute('aria-pressed', String(!touch));
-  $('guide-touch').setAttribute('aria-pressed', String(touch));
+// Previewing a device in the handbook never changes how you play.
+function previewGuides(device) {
+  for (const mode of ['keyboard', 'touch', 'gamepad']) {
+    $('guide-' + mode).setAttribute('aria-pressed', String(device === mode));
+  }
+  $('gamepad-help').hidden = device !== 'gamepad';
   for (const body of $('game-list').querySelectorAll('[data-guide]')) {
-    renderGuide(body, body.dataset.guide, touch, true);
+    renderGuide(body, body.dataset.guide, device, true);
   }
 }
 $('games-panel').addEventListener('beforetoggle', event => {
-  if (event.newState === 'open') previewGuides(controls.touchEnabled);
+  if (event.newState === 'open') previewGuides(controls.device);
 });
-$('guide-keyboard').onclick = () => previewGuides(false);
-$('guide-touch').onclick = () => previewGuides(true);
+for (const mode of ['keyboard', 'touch', 'gamepad']) $('guide-' + mode).onclick = () => previewGuides(mode);
+
+function onPadButton(pressed) {
+  const { phase, gameId } = session.state;
+  if (phase === 'gameVote') {
+    // The co-op row spans the grid. The other rows change width on resize.
+    const current = $('vote-options').querySelector('button:focus') || voteButtons[0];
+    const index = Array.prototype.indexOf.call(voteButtons, current);
+    const columns = getComputedStyle(voteButtons[1].parentElement).gridTemplateColumns.split(' ').length;
+    const step = pressed.has(12) ? -columns : pressed.has(13) ? (index ? columns : 1)
+      : pressed.has(14) ? -1 : pressed.has(15) ? 1 : 0;
+    const next = voteButtons[Math.max(0, Math.min(voteButtons.length - 1, index + step))];
+    next.focus();
+    if (pressed.has(0)) next.click();
+    return;
+  }
+  if (phase === 'intro' && pressed.has(0)) $('skip-intro').click();
+  if (phase === 'playing') {
+    if (gameId === 'maze' && pressed.has(8) && !$('give-up').hidden) $('give-up').click();
+    else choices.gamepad(pressed);
+  }
+  if (pressed.has(9) && controls.me.id === session.state.hostId) {
+    if (phase === 'lobby') $('start-button').click();
+    if (phase === 'leaderboard') $('continue-session').click();
+    if (phase === 'final') $('return-lobby').click();
+  }
+}
 
 // Each color has its own column. CSS selects a pose by changing rows.
 function setCharacter(target, color) {
@@ -350,7 +378,7 @@ function renderOptions(state, me, host, online) {
   const vote = state.phase === 'gameVote';
   $('vote-panel').hidden = !vote;
   if (!vote) return;
-  const hint = state.phaseEndsAt
+  const hint = controls.usingPad ? 'D-pad to choose · A to vote' + (state.phaseEndsAt ? '' : ' · First vote wins') : state.phaseEndsAt
     ? 'Change your vote until time runs out. With no votes, the party pauses.'
     : 'Take a break or pick a game. The first vote starts the next round.';
   if ($('vote-hint').textContent !== hint) $('vote-hint').textContent = hint;
@@ -365,19 +393,25 @@ function renderOptions(state, me, host, online) {
     button.setAttribute('aria-pressed', String(me?.vote === choice));
     button.disabled = !online;
   }
+  if (controls.usingPad && !$('vote-options').contains(document.activeElement) && !document.querySelector(':is(dialog[open], :popover-open)')) {
+    ($('vote-options').querySelector('[aria-pressed=true]') || voteButtons[0]).focus({ preventScroll: true });
+  }
 }
 
 function renderControls(state, me, online) {
-  renderChoices(state, me);
+  const pad = controls.usingPad;
+  choices.render(state, me, pad);
   const touch = controls.touchEnabled;
   $('party').classList.toggle('gusting', state.gameId === 'fuse' && state.phase === 'playing' && me?.participating && !me.alive);
   const rope = inRopeArena(state);
   const arcade = inArcade(state);
   const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
   $('finish-shape').hidden = !pattern || state.phase !== 'playing' || !me?.participating || me.traceDone;
+  $('finish-shape').textContent = pad ? 'A · Finish shape' : 'Finish shape';
   $('finish-shape').disabled = !online;
   $('give-up').hidden = state.gameId !== 'maze' || state.phase !== 'playing' || !me?.participating || !me.alive;
   $('give-up').disabled = !online;
+  $('give-up').textContent = pad ? 'View · Give up' : 'Give up';
   $('duck-action').hidden = true;
   const aiming = throwingRocks(state, me);
   $('party').classList.toggle('aiming', Boolean(aiming));
@@ -391,14 +425,14 @@ function renderControls(state, me, online) {
     if ($('rock-availability').textContent !== status) $('rock-availability').textContent = status;
     $('party').dataset.game = state.gameId;
     $('rope-controls').hidden = $('rope-hud').hidden = true;
-    const hint = touch ? 'Tap the board to throw a rock.' : 'Click the board, or aim with arrows and press Enter.';
+    const hint = pad ? 'Aim with the left stick or D-pad. Press A to throw.' : touch ? 'Tap the board to throw a rock.' : 'Click the board, or aim with arrows and press Enter.';
     $('rock-hint').textContent = hint;
     $('game-container').setAttribute('aria-label', hint);
     return;
   }
   $('game-container').setAttribute('aria-label', state.phase === 'lobby'
-    ? state.mapName + (touch ? '. Drag the joystick to move. ' : '. Move with WASD or arrow keys. ') + lobbyGuide(state, true)
-    : MINIGAMES[state.gameId] + '. ' + guideDescription(state.gameId, touch));
+    ? state.mapName + (pad ? '. Move with the left stick or D-pad. ' : touch ? '. Drag the joystick to move. ' : '. Move with WASD or arrow keys. ') + lobbyGuide(state, true)
+    : MINIGAMES[state.gameId] + '. ' + guideDescription(state.gameId, controls.device));
   if (pattern) {
     $('party').dataset.game = 'pattern';
     $('rope-controls').hidden = true;
@@ -413,9 +447,19 @@ function renderControls(state, me, online) {
   if (inFieldGame(state)) {
     const id = state.gameId;
     $('party').dataset.game = id;
-    $('rope-controls').hidden = true;
+    const canPunch = isPunchGame(id) && me?.participating && ['countdown', 'playing'].includes(state.phase);
+    $('rope-controls').hidden = !canPunch;
+    if (canPunch) {
+      const button = $('rope-action');
+      button.dataset.action = 'punch';
+      const wait = me.actionAtMs + PUNCH_COOLDOWN_MS - state.roundElapsedMs;
+      button.disabled = !online || !punchAction(state, me);
+      button.textContent = controls.stunned ? 'Stunned!' : wait > 0 ? 'Punch · ' + (Math.ceil(wait / 100) / 10).toFixed(1) + 's'
+        : pad ? 'A · Punch' : touch ? 'Punch' : 'Punch · Space';
+      $('rope-hint').textContent = 'Stun the nearest rival in reach.';
+    }
     $('rope-hud').hidden = false;
-    $('rope-hud').textContent = fieldStatus(state, me, session);
+    $('rope-hud').textContent = fieldStatus(state, me, session, pad);
     return;
   }
   if (arcade) { renderArcade(state, me, online); return; }
@@ -435,8 +479,8 @@ function renderControls(state, me, online) {
   button.textContent = pulled ? 'Boosted!' : pulling ? 'Boost' : 'Jump';
   button.disabled = !online || !me?.participating || state.phase !== 'playing' || pulled;
   $('rope-hint').textContent = !me?.participating ? 'You join on the next round.'
-    : pulling ? (touch ? 'Tap Boost' : 'Press Space') + ' once per pass to speed up the wheel.'
-    : 'When JUMP! lights up, ' + (touch ? 'tap Jump once.' : 'press Space once.');
+    : pulling ? (pad ? 'Press A' : touch ? 'Tap Boost' : 'Press Space') + ' once per pass to speed up the wheel.'
+    : 'When JUMP! lights up, ' + (pad ? 'press A once.' : touch ? 'tap Jump once.' : 'press Space once.');
   $('rope-hud').textContent = [`Point ${state.ropeSwing}`, me?.participating ? `${me.ropeDings}/${STRIKES_OUT} dings` : 'Spectating',
     `${state.ropePulls} ${state.ropePulls === 1 ? 'boost' : 'boosts'}`].join(' · ');
 }
@@ -444,23 +488,24 @@ function renderControls(state, me, online) {
 function renderArcade(state, me, online) {
   const id = state.gameId;
   const touch = controls.touchEnabled;
+  const pad = controls.usingPad;
   $('party').dataset.game = id;
   const active = ['playing', 'countdown'].includes(state.phase);
   $('rope-controls').hidden = !active;
   const button = $('rope-action');
   const secondary = $('duck-action');
   button.dataset.action = id;
-  secondary.textContent = id === 'rocket' ? (touch ? 'Right' : 'Right · D') : 'Duck';
+  secondary.textContent = id === 'rocket' ? (pad ? 'RB · Right' : touch ? 'Right' : 'Right · D') : pad ? 'B · Duck' : 'Duck';
   if (id === 'rocket') {
     const fueling = state.gameStage === 'fueling';
     const side = nextFuelSide(me?.charge || 0);
-    button.textContent = touch ? 'Left' : 'Left · A';
+    button.textContent = pad ? 'LB · Left' : touch ? 'Left' : 'Left · A';
     secondary.hidden = false;
     button.disabled = secondary.disabled = !online || !me?.participating || state.phase !== 'playing' || !fueling;
     button.dataset.next = String(!button.disabled && side === 'left');
     secondary.dataset.next = String(!secondary.disabled && side === 'right');
     $('rope-hint').textContent = !me?.participating ? 'You join on the next round.'
-      : !fueling ? 'Watch your rocket fly.' : touch ? 'Tap Left and Right in turn.' : 'Alternate A and D.';
+      : !fueling ? 'Watch your rocket fly.' : pad ? 'Alternate LB and RB.' : touch ? 'Tap Left and Right in turn.' : 'Alternate A and D.';
     $('rope-hud').hidden = false;
     $('rope-hud').textContent = !me?.participating ? 'Spectating' : fueling
       ? me.charge + ' fuel · Next ' + side : me.distance + ' m · ' + me.charge + ' fuel';
@@ -469,10 +514,11 @@ function renderArcade(state, me, online) {
   $('duck-action').hidden = id !== 'runner' || !me?.alive;
   $('duck-action').disabled = !online || !me?.participating || state.phase !== 'playing';
   const labels = { windup: state.gameStage === 'winding' ? 'Wind!' : 'Racing…', runner: me?.alive ? 'Jump' : 'Speed up' };
-  button.textContent = labels[id] || '';
+  button.textContent = (pad ? 'A · ' : '') + labels[id];
   button.disabled = !online || !me?.participating || state.phase !== 'playing' || id === 'windup' && state.gameStage !== 'winding';
   $('rope-hint').textContent = !me?.participating ? 'You join on the next round.'
-    : id === 'windup' ? state.gameStage === 'winding' ? (touch ? 'Tap' : 'Click') + ' Wind! Only the button counts.' : 'Watch your toy race.'
+    : id === 'windup' ? state.gameStage === 'winding' ? pad ? 'Press A repeatedly to wind.' : (touch ? 'Tap' : 'Click') + ' Wind! Only the button counts.' : 'Watch your toy race.'
+      : pad ? me.alive ? 'A jumps · B ducks' : 'Aim with the left stick and press A.'
       : me.alive ? (touch ? 'Tap Jump or Duck in the bright zone.' : '↑ / W jumps · ↓ / S ducks · Space does nothing')
         : touch ? 'Aim with the joystick and tap Speed up.' : 'Aim with WASD or arrows and press Enter.';
   $('rope-hud').hidden = false;
@@ -486,6 +532,7 @@ function render(state) {
   const changedPhase = $('party').dataset.phase !== state.phase;
   showTitle(false);
   $('party').hidden = false;
+  $('party').classList.toggle('gamepad', controls.usingPad);
   $('leave-button').hidden = false;
   $('music-button').hidden = false;
   music.setRound(state, session.playerId);
@@ -518,6 +565,7 @@ function render(state) {
   $('phase-label').dataset.phase = state.phase;
   if (gallery) $('phase-label').textContent = 'Shape results';
   $('start-button').hidden = !host || state.phase !== 'lobby';
+  $('start-button').textContent = controls.usingPad ? 'Start · Begin session' : 'Begin session';
   const connected = players.filter((player) => player.connected);
   $('start-button').disabled = !online || connected.length < 2;
   const final = state.phase === 'final';
@@ -543,14 +591,14 @@ function render(state) {
   $('intro-panel').hidden = state.phase !== 'intro';
   if (state.phase === 'intro') {
     const intro = $('intro-help');
-    if (intro.dataset.game !== state.gameId || intro.dataset.touch !== String(controls.touchEnabled)) {
+    if (intro.dataset.game !== state.gameId || intro.dataset.device !== controls.device) {
       $('intro-title').replaceChildren(gameIcon(state.gameId), MINIGAMES[state.gameId]);
-      renderGuide(intro, state.gameId, controls.touchEnabled);
+      renderGuide(intro, state.gameId, controls.device);
       intro.dataset.game = state.gameId;
-      intro.dataset.touch = String(controls.touchEnabled);
+      intro.dataset.device = controls.device;
     }
     const votes = connected.filter(p => p.vote === 'skip').length;
-    $('skip-intro').textContent = (me?.vote === 'skip' ? 'Voted to skip' : 'Vote to skip') + ' (' + votes + '/' + (Math.floor(connected.length / 2) + 1) + ')';
+    $('skip-intro').textContent = (me?.vote === 'skip' ? 'Voted to skip' : controls.usingPad ? 'A · Vote to skip' : 'Vote to skip') + ' (' + votes + '/' + (Math.floor(connected.length / 2) + 1) + ')';
     $('skip-intro').disabled = !online || me?.vote === 'skip';
   }
   $('player-mode').textContent = me?.participating && !me.alive ? outRoles[state.gameId] || 'Spectating'
@@ -656,8 +704,8 @@ if (tabClaim === 'claimed') {
     onReset: reset,
   });
   controls = new Controls(session, { joystick: $('joystick'), toggle: $('touch-toggle'), panel: $('touch-controls'), hint: $('touch-hint'),
-    arena: $('game-container'), actionButton: $('rope-action'), secondaryButton: $('duck-action') });
-  renderChoices = setupChoices($('number-controls'), session, $('game-container'), music.playFruit);
+    arena: $('game-container'), actionButton: $('rope-action'), secondaryButton: $('duck-action'), onPadButton });
+  choices = setupChoices($('number-controls'), session, $('game-container'), music.playFruit);
   PLAYER_COLORS.forEach((color, i) => $('color-choice').add(new Option(colorNames[i], color)));
   $('color-choice').onchange = () => render(session.state);
   $('lock-color').onclick = () => session.send('color', $('color-choice').value);

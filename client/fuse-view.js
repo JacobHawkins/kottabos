@@ -149,6 +149,7 @@ function gust(g, pad, x, y, angle, now, age) {
 }
 
 const drags = new WeakMap();
+const cursors = new WeakMap();
 
 export function drawFuse(g, state, pad, now, playerId) {
   const paint = fieldSurface(g.scene, 'spark-plaza', (p, w, h) => plaza(p, w, h, pad / 2));
@@ -174,12 +175,21 @@ export function drawFuse(g, state, pad, now, playerId) {
       g.fillStyle([0xffd453, 0xff4660, 0xfff9bf][i % 3], 1 - t).fillRect(x, y, 7, 7);
     }
   }
-  const drag = drags.get(g.scene.game.canvas);
+  const canvas = g.scene.game.canvas;
+  const drag = drags.get(canvas);
   if (drag && (drag.round !== state.round || drag.id !== playerId || !drag.ready())) drag.cancel();
   else if (drag) {
     const angle = gustAngle(drag);
     if (angle !== null) gust(g, pad, drag.fromX, drag.fromY, angle, now, null);
     g.lineStyle(3, 0xffefac).strokeCircle(pad + drag.fromX, pad + drag.fromY, 11);
+  }
+  const cursor = cursors.get(canvas);
+  if (cursor && cursor.round === state.round && cursor.id === playerId) {
+    const x = pad + cursor.x, y = pad + cursor.y;
+    for (const [weight, color] of [[6, 0x211931], [3, 0xffefac]]) {
+      g.lineStyle(weight, color).strokeCircle(x, y, 16);
+      g.lineBetween(x - 8, y, x + 8, y).lineBetween(x, y - 8, x, y + 8);
+    }
   }
 }
 
@@ -237,15 +247,25 @@ export function fuseControls(canvas, session, pad) {
   function cancel() {
     const drag = drags.get(canvas);
     drags.delete(canvas);
-    if (drag && canvas.hasPointerCapture(drag.pointer)) canvas.releasePointerCapture(drag.pointer);
+    if (drag?.pointer != null && canvas.hasPointerCapture(drag.pointer)) canvas.releasePointerCapture(drag.pointer);
+  }
+  function begin(pointer, { x, y }) {
+    drags.set(canvas, { ready, cancel, x, y, fromX: x, fromY: y, pointer, round: session.state.round,
+      id: session.playerId, previous: session.state.players[session.playerId].actionAtMs });
+  }
+  function finish(drag, { x, y }) {
+    cancel();
+    const { fromX, fromY, round, previous, id } = drag;
+    if (!ready() || session.state.round !== round || id !== session.playerId) return;
+    const action = { action: 'gust', round, previous, fromX, fromY, x, y };
+    if (gustAngle(action) !== null) session.send('action', action);
   }
   canvas.addEventListener('pointerdown', e => {
     if (!ready() || !e.isPrimary || e.button !== 0 || drags.has(canvas)) return;
-    const { x, y } = position(e);
     try { canvas.setPointerCapture(e.pointerId); }
     catch { return; }
-    drags.set(canvas, { ready, cancel, x, y, fromX: x, fromY: y, pointer: e.pointerId, round: session.state.round,
-      id: session.playerId, previous: session.state.players[session.playerId].actionAtMs });
+    cursors.delete(canvas);
+    begin(e.pointerId, position(e));
   }, options);
   canvas.addEventListener('pointermove', e => {
     const drag = drags.get(canvas);
@@ -256,15 +276,34 @@ export function fuseControls(canvas, session, pad) {
   canvas.addEventListener('pointerup', e => {
     const drag = drags.get(canvas);
     if (drag?.pointer !== e.pointerId) return;
-    cancel();
-    const { fromX, fromY, round, previous, id } = drag;
-    if (!ready() || session.state.round !== round || id !== session.playerId) return;
-    const action = { action: 'gust', round, previous, fromX, fromY, ...position(e) };
-    if (gustAngle(action) !== null) session.send('action', action);
+    finish(drag, position(e));
   }, options);
   for (const type of ['lostpointercapture', 'pointercancel']) {
     canvas.addEventListener(type, e => { if (drags.get(canvas)?.pointer === e.pointerId) cancel(); }, options);
   }
   for (const type of ['blur', 'resize', 'pagehide', 'visibilitychange']) window.addEventListener(type, cancel, options);
-  return { destroy() { cancel(); listeners.abort(); } };
+  function gamepad(input, deltaMs) {
+    const drag = drags.get(canvas);
+    if (drag?.pointer != null) return; // A captured pointer owns this gesture.
+    const { state, playerId } = session;
+    let cursor = cursors.get(canvas);
+    if (!input?.connected || !ready() || (cursor && (cursor.round !== state.round || cursor.id !== playerId))) {
+      if (drag) cancel();
+      cursors.delete(canvas);
+      return;
+    }
+    const { width, height } = arenaFor(state);
+    if (!cursor) {
+      cursor = { round: state.round, id: playerId, x: width / 2, y: height / 2 };
+      cursors.set(canvas, cursor);
+    }
+    if (drag && !input.held.has(0)) return finish(drag, cursor);
+    if (!drag && input.pressed.has(0)) begin(null, cursor);
+    const distance = Math.min(50, deltaMs) * .36;
+    cursor.x = Math.max(0, Math.min(width, cursor.x + input.x * distance));
+    cursor.y = Math.max(0, Math.min(height, cursor.y + input.y * distance));
+    const aiming = drags.get(canvas);
+    if (aiming) { aiming.x = cursor.x; aiming.y = cursor.y; }
+  }
+  return { gamepad, destroy() { cancel(); cursors.delete(canvas); listeners.abort(); } };
 }

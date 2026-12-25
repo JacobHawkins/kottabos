@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
 import { GROVE, OBSERVATORY, VILLAGE } from '../shared/lobby.js';
 import { arenaFor, inFieldGame } from '../shared/arena.js';
-import { drawMeadow, drawTerritory } from './field-view.js';
+import { drawMeadow, drawTerritory, markPunch } from './field-view.js';
+import { isPunchGame } from '../shared/field.js';
 import { drawMaze } from './maze-view.js';
 import { drawFuse, fuseControls, markFusePlayer } from './fuse-view.js';
 import { drawFerry, drawFerryPlayer } from './ferry-view.js';
@@ -121,6 +122,9 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
     update(time, delta) {
       this.fps = Math.round(this.game.loop.actualFps);
       controls.update(delta);
+      const pad = controls.usingPad ? controls.pad : null;
+      this.aim.gamepad(pad, delta);
+      this.wind.gamepad(pad, delta);
       const state = session.state;
       if (this.fieldUnderlay) this.fieldUnderlay.visible = false;
       this.floor.image.setVisible(false);
@@ -163,13 +167,13 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         // Drive both timing cues from the same frame, including between patches.
         const me = state.players[session.playerId];
         if (state.gameId === 'runner' && cue && !cue.hidden) {
-          const instruction = runnerCue(state, arcadeNow, me, controls.touchEnabled);
+          const instruction = runnerCue(state, arcadeNow, me, controls.touchEnabled, controls.usingPad);
           if (cue.textContent !== instruction) {
             cue.textContent = instruction;
             cue.dataset.ready = String(instruction.includes('NOW!'));
           }
         }
-        this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow, me, controls.touchEnabled));
+        this.arcadeTitle.setText(arcadeHeadline(state, arcadeNow, me, controls.touchEnabled, controls.usingPad));
         drawArcade(graphics, state, arcadeNow, session.playerId);
       } else if (rope) drawCourt(graphics, this.ropeLayer, state, now, prompt);
       else if (field && state.gameId === 'territory') drawTerritory(graphics, state, PADDING);
@@ -297,6 +301,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         }
         character.container.setAlpha(fall ? 1 - fall * .7 : action === 'out' ? .22 : !player.connected || falling ? .5 : 1);
         character.container.setScale(size);
+        if (state.phase === 'playing' && isPunchGame(state.gameId)) markPunch(this.projectiles, player, x, y, size, arcadeNow);
         if (field && state.gameId === 'fuse') markFusePlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
         if (field && state.gameId === 'heist') markHeistPlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
       });
