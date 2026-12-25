@@ -343,6 +343,8 @@ select:disabled { opacity: .9; }
 #guide-device { display: flex; background: var(--navy); padding: 3px; margin-bottom: 18px; }
 #guide-device button { flex: 1 auto; font-size: 14px; background: none; color: var(--muted); padding: 6px; }
 #guide-device [aria-pressed=true] { color: var(--ink); background: #246579; box-shadow: inset 0 -3px #53d3c8; }
+#gamepad-help { font-size: 14px; line-height: 1.45; }
+.guide-input.guide-gamepad kbd { border-radius: 20px; background: #91f3d9; box-shadow: inset 0 -3px #42ada0; }
 .guide-goal {
   display: flex; align-items: baseline; gap: 10px; margin: 8px 0 15px;
   color: var(--gold); font-size: 1.1rem; font-weight: 650; line-height: 1.35;
@@ -554,6 +556,8 @@ select:disabled { opacity: .9; }
   color: var(--ink);
 }
 #party[data-phase=lobby]:has(#touch-toggle[aria-pressed=true]) .arena-heading::after { content: "Explore with the joystick"; }
+#party.gamepad[data-phase=lobby] .arena-heading::after { content: "Controller · Left stick or D-pad"; }
+#party.gamepad .vote-options button:focus { outline: 3px solid #91f3d9; outline-offset: 1px; }
 .stage {
   position: relative;
   margin: auto;
@@ -927,6 +931,8 @@ select:disabled { opacity: .9; }
 }
 #rope-action, #duck-action { width: 100%; min-height: 56px; font-size: 17px; padding: 9px 3px; user-select: none; -webkit-user-select: none; }
 #rope-action[data-action=pull] { background: #f0b96d; color: #2d2418; }
+#rope-action[data-action=punch] { min-width: 122px; touch-action: none; font-variant-numeric: tabular-nums; }
+#rope-action[data-action=punch]:disabled { opacity: 1; background: #40365c; color: #fff0c7; box-shadow: inset 0 -4px #302640; }
 #party[data-game=rope] #rope-action[data-action=jump][data-cue=jump] {
   background: #69ffce; color: #151c33; border-color: #153f48;
   box-shadow: inset 0 3px #d1fff0, inset 0 -4px #28bfa4, 0 0 0 3px #fff7c1;
@@ -1032,6 +1038,8 @@ select:disabled { opacity: .9; }
   .is-playing #party .play-area { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; gap: 8px; }
   .is-playing .touch-options { display: flex; justify-content: center; align-items: center; gap: 18px; }
   .is-playing #touch-controls { padding: 0; }
+  .is-playing #party:is([data-game=bites],[data-game=territory]) #touch-controls { order: -1; }
+  .is-playing #party:is([data-game=bites],[data-game=territory]) #rope-controls { max-width: 148px; }
   .is-playing #touch-hint { display: none; }
   .is-playing #party[data-game=rocket] #rope-controls { grid-template-columns: 1fr 1fr; }
   .is-playing #party:is([data-game=runner],[data-game=pattern]) .touch-options {
@@ -1049,6 +1057,15 @@ select:disabled { opacity: .9; }
   #number-controls button { min-height: 44px; font-size: 14px; }
   #party[data-game=echo] #number-controls { grid-template-columns: 1fr 1fr; }
   .is-playing #party .play-area { grid-template-columns: minmax(0,1fr) 138px; gap: 10px; }
+  .is-playing #party:is([data-game=bites],[data-game=territory]):has(#touch-controls:not([hidden])) .play-area {
+    grid-template-columns: clamp(84px, 15vw, 124px) minmax(0,1fr) clamp(84px, 15vw, 124px);
+    .touch-options { display: contents; }
+    #touch-controls { grid-column: 1; grid-row: 1; }
+    #joystick { width: min(14vw, 110px); height: min(14vw, 110px); }
+    .stage { grid-column: 2; grid-row: 1; }
+    #rope-controls { grid-column: 3; grid-row: 1; }
+    #rope-action { min-width: 0; font-size: 14px; }
+  }
   .is-playing #touch-controls { padding-top: 4px; }
   .is-playing #joystick { width: 110px; height: 110px; }
   .is-playing #touch-hint, .is-playing #rope-hint { display: none; }

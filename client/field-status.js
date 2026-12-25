@@ -26,7 +26,7 @@ function ghostStatus(state, me) {
   return count + (teams.some(t => t.frozen && !t.catcher) ? 'Enter a lit ring to trap a ghost' : 'Move near a ghost to freeze it');
 }
 
-export function fuseStatus(state, me) {
+export function fuseStatus(state, me, gamepad) {
   if (!me?.participating) return 'Spectating';
   if (me.alive) {
     const role = state.carrierId === me.id ? 'You have the fuse! Tag someone' : 'Dodge the carrier';
@@ -35,7 +35,7 @@ export function fuseStatus(state, me) {
   const wait = me.actionAtMs + GUST_COOLDOWN_MS - state.roundElapsedMs;
   if (wait > 0) return 'Gust in ' + (Math.ceil(wait / 100) / 10).toFixed(1) + 's';
   if (state.entities.some(e => e.kind === 'gust')) return 'Gust in play · Wait for the arrows to clear';
-  return 'Drag across the board to send a gust';
+  return gamepad ? 'Aim with the stick · Hold A, drag and release' : 'Drag across the board to send a gust';
 }
 
 function heistStatus(state, me) {
@@ -70,10 +70,10 @@ export function ferryStatus(state, me, choice) {
   return [choice == null ? 'Pick a boat' : 'Pick saved', lives, wave].join(' · ');
 }
 
-export function fieldStatus(state, me, session) {
+export function fieldStatus(state, me, session, gamepad) {
   if (state.gameId === 'ghosts') return ghostStatus(state, me);
   if (!me?.participating) return 'Spectating';
-  if (state.gameId === 'fuse') return fuseStatus(state, me);
+  if (state.gameId === 'fuse') return fuseStatus(state, me, gamepad);
   if (state.gameId === 'ferry') return ferryStatus(state, me, session.ferryChoice);
   if (state.gameId === 'heist') return heistStatus(state, me);
   if (state.gameId === 'stack') return stackStatus(state, me);
@@ -88,6 +88,8 @@ export function fieldStatus(state, me, session) {
     return `Best progress ${me.distance}% · Follow the bridges to the flag`;
   }
   const lead = Math.max(0, ...Object.values(state.players).filter(p => p.participating).map(p => p.fieldScore));
-  return state.gameId === 'territory' ? `Your tiles ${me.fieldScore} · Leader ${lead}`
-    : `Your bites ${me.fieldScore} pts · Leader ${lead} · Crumb 1 / Berry 3 / Firefly 7`;
+  const score = state.gameId === 'territory' ? `Your tiles ${me.fieldScore}` : `Your bites ${me.fieldScore} pts`;
+  if (me.stunnedUntilMs > state.roundElapsedMs) return score + ' · Stunned!';
+  if (me.immuneUntilMs > state.roundElapsedMs) return score + ' · Shielded';
+  return score + ' · Leader ' + lead + (state.gameId === 'bites' ? ' · Crumb 1 / Berry 3 / Firefly 7' : '');
 }

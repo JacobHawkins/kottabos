@@ -1,22 +1,26 @@
 import { BOAT_NAMES } from '../shared/ferry.js';
 import { FRUITS } from '../shared/echo.js';
-import { DEPTHS } from '../shared/dive.js';
+import { PAD_LABELS } from './gamepad.js';
 import { PATCHES } from '../shared/patch.js';
 import { ROOMS } from '../shared/stack.js';
 import { GHOST_ROUND_MS } from '../shared/ghosts.js';
 
 // Each row pairs the actual input with its effect. The handbook adds a tip
-// to the short version that the party sees during the eight-second intro.
-function guides(touch) {
+// to the short version that the party sees during the intro.
+function guides(device) {
+  const touch = device === 'touch', pad = device === 'gamepad';
   const press = touch ? 'Tap' : 'Click';
   const arrows = { '←': 'Left arrow', '→': 'Right arrow', '↑': 'Up arrow', '↓': 'Down arrow' };
   const keys = (...names) => ({ type: 'keys', names, label: names.map(key => arrows[key] ?? key).join(' or ') });
   const buttons = (...names) => ({ type: 'buttons', names, label: press + ' ' + names.join(' or ') });
-  const action = (button, ...shortcuts) => touch ? buttons(button) : keys(...shortcuts);
-  const choices = names => touch ? buttons(...names) : keys(...names.map((_, i) => String(i + 1)));
-  const move = touch ? { type: 'stick', label: 'Drag the joystick' }
+  const controller = (...names) => ({ type: 'gamepad', names, label: names.join(' or ') });
+  const action = (button, ...shortcuts) => pad ? controller('A') : touch ? buttons(button) : keys(...shortcuts);
+  const choices = names => pad ? controller(...PAD_LABELS.slice(0, names.length))
+    : touch ? buttons(...names) : keys(...names.map((_, i) => String(i + 1)));
+  const move = pad ? controller('Left stick', 'D-pad') : touch ? { type: 'stick', label: 'Drag the joystick' }
     : { type: 'move', label: 'WASD or arrow keys' };
-  const board = { type: 'board', label: press + ' the board' };
+  const board = pad ? controller('Aim + A') : { type: 'board', label: press + ' the board' };
+  const punch = [action('Punch', 'Space'), 'Punch the closest rival in reach. Stun them for 0.8 seconds. Recharge in 2 seconds.'];
   const rocks = [board, 'Throw a rock at a rival.', 'Once out'];
   const boats = choices(BOAT_NAMES);
   const fruit = choices(FRUITS);
@@ -39,15 +43,16 @@ function guides(touch) {
     },
     windup: {
       goal: 'Make your toy travel the farthest.',
-      steps: [[buttons('Wind!'), press + ' repeatedly for 10 seconds. Only this button counts.']],
+      steps: [[pad ? controller('A') : buttons('Wind!'), (pad ? 'Press' : press) + ' repeatedly for 10 seconds. Only this button counts.']],
       tip: 'Each wind adds 10 cm. Your toy races on its own when time runs out.',
     },
     runner: {
       goal: 'Last runner wins. Three hits put you out.',
       steps: [
         [action('Jump', 'W', '↑'), 'Jump orange hurdles in the bright zone.'],
-        [action('Duck', 'S', '↓'), 'Duck under purple bars.'],
-        [action('Speed up', 'Enter'), touch ? 'Aim with the joystick to speed up a rival’s obstacles.'
+        [pad ? controller('B') : action('Duck', 'S', '↓'), 'Duck under purple bars.'],
+        [action('Speed up', 'Enter'), pad ? 'Aim with the left stick to speed up a rival’s obstacles.'
+          : touch ? 'Aim with the joystick to speed up a rival’s obstacles.'
           : 'Aim with WASD to speed up a rival’s obstacles.', 'Once out'],
       ],
       tip: 'You run automatically. Act before obstacles reach the white line at your feet.',
@@ -63,8 +68,8 @@ function guides(touch) {
     rocket: {
       goal: 'Fuel your rocket for 10 seconds to fly the farthest.',
       steps: [
-        [action('Left', 'A', '←'), 'Start here to add fuel.'],
-        [action('Right', 'D', '→'), 'Add more fuel. Keep alternating left and right.'],
+        [pad ? controller('LB') : action('Left', 'A', '←'), 'Start here to add fuel.'],
+        [pad ? controller('RB') : action('Right', 'D', '→'), 'Add more fuel. Keep alternating left and right.'],
       ],
       tip: 'Follow the highlighted side. Each correct press adds 10 meters to your flight.',
     },
@@ -72,19 +77,19 @@ function guides(touch) {
       goal: 'Race to the flag before anyone else.',
       steps: [
         [move, 'Follow the bridges. A fall costs one second.'],
-        [buttons('Give up'), 'Stop racing and rank below active racers.'],
+        [pad ? controller('View') : buttons('Give up'), 'Stop racing and rank below active racers.'],
         [board, 'Throw a rock at a racer.', 'After finishing or giving up'],
       ],
       tip: 'If you run out of time after 45 seconds, your best progress along the course counts.',
     },
     territory: {
       goal: 'Own the most tiles after 35 seconds.',
-      steps: [[move, 'Run over tiles to paint them. Cross dry paint alone to steal it.']],
+      steps: [[move, 'Run over tiles to paint them. Cross dry paint alone to steal it.'], punch],
       tip: 'Fresh paint is safe for 0.8 seconds. If you share a tile, its owner keeps it.',
     },
     bites: {
       goal: 'Collect the most points in 35 seconds.',
-      steps: [[move, 'Catch fireflies for 7 points, berries for 3 and crumbs for 1.']],
+      steps: [[move, 'Catch fireflies for 7 points, berries for 3 and crumbs for 1.'], punch],
       tip: 'Food reappears around the meadow. Keep moving between pickups.',
     },
     brink: {
@@ -99,7 +104,8 @@ function guides(touch) {
       goal: 'Be the last player with a heart left.',
       steps: [
         [move, 'Run into a rival to pass the firecracker. Holding it at zero costs a heart.'],
-        [{ type: 'drag', label: 'Drag across the board' }, 'Blow players along your path.', 'Once out'],
+        pad ? [controller('Hold A'), 'Aim with the stick. Hold A, drag and release to blow a gust.', 'Once out']
+          : [{ type: 'drag', label: 'Drag across the board' }, 'Blow players along your path.', 'Once out'],
       ],
       tip: 'You run faster with the firecracker and get a short shield after passing it.',
     },
@@ -138,15 +144,14 @@ function guides(touch) {
     dive: {
       goal: 'Bank the most pearls over six dives.',
       steps: [
-        [action('Surface', 'Space'), 'You dive automatically. Swim back before the shark strikes.'],
-        [choices(DEPTHS.map(depth => 'Row ' + depth)), 'Place a gold pearl on row 3, 4 or 5.', 'Once out'],
+        [action('Surface', 'Space'), 'You dive automatically. When the shark appears, swim up! Reach the surface before its jaws snap.'],
       ],
-      tip: 'Deeper pearls pay more but take longer to bring back. A bite costs your haul and one of two hearts.',
+      tip: 'Deeper pearls pay more but take longer to bring back. A bite costs only this haul. Everyone plays all six dives.',
     },
     patch: {
       goal: 'Fit the most patches in eight tries.',
       steps: [
-        [touch ? buttons('Turn left', 'Turn right') : keys('←', '→'), 'Rotate the patch to match the hole.'],
+        [pad ? controller('LB', 'RB') : touch ? buttons('Turn left', 'Turn right') : keys('←', '→'), 'Rotate the patch to match the hole.'],
         [action('Stitch', 'Enter'), 'Stitch the patch in place.'],
         [choices(PATCHES.map(patch => patch.name)), 'Vote for the next pattern.', 'Once out'],
       ],
@@ -176,15 +181,17 @@ function guides(touch) {
   return games;
 }
 
-const keyboardGuides = guides(false);
-const touchGuides = guides(true);
+const keyboardGuides = guides('keyboard');
+const touchGuides = guides('touch');
+const gamepadGuides = guides('gamepad');
 
-export function gameGuide(id, touch) {
-  return (touch ? touchGuides : keyboardGuides)[id];
+export function gameGuide(id, device) {
+  if (device === 'gamepad') return gamepadGuides[id];
+  return (device === 'touch' || device === true ? touchGuides : keyboardGuides)[id];
 }
 
-export function guideDescription(id, touch) {
-  return gameGuide(id, touch).description;
+export function guideDescription(id, device) {
+  return gameGuide(id, device).description;
 }
 
 function element(tag, className, text = '') {
@@ -219,8 +226,8 @@ function drawInput({ type, label, names }) {
   return input;
 }
 
-export function renderGuide(container, id, touch, handbook = false) {
-  const { goal, steps, tip } = gameGuide(id, touch);
+export function renderGuide(container, id, device, handbook = false) {
+  const { goal, steps, tip } = gameGuide(id, device);
   const objective = element('div', 'guide-goal');
   objective.append(element('span', 'eyebrow', 'Goal'), goal);
   const list = element('dl', 'guide-steps');

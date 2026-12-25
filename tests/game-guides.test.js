@@ -3,21 +3,25 @@ import assert from 'node:assert/strict';
 import { GAME_CHOICES } from '../shared/party.js';
 import { gameGuide, guideDescription } from '../client/game-guides.js';
 
-test('every game has the same goal on both devices and describes each illustrated action', () => {
+test('every game has the same goal and describes each action on keyboard, touch and controller', () => {
   for (const id of GAME_CHOICES) {
     const desktop = gameGuide(id, false);
     const phone = gameGuide(id, true);
     assert.ok(desktop.goal && desktop.steps.length, id);
     assert.equal(phone.goal, desktop.goal, id);
     assert.equal(phone.steps.length, desktop.steps.length, id);
-    for (const touch of [true, false]) {
-      const description = guideDescription(id, touch);
-      for (const [input, action] of gameGuide(id, touch).steps) {
+    for (const device of ['keyboard', 'touch', 'gamepad']) {
+      const description = guideDescription(id, device);
+      const guide = gameGuide(id, device);
+      assert.equal(guide.goal, desktop.goal);
+      assert.equal(guide.steps.length, desktop.steps.length);
+      for (const [input, action] of guide.steps) {
+        if (device === 'gamepad') assert.equal(input.type, 'gamepad', id);
         assert.ok(input.label && description.includes(input.label), id);
         assert.ok(action && description.includes(action), id);
       }
-      if (touch) assert.doesNotMatch(description, /\b(WASD|Space|Enter|arrow keys?|click)\b/i, id);
-      else assert.doesNotMatch(description, /joystick|\btap\b/i, id);
+      if (device !== 'keyboard') assert.doesNotMatch(description, /\b(WASD|Space|Enter|arrow keys?|click)\b/i, id);
+      if (device !== 'touch') assert.doesNotMatch(description, /joystick|\btap\b/i, id);
     }
   }
 });

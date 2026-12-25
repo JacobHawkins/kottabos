@@ -1,10 +1,11 @@
-import { BONUS_LOCK, WARNING_MS, diveDepth, diveTime } from '../shared/dive.js';
+import { LUNGE_MS, WARNING_MS, diveDepth, diveTime } from '../shared/dive.js';
 import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
 import { CREAM, GOLD, INK } from './landscape.js';
 
 const digits = ['111101101101111', '010110010010111', '111001111100111', '111001111001111',
   '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'];
-const lineY = depth => Math.round(60 + depth * 38);
+const ROW_HEIGHT = 35;
+const lineY = depth => Math.round(60 + depth * ROW_HEIGHT);
 
 function number(p, value, x, y, color) {
   const chars = String(value);
@@ -17,10 +18,10 @@ function number(p, value, x, y, color) {
   }
 }
 
-function pearl(p, x, y, gold) {
+function pearl(p, x, y) {
   p.oval(INK, x, y + 1, 6, 6);
-  p.oval(gold ? '#ea793f' : '#7783e3', x, y, 5);
-  p.oval(gold ? GOLD : '#badfff', x, y - 1, 4);
+  p.oval('#7783e3', x, y, 5);
+  p.oval('#badfff', x, y - 1, 4);
   p.box('#ffffea', x - 3, y - 3, 3, 3);
 }
 
@@ -48,7 +49,7 @@ function reef(p, w, h) {
     '..XWWW.XWWW..','.XWWWW.XWWWW.','.......X.....','RRRRRRRRRRRRR','.XXXXXXXXXXX.','..XXXXXXXXX..'],
   { X: INK, R: '#ed6747', W: CREAM }, 137, 22, 2);
   const bands = ['#128fa9', '#146f99', '#155789', '#194778', '#213466', '#242450', '#211e43'];
-  bands.forEach((shade,i) => box(shade, 0, 43 + 38*i, w, 38));
+  bands.forEach((shade,i) => box(shade, 0, 43 + ROW_HEIGHT*i, w, i === bands.length-1 ? h : ROW_HEIGHT));
   box('#45d1c6', 0, 43, w, 9);
   for (let i = 0; i < 125; i++) box(i%2 ? '#a8fff2' : '#268fad', random(w), 42+random(9), 4+random(11));
   for (let y = 53; y < h; y++) {
@@ -91,43 +92,45 @@ function reef(p, w, h) {
     }
     const players = Object.values(state.players).filter(t => t.participating);
     const xAt = lane => Math.round(w/2 + (lane - (state.laneCount-1)/2)*Math.min(76,328 / Math.max(1,state.laneCount-1)));
-    const bonus = diveTime(state) >= BONUS_LOCK ? state.dive.bonuses
-      : [3,4,5].map(d => players.filter(t => t.diveVote === d).length*2);
     for (let i = 1; i <= 5; i++) {
-      const y = lineY(i), extra = bonus[i-3] || 0;
-      for (let x = 26; x < w-30; x+=6) box(extra ? '#f7ca61' : '#acfffe46', x, y, 3);
+      const y = lineY(i);
+      for (let x = 26; x < w-30; x+=6) box('#acfffe46', x, y, 3);
       box('#101937c9', 11, y-8, 16, 16);
       number(p, i, 19, y, '#8ff5ea');
       box(INK,w-35,y-8,30,17);
       box(GOLD,w-32,y-1,6,2);
       box(GOLD,w-30,y-3,2,6);
-      number(p,i+extra,w-16,y,extra ? GOLD : CREAM);
+      number(p,i,w-16,y,CREAM);
       for (const t of players) {
-        if (t.diveStatus === 'diving' && diveTime(state) < 1000*i) pearl(p, xAt(t.lane), y, extra);
+        if (t.diveStatus === 'diving' && diveTime(state) < 1000*i) pearl(p, xAt(t.lane), y);
       }
     }
+    // Keep swimmers visible over the open jaws until the server reports the snap.
+    if (state.dive.biteAt >= 0) shark(p, now - state.dive.biteAt, w, state.gameStage === 'splash');
     for (const t of players) diver(p, t, state, now, xAt(t.lane), beat, t.id === localId);
-    if (state.dive.biteAt >= 0) shark(p, now-state.dive.biteAt, w, state.dive.wave);
   };
 }
 
 function diver(p, t, state, now, x, beat, local) {
   const { oval, box, stamp } = p;
-  const caught = t.diveStatus === 'bitten';
   const y = lineY(diveDepth(state, t, now));
-  if (!t.alive || caught) {
-    oval(INK,x,52,9,4);
-    oval(t.color,x,51,8,3);
-    box(CREAM,x-1,43,2,8);
-    box(caught ? '#ff525c' : GOLD,x+1,43,6,4);
-    return;
-  }
   const fin = (beat + t.lane) % 2;
   if (local) {
     oval(CREAM, x,y,15,15);
     oval('#298cac', x,y,13,13);
     box(INK,x-14,y-27,28,11);
     stamp(['X.X.XXX.X.X','X.X.X.X.X.X','.X..X.X.X.X','.X..X.X.X.X','.X..XXX.XXX'],{ X: CREAM },x-11,y-27,2);
+  }
+  if (t.diveStatus === 'bitten') {
+    const spill = (now - state.dive.biteAt) / 650;
+    if (spill < 1) {
+      for (const side of [-1, 1]) pearl(p, x + side * (6 + 10 * spill), y + 65 * spill ** 2 - 8);
+    }
+    oval(INK, x, y, 13);
+    oval(t.color, x, y, 11);
+    oval('#a82646', x, y, 9);
+    stamp(['X...X','.X.X.','..X..','.X.X.','X...X'], { X: CREAM }, x-7, y-7, 3);
+    return;
   }
   for (const s of [-1,1]) {
     box(INK,x+s*4-3,y+9+fin*s,7,5);
@@ -155,32 +158,48 @@ function diver(p, t, state, now, x, beat, local) {
   }
 }
 
-function shark(p, elapsed, width, wave) {
-  const { stamp, box } = p;
+const mirror = rows => rows.map(row => row + [...row].reverse().join(''));
+const face = mirror([
+  '.................X', '................XS', '...............XSS',
+  '.............XXXXX', '...........XXHHHHH', '.........XXHHSSSSS',
+  '........XHSSSSSSSS', '.......XSSXXSSSSSS', '......XSSXRRXXSSXS',
+  '.....XSSSSXXXXXSSS', '....XSSSWWWWWWWWWW', '...XSSWWXXXXXXXXXX',
+  '..XSSWWXWWWWWWWWWW', '.XSSXWWXRWWRWWRWWR', 'XSS.XWWXRRWRRWRRWR',
+]);
+const jaw = mirror([
+  '....XWWXRWRRWRRWRR', '....XWWXWWRWWRWWRW', '.....XWWXWWWWWWWWW',
+  '......XWWXXXXXXXXX', '.......XXWWWWWWWWW', '.........XXXWWWWWW', '............XXXXXX',
+]);
+const skin = { X: INK, S: '#799bc7', H: '#afdaf7', W: '#fff6da', R: '#d53450' };
+const warning = ['XXX.X.X.XXX.XXX.X.X...X','X...X.X.X.X.X.X.X.X...X','XXX.XXX.XXX.XX..XX....X',
+  '..X.X.X.X.X.X.X.X.X....','XXX.X.X.X.X.X.X.X.X...X'];
+const bite = ['XX..XXX.XXX.XXX...X','X.X..X...X..X.....X','XX...X...X..XXX...X',
+  'X.X..X...X..X......','XX..XXX..X..XXX...X'];
+
+function shark({ stamp, box }, elapsed, width, snapped) {
   if (elapsed > 870) return;
-  const danger = elapsed < 0;
-  const sign = wave % 2 ? 1 : -1;
-  const x = sign > 0 ? 0 : width;
-  // Keep the warning below even a fifth-row diver in the outermost lane.
-  // Once the strike resolves, the shark rushes up across the reef.
-  const travel = danger ? 70 + 50*elapsed/WARNING_MS : 70+elapsed*.59;
-  const rise = Math.max(0, Math.min(1, elapsed/250));
-  const scale = 3 + Math.round(2*rise);
-  const centerY = lineY(5) + 33 - 90*rise;
-  if (danger) {
-    box('#fa5760',0,0,width,4);
-    box('#fa5760',0,300,width,4);
-    box('#56214a',width/2-48,7,96,24);
-    box('#ff6059',width/2-46,9,92,20);
-    stamp(['XXX.X.X.XXX.XXX.X.X...X','X...X.X.X.X.X.X.X.X...X','XXX.XXX.XXX.XX..XX....X',
-      '..X.X.X.X.X.X.X.X.X....','XXX.X.X.X.X.X.X.X.X...X'],{X: CREAM},width/2-34,11,3);
-  }
-  const body = ['............X...........','...........XX...........','X.........XXX...........',
-    'XX......XXXXXXXXXX......','.XX...XXXSSSSSSSSXXX....','..XXXXXSSSSSSSSSSSSXX...',
-    '...XXSSSSSSSSSSSSRXSSXX.','..XXXXXSSSSSSSSSSSSSSSSX','.XX...XXWWWWXXXXXXXWXXX.',
-    'XX......XXWWWVWVWVWXX...','X.........XXWWWXXX......','............XXX.........'];
-  stamp(sign > 0 ? body : body.map(s=>[...s].reverse().join('')), { X: INK, S: '#879cc1', W: CREAM, V: '#d2677e', R: '#fb373f' },
-    x + sign*travel - 12*scale, centerY - 6*scale, scale);
+  const x = width / 2;
+  // Watch from below row five, open wide on the way up, then close on impact.
+  const rise = Math.max(0, Math.min(1, 1 + elapsed / LUNGE_MS));
+  const retreat = Math.max(0, (elapsed - 320) / 550);
+  const y = 254 - 144 * rise + 206 * retreat ** 2;
+  const scale = 2 + Math.round(2 * rise);
+  const gap = snapped ? 0 : Math.round(6 * scale * rise);
+  const hinge = y + face.length * scale;
+  box(INK, x - scale*14, hinge, scale*28, gap);
+  box(skin.W, x - scale*13, hinge, scale*26, gap);
+  box(INK, x - scale*11, hinge, scale*22, gap);
+  box(skin.R, x - scale*10, hinge, scale*20, gap);
+  stamp(face, skin, x - 18*scale, y, scale);
+  stamp(jaw, skin, x - 18*scale, hinge + gap, scale);
+
+  const label = snapped ? bite : warning;
+  const left = Math.max(0, -elapsed / WARNING_MS) * width;
+  box(INK, 0, 0, width, 5);
+  box(GOLD, x - left / 2, 0, left, 4);
+  box(INK, x - 44, 6, 88, 25);
+  box(snapped ? '#a82646' : '#d1453f', x - 42, 8, 84, 21);
+  stamp(label, { X: CREAM }, x - label[0].length * 1.5, 11, 3);
 }
 
 export function drawDive(g, state, pad, now, localId) {

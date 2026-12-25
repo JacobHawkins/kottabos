@@ -1,4 +1,5 @@
 import { arenaFor } from '../shared/arena.js';
+import { choiceButtons, PAD_LABELS } from './gamepad.js';
 import { BOAT_NAMES, ferryAction } from '../shared/ferry.js';
 import { heistAction } from '../shared/heist.js';
 import { stackAction, stackOptions } from '../shared/stack.js';
@@ -12,7 +13,7 @@ const choices = {
   heist: { options: (_, me) => me.alive ? [] : ['Left', 'Bottom', 'Right'], action: heistAction, label: ['Turn a mirror'] },
   stack: { options: stackOptions, action: stackAction, label: ['Drop a room', 'Choose the next room'] },
   echo: { options: echoOptions, action: echoAction, label: ['Repeat the tune', 'Pick a ghost fruit'] },
-  dive: { options: diveOptions, action: diveAction, label: ['Return to the surface', 'Place a pearl'] },
+  dive: { options: diveOptions, action: diveAction, label: ['Return to the surface'] },
   patch: { options: patchOptions, action: patchAction, label: ['Fit the patch', 'Choose a pattern'] },
   safari: { options: safariOptions, action: safariAction, label: ['Take a photo', 'Call wildlife'] },
 };
@@ -21,7 +22,6 @@ function pressed(state, me, session) {
   if (state.gameId === 'ferry') return me.alive ? session.ferryChoice ?? -1 : me.ferryBoat;
   if (!me.alive && state.gameId === 'stack') return me.stackVote;
   if (!me.alive && state.gameId === 'patch') return me.patchVote;
-  if (!me.alive && state.gameId === 'dive') return me.diveVote - 3;
 }
 
 // One dispatch path for the board, keyboard and HTML controls. The server
@@ -77,7 +77,7 @@ export function setupChoices(panel, session, arena, playFruit) {
     const index = echoTarget(state, x, y);
     if (index != null) choose(index);
   });
-  return (state, me) => {
+  function render(state, me, gamepad) {
     const game = choices[state.gameId];
     const active = game && me?.participating && ['countdown', 'playing'].includes(state.phase);
     const labels = active ? game.options(state, me) : [];
@@ -91,11 +91,21 @@ export function setupChoices(panel, session, arena, playFruit) {
     const selection = pressed(state, me, session);
     labels.forEach((name, i) => {
       const button = panel.children[i];
-      const label = labels.length === 1 ? name : (i + 1) + ' · ' + name;
+      const label = gamepad ? PAD_LABELS[choiceButtons(state, me)[i]] + ' · ' + name
+        : labels.length === 1 ? name : (i + 1) + ' · ' + name;
       if (button.textContent !== label) button.textContent = label;
       button.disabled = !action(i);
       if (selection == null) button.removeAttribute('aria-pressed');
       else button.setAttribute('aria-pressed', String(selection === i));
     });
+  }
+  return {
+    render,
+    gamepad(pressed) {
+      if (panel.hidden) return;
+      const state = session.state;
+      const index = choiceButtons(state, state.players[session.playerId]).findIndex(key => pressed.has(key));
+      if (index >= 0 && index < panel.childElementCount) choose(index);
+    },
   };
 }

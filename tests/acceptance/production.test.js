@@ -93,7 +93,10 @@ test('built production serves only public assets and completes the multiplayer r
   guest.send('vote', { phase: 'gameVote', round: guest.state.round, choice: 'rope' });
   await until(() => host.state.phase === 'intro', 'the first vote after the deadline opens the selected instructions');
   assert.equal(host.state.gameId, 'rope');
-  await until(() => host.state.phase === 'playing', 'Jump Wheel starts after its intro', 12000);
+  const intro = host.state.phaseEndsAt - host.state.serverTime;
+  assert.ok(intro > 23_500 && intro <= 24_050, 'the default instruction window is 24 seconds');
+  for (const player of [host, guest]) player.send('vote', { phase: 'intro', round: host.state.round, choice: 'skip' });
+  await until(() => host.state.phase === 'playing', 'a majority can still skip the longer intro');
   await until(() => host.state.phase === 'results' && guest.state.phase === 'results', 'production session reaches shared results', 25000);
   assert.equal(host.state.sessionRound, 1);
   assert.deepEqual([...host.state.winnerIds], [...guest.state.winnerIds]);

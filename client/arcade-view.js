@@ -8,7 +8,7 @@ export const ARCADE_PAD = 20;
 const color = c => Number.parseInt(c.replace('#', ''), 16);
 const runnerScale = count => Math.min(1.5, 448 / count / 46);
 
-export function arcadeHeadline(state, now, me, touch) {
+export function arcadeHeadline(state, now, me, touch, gamepad) {
   const left = Math.max(0, Math.ceil((state.stageEndsMs - now) / 1000));
   if (state.gameId === 'rocket') {
     if (state.phase === 'countdown' || state.phase === 'intro') return 'LAUNCH RANGE · START ON LEFT';
@@ -16,9 +16,10 @@ export function arcadeHeadline(state, now, me, touch) {
     return state.gameStage === 'fueling' ? 'FUEL YOUR ROCKET · ' + left + 's' : 'LIFTOFF · ' + left + 's';
   }
   if (state.phase === 'countdown') return state.gameId === 'windup' ? 'GET READY TO WIND!'
+    : gamepad ? 'GET READY · A JUMPS · B DUCKS'
     : touch ? 'GET READY · TAP JUMP OR DUCK' : 'GET READY · ↑ / W JUMPS · ↓ / S DUCKS';
   return state.gameId === 'windup' ? state.gameStage === 'winding' ? `WIND YOUR TOY · ${left}s` : `OVER THE HILLS! · ${left}s`
-    : `${runnerCue(state, now, me, touch)} · ${left}s`;
+    : `${runnerCue(state, now, me, touch, gamepad)} · ${left}s`;
 }
 
 function drawTrack({ box }, lane, count, paint, local) {

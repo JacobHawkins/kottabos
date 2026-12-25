@@ -36,7 +36,6 @@ export const PlayerState = schema({
   film: t.uint8().default(0),
   lastPhoto: t.uint8().default(0),
   haul: t.uint8().default(0),
-  diveVote: t.uint8().default(0),
   diveStatus: t.string().default(''),
   hearts: t.uint8().default(0),
   tower: t.array(StackRoom),
@@ -105,7 +104,7 @@ export const EchoState = schema({
 }, 'EchoState');
 
 export const DiveState = schema({
-  wave: t.uint8(), biteAt: t.number(), bonuses: t.array('uint8'),
+  wave: t.uint8(), biteAt: t.number(),
 }, 'DiveState');
 
 export const GhostState = schema({

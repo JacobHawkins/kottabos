@@ -14,7 +14,7 @@ Direct dependencies are pinned in `package.json`; `package-lock.json` pins the r
 | `@colyseus/schema` | 5.0.32 | Shared state serialization |
 | `@colyseus/sdk` | 0.18.2 | Browser and test protocol clients |
 | `@colyseus/ws-transport` | 0.18.2 | WebSocket transport |
-| `phaser` | 4.2.1 | Arena presentation; keyboard/touch controller is plain JavaScript |
+| `phaser` | 4.2.1 | Arena presentation with input handled separately in plain JavaScript |
 | `express` | 5.2.1 | Health, party lookup and built public assets |
 | `vite` | 8.3.0 | Local development and browser asset bundling |
 | `@playwright/test` | 1.63.0 | Browser acceptance tests |
@@ -25,7 +25,7 @@ Direct dependencies are pinned in `package.json`; `package-lock.json` pins the r
 
 | Location | Responsibility |
 | --- | --- |
-| `client/` | Lobby, cancelable joining/recovery, keyboard/touch input, prediction and Phaser presentation |
+| `client/` | Lobby, cancelable joining/recovery, keyboard, touch and controller input, prediction and Phaser presentation |
 | `server/app.js` | Shared HTTP/WebSocket services and trusted server configuration |
 | `server/production.js` | Built public assets, response headers and explicit missing-route behavior |
 | `server/public-guard.js` | HTTP/WebSocket origin checks, request budgets and bounded JSON bodies |
@@ -72,7 +72,9 @@ Each simulation callback processes at most five catch-up steps after a long proc
 
 The phone control is one fixed thumb joystick using Pointer Events and pointer capture. A 12% dead zone prevents tiny accidental drags; movement strength scales with distance and clamps to the shared maximum. Keyboard and touch directions combine through the same normalization, sequencing, prediction and server-validation path, so using both does not increase maximum speed. The first captured pointer owns the drag; an extra finger cannot replace it. Release, cancellation and lost capture clear touch movement. Disconnect, elimination, phase/round transitions, blur, page hide, visibility loss and resize clear all input sources. A stored touch-control toggle supports hybrid devices when capability detection is insufficient.
 
-Only the joystick suppresses touch gestures. The page and arena retain normal scrolling/zoom behavior. CSS adapts the arena, roster and controls for portrait and short landscape viewports, includes safe-area padding, and uses larger form/button targets. Fullscreen and orientation locking are not required. Emulated layouts and pointer events cannot establish physical Android Chrome or iPhone Safari behavior under screen lock, app suspension or network switching.
+The joystick, Punch button and gust aiming surface capture touch gestures during play. The rest of the page retains normal scrolling and zoom. CSS adapts the arena, roster and controls for portrait and short landscape viewports, includes safe-area padding, and uses larger form/button targets. Fullscreen and orientation locking are optional. Emulation cannot establish physical Android Chrome or iPhone Safari behavior under screen lock, app suspension or network switching.
+
+`client/gamepad.js` reads the first standard gamepad once per animation frame, keeping that slot until disconnect. A radial 20% dead zone filters stick drift. The D-pad takes priority over the stick. Movement combines with keyboard and touch before normalization. Single presses use the same action checks and messages as the other inputs. Stick aiming also feeds the rock crosshair and gust preview. The client ignores held buttons and waits for the stick to center when activating, resuming or changing scenes. Losing the controller cancels a drag. Missing or blocked Gamepad API access leaves the other inputs available.
 
 ## Village and character rendering
 
@@ -134,9 +136,9 @@ Eight evenly spaced symbols rotate clockwise. Each contact deadline advances the
 
 The host starts play and can end the session during any active phase. The host sets game selection in the lobby. The room synchronizes that choice to every client and keeps it through recovery, host transfer and return to lobby. Party vote opens a five-second ballot for every registered game. Sequential uses the session round count modulo the registry length. True random draws uniformly from the full registry on each selection, allowing consecutive repeats. Each connected player can replace their vote until the ballot closes. The highest count wins, with a uniform draw among tied leaders. If the timer expires with no votes, the server keeps the room in `gameVote` with `phaseEndsAt` set to zero. The first valid vote then locks in the game immediately. For a message received between the deadline and the next simulation tick, the server resolves any on-time votes before considering the new pick. All three selection modes take the party directly to the selected game when two players are connected.
 
-The room waits for two connected players before it captures participants and opens the eight-second instruction screen. Connected party members can each vote to skip. A strict majority or the deadline opens the three-second countdown. Every ballot carries its phase and round. Disconnected seats retain their game votes. The skip threshold is recomputed from currently connected players.
+The room waits for two connected players before it captures participants and opens the 24-second instruction screen. Connected party members can each vote to skip. A strict majority, the host’s skip setting or the deadline opens the three-second countdown. Every ballot carries its phase and round. Disconnected seats retain their game votes. The skip threshold is recomputed from currently connected players.
 
-`client/game-guides.js` supplies the objective, control illustrations, actions and accessible descriptions for every game. The home handbook adds a tip and can preview either control scheme. The introduction follows the same `Controls.touchEnabled` setting as the joystick. A saved choice takes priority over automatic detection of a coarse pointer or touch points. Previewing another layout leaves this preference unchanged.
+`client/game-guides.js` supplies the objective, control illustrations, actions and accessible descriptions for every game. The home handbook adds a tip and can preview keyboard, touch or controller layouts. Controller use switches the active instructions to gamepad buttons. Pointer and keyboard activity return to the usual layout, where the saved touch preference takes priority over automatic detection. Previewing another layout leaves this preference unchanged.
 
 The room keeps each participant’s name, color and identity for the standings even after they leave. In free-for-all games, it sorts the round awards in descending order and gives tied players the same place number. Departures appear after the scoring players with zero points. The synchronized standings remain visible for six seconds, including through recovery.
 
@@ -186,7 +188,7 @@ The owner authorized the public source repository and one approved Free Render p
 
 Every action requires the current round, playing phase, connected identity and participating role. The public schema carries obstacle entities, cell size, game stage/deadlines, charge/distance, the frozen lane count, hits and action/status deadlines. Recovery includes that authoritative state.
 
-Only a primary-button pointer press on **Wind!** sends a wind action. Track taps and keyboard activation, including a focused button, cannot wind the toy. Wind actions use a per-player token bucket owned by the round: eight available burst tokens, refilled at 30 per simulation second. This accepts separate fast presses and messages grouped between ticks, avoiding the old 80 ms cooldown's quantization losses. The server freezes charge at ten seconds and converts each wind to 10 cm over the eight-second release. All toys share a distance scale, capped to fit the board; the shared hill function determines server positions, drawn tracks and toy slopes. Hill amplitude fits all twelve lanes. The lane count and distance scale stay fixed if a player leaves during the race. Recovery retains the same budget and charge.
+A primary pointer press on **Wind!** or a fresh controller **A** press sends one wind action. Track taps and keyboard activation, including a focused button, cannot wind the toy. Each player's token bucket starts with eight burst tokens and refills at 30 per simulation second. This accepts separate fast presses and messages grouped between ticks. The server freezes charge at ten seconds and converts each wind to 10 cm over the eight-second release. All toys share a distance scale capped to fit the board. The shared hill function determines server positions, drawn tracks and toy slopes. Hill amplitude fits all twelve lanes. The lane count and distance scale stay fixed if a player leaves during the race. Recovery retains the same budget and charge.
 
 Runner obstacles publish a contact deadline and type. Their visual center crosses the runner's foot position exactly at that deadline, and they remain visible for 240 ms afterward with each hit resolved once. A 420 ms approach zone, up/down obstacle arrows and a next-action/act-now heading explain timing without relying on color. Jump and duck presentation responds immediately to local controls and reconciles to the server; obstacle and player animation use the same bounded presentation clock. Server jump/duck checks and elimination remain authoritative.
 
@@ -199,6 +201,8 @@ Lantern Run draws uniformly from four courses in `shared/maze.js` each round. Th
 Finishing or choosing **Give up** ends movement and enables rock throws. `finishedAtMs` distinguishes finishers from withdrawals after reconnecting. Rock impulses use the same crossed-tile checks as walking. Falling clears momentum and prevents further hits during the return. The round ends when everyone has finished or withdrawn, or after 45 seconds.
 
 Tile Takeover and Bite Hunt share fixed-step movement and spaced starts. Tile Takeover always uses the 16 × 10 court. It publishes a palette index per tile and each player's live ownership count. The server resolves simultaneous occupancy before transferring a tile and protects fresh paint for 800 ms. In this game `tileGoneAtMs` holds paint unlock times so recovering players can see which tiles are still protected. Permanent departures release their tiles. Bite Hunt maintains a bounded pool of pickups, advances fireflies on the server and schedules a replacement 900 ms after each collection. The closest eligible player gets the pickup. Exactly equidistant players share its value.
+
+Both games also use `server/minigames/field.js` for punches. The server checks the round, previous swing, role, stun and two-second cooldown. Every swing spends the cooldown. From authoritative positions, the server picks the nearest unprotected rival within 64 units and breaks exact ties randomly. A hit excludes that player from movement, punching, painting and collecting for 800 ms. Immunity lasts another second. Both deadlines survive reconnects. Prediction stops while stunned, discards pending movement and resumes from the server position with any direction still held.
 
 ## Pass the Fuse
 
@@ -234,7 +238,7 @@ The room dispatches actions to the active rules module under `server/minigames/`
 
 - **Stack Shack** uses the simulation clock to place a moving room on each player's tower. The server compares the loaded center against the previous roof, records overhangs and resolves votes for the next room. Standings compare floor count, then centered drops.
 - **Echo Orchard** publishes one beat at a time. The server keeps the full tune and each player's answer private until the reveal. A private `echoAnswer` message restores the accepted prefix on reconnect. Round, verse and note position checks prevent duplicates. During the reveal, a rotating eliminated player may insert one ghost into the next playback. The browser lowers the music for the fruit sounds. The same beat and ghost cues are visible with sound muted.
-- **Deep Dive** runs six 7.2-second dives. The server keeps the strike time private until the 920 ms warning. It locks pearl placements at 2.6 seconds, computes haul from depth and banks only trips that finish by the strike. The nested `DiveState` and `EchoState` schemas group game-specific data separately from the party's top-level fields.
+- **Deep Dive** runs six 7.2-second dives for every participant. The server reveals `biteAt` 1.7 seconds ahead. The renderer uses the last 360 ms for an open-jawed lunge and waits for the server’s bite before closing the jaws. Even the deepest ascent takes only 1.06 seconds. An ascent that finishes exactly at the bite banks the full haul. A later arrival loses only the unbanked haul. Every diver returns on the next wave.
 - **Patchwork Panic** validates quarter turns and locks the first stitch on each piece. The reveal compares the final rotation with the target, charges a heart for misses and tallies fits. Votes from eliminated participants determine the next piece.
 - **Shutter Safari** evaluates every subject's position at shutter time. Film counts guard against replaying an exposure. Players who finish their film can call a bird when the board is clear of birds and their cooldown has expired.
 

@@ -1,4 +1,5 @@
 import { hasRocks } from '../shared/brink.js';
+import { isPunchGame } from '../shared/field.js';
 
 // A row is an animation cel across all 16 costumes. The world origin
 // is the center of the soles, 12 across and 22 down inside each cell.
@@ -74,9 +75,12 @@ export function animateWalker(c, player, state, position, time, village, field, 
     else if (state.gameId === 'maze' && player.finishedAtMs >= 0) action = 'cheer';
     if (!player.alive && now - player.actionAtMs < 320) action = 'throw';
   }
-  if (field && player.stunnedUntilMs > now) action = player.stunnedUntilMs - now > 600 ? 'fall' : 'stun';
+  if (field && isPunchGame(state.gameId) && state.phase === 'playing') {
+    if (player.stunnedUntilMs > now) action = now - player.hitAtMs < 180 ? 'hit' : 'stun';
+    else if (now - player.actionAtMs < 240) action = 'push';
+  } else if (field && player.stunnedUntilMs > now) action = player.stunnedUntilMs - now > 600 ? 'fall' : 'stun';
   if (state.phase === 'results' && state.winnerIds.includes(player.id)) action = 'cheer';
-  const elapsed = action === 'throw' ? now - player.actionAtMs
+  const elapsed = action === 'throw' || action === 'push' ? now - player.actionAtMs
     : action === 'walk' || action === 'run' ? time - c.strideStart : time;
   const resting = village && action === 'idle';
   if (resting) c.facing = 'down';

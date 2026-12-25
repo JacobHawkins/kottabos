@@ -3,17 +3,112 @@ import assert from 'node:assert/strict';
 import { EntityState, PartyState, PlayerState } from '../server/state.js';
 import { PLAYER_COLORS, PLAYER_SPEED } from '../shared/constants.js';
 import { PAINT_SPEED } from '../shared/arena.js';
+import { PUNCH_COOLDOWN_MS, PUNCH_IMMUNITY_MS, PUNCH_RANGE, STUN_MS, punchAction } from '../shared/field.js';
 import { tileIndexInArena } from '../shared/movement.js';
 import * as territory from '../server/minigames/tile-takeover.js';
 import * as bites from '../server/minigames/bite-hunt.js';
 
 function setup(game, count = 2) {
-  const state = new PartyState();
+  const state = new PartyState({ phase: 'playing', gameId: game === territory ? 'territory' : 'bites', round: 3 });
   const players = PLAYER_COLORS.slice(0, count).map((color, i) => new PlayerState({ id: String(i), name: 'Seat ' + i, color }));
   for (const p of players) state.players.set(p.id, p);
   const round = game.createRound(state);
   return { state, players, round, step: (dtMs, inputs) => game.updateRound(state, round, { dtMs, inputs }) };
 }
+
+test('a punch hits only the closest unprotected rival in reach, including a reserved seat', () => {
+  const { state, players: [a, b, c, d], round, step } = setup(territory, 4);
+  Object.assign(b, { x: a.x + PUNCH_RANGE, y: a.y });
+  Object.assign(c, { x: a.x + 12, y: a.y, connected: false });
+  Object.assign(d, { x: a.x, y: a.y + PUNCH_RANGE + 1 });
+  const late = new PlayerState({ id: 'late', x: a.x, y: a.y });
+  state.players.set(late.id, late);
+  territory.act(state, a, { ...punchAction(state, a), target: d.id, duration: 99999 }, round);
+  assert.deepEqual([a, b, c, d, late].map(p => p.stunnedUntilMs), [0, 0, STUN_MS, 0, 0]);
+  c.connected = true;
+  assert.equal(punchAction(state, c), null);
+  step(STUN_MS);
+  assert.ok(punchAction(state, c));
+  assert.equal(c.immuneUntilMs, STUN_MS + PUNCH_IMMUNITY_MS);
+  // A second attacker can't chain a stun during recovery.
+  Object.assign(d, { x: c.x, y: c.y });
+  a.y += PUNCH_RANGE;
+  territory.act(state, d, punchAction(state, d), round);
+  assert.equal(c.stunnedUntilMs, STUN_MS);
+  assert.equal(b.hitAtMs, STUN_MS);
+  d.x -= 10;
+  step(PUNCH_IMMUNITY_MS);
+  territory.act(state, b, punchAction(state, b), round);
+  assert.equal(c.hitAtMs, STUN_MS + PUNCH_IMMUNITY_MS);
+});
+
+test('a stunned player cannot move, punch, paint or collect until recovery in either game', () => {
+  for (const game of [territory, bites]) {
+    const { state, players: [a, b], round, step } = setup(game);
+    const x = a.x + PUNCH_RANGE;
+    Object.assign(b, { x, y: a.y });
+    if (game === bites) {
+      state.entities.clear();
+      state.entities.push(new EntityState({ id: 'test', kind: 'crumb', x, y: b.y }));
+    }
+    const move = new Map([[b.id, { x: 1 }]]);
+    const reply = punchAction(state, b);
+    game.act(state, a, punchAction(state, a), round);
+    step(STUN_MS - 1, move);
+    game.act(state, b, reply, round);
+    assert.deepEqual([b.x, b.fieldScore, a.stunnedUntilMs], [x, 0, 0]);
+    step(1, move);
+    assert.equal(b.x, x);
+    assert.equal(b.fieldScore, 1);
+    game.act(state, b, punchAction(state, b), round);
+    assert.equal(a.hitAtMs, STUN_MS);
+    step(100, move);
+    assert.ok(b.x > x);
+    game.createRound(state);
+    for (const p of [a, b]) {
+      assert.ok(punchAction(state, p));
+      assert.deepEqual([p.stunnedUntilMs, p.immuneUntilMs, p.hitAtMs], [0, 0, -10000]);
+    }
+  }
+});
+
+test('punches enforce role, phase, round and cooldown even after a miss or reconnect', () => {
+  const { state, players: [a, b], round, step } = setup(bites);
+  const first = punchAction(state, a);
+  const send = (p, input = first) => bites.act(state, p, input, round);
+  const late = new PlayerState({ id: 'late', x: b.x, y: b.y });
+  state.players.set(late.id, late);
+  send(late);
+  send({ ...a, x: b.x, y: b.y });
+  send(a, { ...first, round: 2 });
+  send(a, { ...first, action: 'rock' });
+  state.phase = 'countdown';
+  send(a);
+  state.phase = 'playing';
+  a.connected = false;
+  send(a);
+  a.connected = true;
+  assert.deepEqual(punchAction(state, a), first);
+  assert.equal(b.stunnedUntilMs, 0);
+  Object.assign(b, { x: a.x + PUNCH_RANGE + 1, y: a.y });
+  send(a);
+  assert.equal(b.stunnedUntilMs, 0);
+  b.x--;
+  a.connected = false;
+  step(PUNCH_COOLDOWN_MS - 1);
+  a.connected = true;
+  assert.equal(punchAction(state, a), null);
+  send(a, { ...first, previous: 0 });
+  step(1);
+  send(a);
+  assert.equal(b.stunnedUntilMs, 0);
+  send(a, punchAction(state, a));
+  assert.equal(b.hitAtMs, PUNCH_COOLDOWN_MS);
+  step(state.gameEndsMs);
+  assert.equal(punchAction(state, a), null);
+  send(a, { ...first, previous: PUNCH_COOLDOWN_MS });
+  assert.equal(b.hitAtMs, PUNCH_COOLDOWN_MS);
+});
 
 test('only Tile Takeover uses the faster movement, with a single 16 by 10 court', () => {
   assert.ok(PAINT_SPEED > PLAYER_SPEED);
