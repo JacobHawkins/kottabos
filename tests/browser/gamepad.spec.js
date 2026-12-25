@@ -7,20 +7,19 @@ async function installPad(page) {
   await page.addInitScript(() => {
     const pad = { connected: true, id: 'Test controller', mapping: 'standard', axes: [0, 0],
       buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
-    let ticks = 0;
-    Object.defineProperty(navigator, 'getGamepads', { value() { ticks++; return [null, pad]; } });
-    window.testPad = {
-      pad,
-      async press(index) {
-        // Hold for at least one actual poll, then wait for the release.
-        for (const pressed of [true, false]) {
-          pad.buttons[index].pressed = pressed;
-          const previous = ticks;
-          while (ticks === previous) await new Promise(requestAnimationFrame);
-        }
-      },
-    };
+    window.testPad = { pad, ticks: 0 };
+    Object.defineProperty(navigator, 'getGamepads', { value() { window.testPad.ticks++; return [null, pad]; } });
   });
+}
+
+// The first sample after a phase change deliberately ignores held buttons.
+// Wait for one neutral poll before each new press and observe its release.
+async function sample(page, index, pressed) {
+  const previous = await page.evaluate(({ index, pressed }) => {
+    if (index != null) window.testPad.pad.buttons[index].pressed = pressed;
+    return window.testPad.ticks;
+  }, { index, pressed });
+  await page.waitForFunction(tick => window.testPad.ticks > tick, previous, { timeout: 4000 });
 }
 
 test('controller moves, votes, skips, punches once per press and hands back to keyboard', async ({ baseURL }) => {
@@ -31,7 +30,12 @@ test('controller moves, votes, skips, punches once per press and hands back to k
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await installPad(page);
-    const press = index => page.evaluate(key => window.testPad.press(key), index);
+    const press = async index => {
+      await sample(page);
+      await sample(page, index, true);
+      await sample(page, index, false);
+    };
+    page.setDefaultTimeout(10_000);
     await page.goto(baseURL);
     await page.locator('#nickname').fill('Scout');
     await page.locator('#create-party').click();
@@ -60,7 +64,8 @@ test('controller moves, votes, skips, punches once per press and hands back to k
     const punch = page.locator('#rope-action');
     await expect(punch).toHaveText('A · Punch');
     await expect(punch).toBeEnabled();
-    await page.evaluate(() => { window.testPad.pad.buttons[0].pressed = true; });
+    await sample(page);
+    await sample(page, 0, true);
     await expect(punch).toBeDisabled();
     await expect.poll(() => me.actionAtMs).toBeGreaterThanOrEqual(0);
     const previous = me.actionAtMs;
@@ -73,6 +78,8 @@ test('controller moves, votes, skips, punches once per press and hands back to k
     await expect.poll(() => me.actionAtMs).toBeGreaterThan(previous);
     await page.locator('#stop-button').click();
     await page.locator('#return-lobby').click();
+    // This button stays enabled while hidden on the final leaderboard.
+    await expect(page.locator('#start-button')).toBeVisible();
     await expect(page.locator('#start-button')).toBeEnabled();
     await page.evaluate(() => {
       window.testPad.pad.buttons[0].pressed = false;
@@ -80,6 +87,7 @@ test('controller moves, votes, skips, punches once per press and hands back to k
     });
     await expect(page.locator('#party')).toHaveClass(/gamepad/);
     await press(9);
+    await expect(page.locator('#vote-panel')).toBeVisible();
     await page.locator('[data-choice=dive]').click();
     // An idle pad should not replace the selected mouse/keyboard guide.
     await expect(page.locator('#intro-title')).toHaveText('Deep Dive');
@@ -95,7 +103,7 @@ test('controller moves, votes, skips, punches once per press and hands back to k
     expect(me.fieldScore).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   } finally {
-    await room?.leave();
+    if (room?.connection?.isOpen) await room.leave();
     await browser.close();
   }
 });
