@@ -204,6 +204,7 @@ test('game vote leads straight to the platform guide, with unique adventurers, m
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
     await expect(audio(host)).toHaveAttribute('src', /brink.*wav/);
     await expect(guest.locator('#music-song option:checked')).toHaveText('Auto · Last Light');
+    await host.locator('#skip-ceremony').click();
     await host.locator('#return-lobby').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     await expect(audio(host)).toHaveAttribute('src', /samurai-x/);
@@ -318,6 +319,7 @@ test('Draw the Pattern accepts touch and keyboard ink, restores traces, and obey
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'playing');
     await host.locator('#stop-button').tap();
     await expect(host.locator('#final-panel')).toBeVisible();
+    await host.locator('#skip-ceremony').tap();
     await expect(guest.locator('#final-standings')).toHaveText(await host.locator('#final-standings').textContent());
     await expect(guest.locator('#final-actions')).toBeHidden();
     await host.locator('#return-lobby').tap();

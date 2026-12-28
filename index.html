@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#212041" />
     <link rel="stylesheet" href="/client/ui.css" />
     <link rel="stylesheet" href="/client/stats.css" />
+    <link rel="stylesheet" href="/client/session-settings.css" />
+    <link rel="stylesheet" href="/client/finale.css" />
     <meta name="description" content="Play 18 free-for-all and 12 co-op minigames with 2–12 players on phones and computers." />
     <meta name="application-name" content="PlayBlast" />
     <meta name="apple-mobile-web-app-title" content="PlayBlast" />
@@ -35,7 +37,8 @@
           <li><strong>Playing with a controller?</strong> Connect it to your PC, join a party and press a button. Move with the left stick or D-pad. The instructions show the buttons for each game.</li>
           <li><strong>Free-for-all.</strong> Everyone plays for their own score. Earn 1 point each round, plus 1 for every player you beat. Tied players earn the same points.</li>
           <li><strong>Co-op.</strong> Catch ghosts, power switches, run a bakery or defend a crystal together. A team win earns 3 points each. Run out of lives or time and everyone scores zero.</li>
-          <li><strong>Follow the scores.</strong> The leaderboard appears every five rounds for two minutes. The host can continue early or end the session to see final scores. Open My stats on the home screen to revisit your own results.</li>
+          <li><strong>Choose your night.</strong> Play 5, 10 or 15 rounds, or go Endless. The host can mix all 30 games, compete or play as one team. Shuffle deals each game once before repeating.</li>
+          <li><strong>Follow the scores.</strong> Take a leaderboard break every five rounds. The host can continue early or end the session. The last round leads to the village celebration. Awards never change scores. Open My stats to revisit personal results.</li>
         </ol>
         <p class="muted">Lost your connection? Reopen the game in the same browser within two minutes to reclaim your spot.</p>
       </div>
@@ -108,6 +111,11 @@
         <h3>Manage players</h3><ul id="kick-list" class="players-list"></ul>
         <button class="secondary" popovertarget="manage-panel" popovertargetaction="hide">Done</button>
       </div>
+      <dialog id="end-confirm" class="settings-panel" aria-labelledby="end-title">
+        <h2 id="end-title">End this session?</h2><p>Only completed rounds count. Use the D-pad and A to choose, or B to keep playing.</p>
+        <form method="dialog"><button class="secondary" value="cancel" autofocus>Keep playing</button>
+          <button class="primary" value="end">End game</button></form>
+      </dialog>
       <dialog id="disband-confirm" class="settings-panel" aria-labelledby="disband-title">
         <h2 id="disband-title">Disband this party?</h2><p>Everyone will leave and this party code will close.</p>
         <form method="dialog"><button class="secondary" value="cancel" autofocus>Keep party</button>
@@ -200,6 +208,7 @@
             <details id="vote-color"><summary>Change your character</summary><div id="vote-color-slot"></div></details>
           </section>
           <section id="intro-panel" class="panel intermission" hidden>
+            <div class="last-call" hidden><span>Final round</span></div>
             <h2 id="intro-title"></h2>
             <div id="intro-help"></div>
             <div class="intro-actions">
@@ -215,24 +224,41 @@
             <ul id="team-results" aria-label="Team results" hidden></ul>
             <section id="pattern-winners" hidden><h3></h3><div class="pattern-grid"></div></section>
             <table><caption class="sr-only">Round standings</caption><thead><tr><th>Place</th><th>Player</th><th>Result</th><th>Points</th></tr></thead><tbody id="standings"></tbody></table>
+            <span class="movement-key">▲ / ▼ Change in session rank this round</span>
           </section>
           <section id="final-panel" class="panel intermission" hidden>
+            <section id="festival" hidden>
+              <div id="festival-copy" aria-live="polite" aria-atomic="true"></div>
+              <div id="festival-controls">
+                <span id="festival-track" aria-hidden="true"></span>
+                <button id="skip-ceremony" class="secondary">Skip to scores</button>
+                <button id="next-reveal" class="primary">Next</button>
+              </div>
+            </section>
             <div id="break-actions" hidden>
               <p id="break-hint"></p>
               <button id="continue-session" class="primary">Continue now</button>
             </div>
+            <div id="session-summary" hidden></div>
+            <div id="score-review">
             <table>
               <caption class="sr-only" id="score-caption">Final session scores</caption>
               <thead><tr><th>Place</th><th>Player</th><th id="gained-label" hidden>Last 5</th><th>Points</th></tr></thead>
               <tbody id="final-standings"></tbody>
             </table>
+            <section id="honors" hidden><h2>Awards</h2><ul></ul></section>
+            </div>
+            <span class="movement-key">▲ / ▼ Change in session rank last round</span>
             <div id="final-actions" hidden>
-              <button id="return-lobby" class="primary">Return to lobby</button>
+              <button id="play-again" class="primary">Play again</button>
+              <button id="change-settings" class="secondary">Change settings</button>
+              <button id="return-lobby" class="secondary">Return to lobby</button>
               <button id="disband" class="secondary">Disband party</button>
             </div>
+            <p id="review-hint" hidden></p>
           </section>
           <div class="play-area">
-            <div class="stage"><div id="game-container" role="img" aria-label="Game arena: move with the touch joystick, W A S D, or arrow keys" tabindex="0"></div><div id="stage-banner" class="stage-banner"><span>Waiting for the gang</span></div></div>
+            <div class="stage"><div id="game-container" role="img" aria-label="Game arena: move with the touch joystick, W A S D, or arrow keys" tabindex="0"></div><div id="stage-banner" class="stage-banner"><span>Waiting for the gang</span><div class="last-call" hidden><span>Final round</span></div></div></div>
             <div class="touch-options">
               <div id="number-controls" role="group" hidden></div>
               <button id="finish-shape" class="secondary" hidden>Finish shape</button>

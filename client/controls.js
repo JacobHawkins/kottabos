@@ -25,10 +25,11 @@ export function joystickDirection(x, y, radius) {
 
 // One controller for the page lifetime, independent of reconnecting Room objects.
 export class Controls {
-  constructor(session, { joystick, toggle, panel, hint, arena, actionButton, secondaryButton, onPadButton } = {}) {
+  constructor(session, { joystick, toggle, panel, hint, arena, actionButton, secondaryButton, onPadButton, padMenu } = {}) {
     this.session = session;
     this.gamepad = new GamepadInput();
     this.onPadButton = onPadButton;
+    this.padMenu = padMenu;
     this.usingPad = false;
     this.padConnected = false;
     this.pad = null;
@@ -297,6 +298,7 @@ export class Controls {
     return player.jumpedAtMs;
   }
   direction() {
+    if (this.padMenu?.()) return { x: 0, y: 0 };
     return normalizeInput({
       x: (this.pad?.x || 0) + this.touch.x + Number(this.keys.has('KeyD') || this.keys.has('ArrowRight')) - Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')),
       y: (this.pad?.y || 0) + this.touch.y + Number(this.keys.has('KeyS') || this.keys.has('ArrowDown')) - Number(this.keys.has('KeyW') || this.keys.has('ArrowUp')),
@@ -306,7 +308,7 @@ export class Controls {
   pollGamepad() {
     const state = this.session.state;
     if (!state || this.session.connection !== 'connected' || this.blurred || document.hidden ||
-        (this.padConnected && document.querySelector?.(':is(dialog[open], :popover-open)'))) {
+        (this.padConnected && document.querySelector?.(':popover-open'))) {
       if (this.pad) this.gamepad.reset();
       this.pad = null;
       return;
@@ -321,9 +323,20 @@ export class Controls {
     if (!this.padConnected || pad.pressed.size || pad.x || pad.y) this.usingPad = true;
     this.padConnected = true;
     this.pad = pad;
-    if (!pad.pressed.size || !this.me?.connected) return;
+    if (!this.me?.connected) return;
     const { pressed } = pad;
-    if (state.phase !== 'playing') return this.onPadButton?.(pressed);
+    const dialog = document.querySelector?.('dialog[open]');
+    if (dialog) {
+      this.pad = null;
+      const buttons = dialog.querySelectorAll('button');
+      if (pressed.has(1)) dialog.close('cancel');
+      else if (pressed.has(0)) dialog.querySelector('button:focus')?.click();
+      else if (pressed.has(14) || pressed.has(12)) buttons[0].focus();
+      else if (pressed.has(15) || pressed.has(13)) buttons[1].focus();
+      return;
+    }
+    if (!pressed.size) return;
+    if (state.phase !== 'playing' || pressed.has(9)) return this.onPadButton?.(pressed);
     if (!this.me.participating) return;
     // Face buttons are edge-triggered, so holding one never produces extra taps.
     if (state.gameId === 'rocket') {

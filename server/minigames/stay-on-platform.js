@@ -5,6 +5,7 @@ import {
 import { tileIndexAt } from '../../shared/movement.js';
 import { movePlatform } from '../../shared/brink.js';
 import { punch } from './field.js';
+import { credit, noteSteering } from './activity.js';
 import { impactRocks, prepareRocks, startThrowing, throwRock } from './rocks.js';
 import { livingIds, finishRound, recordEliminations } from './last-standing.js';
 export { finishRound };
@@ -81,10 +82,18 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     const input = player.connected ? inputs.get(id) : undefined;
     // A stun pauses steering, but incoming rocks still carry the player.
     const steerMs = Math.max(0, Math.min(stepMs, round.elapsedMs - player.stunnedUntilMs));
-    Object.assign(player, movePlatform(player, input, stepMs, round.arena, steerMs));
+    const position = movePlatform(player, input, stepMs, round.arena, steerMs);
+    if (steerMs && noteSteering(round, player, input, position)) {
+      const tile = tileIndexAt(player), next = tileIndexAt(position);
+      if (next !== tile && next >= 0 && state.tileGoneAtMs[tile] - round.elapsedMs <= 250 &&
+          (state.tiles[next] === TILE_SAFE || state.tileGoneAtMs[next] > round.elapsedMs)) {
+        credit(round, id, 'escapes');
+      }
+    }
+    Object.assign(player, position);
     triggerFloor(state, player, round.elapsedMs);
   }
-  if (state.rocks?.length) impactRocks(state, round.elapsedMs - stepMs, before.map(id => state.players.get(id)));
+  if (state.rocks?.length) impactRocks(state, round, round.elapsedMs - stepMs, before.map(id => state.players.get(id)));
   for (let tile = 0; tile < state.tiles.length; tile += 1) {
     if (state.tiles[tile] === TILE_WARNING && round.elapsedMs >= state.tileGoneAtMs[tile]) {
       state.tiles[tile] = TILE_GONE;

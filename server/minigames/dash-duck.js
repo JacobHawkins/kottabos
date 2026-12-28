@@ -1,5 +1,6 @@
 import { RUN_JUMP_MS, DUCK_MS, RUNNER_X, SPEED_SHOT_MS, MAX_RUN_SPEED, jumpArc } from '../../shared/arcade.js';
 import { livingIds } from './last-standing.js';
+import { credit } from './activity.js';
 import { prepare, entity, removeEntity, validAction, cooldown, tick, moveCursor, survivalResult } from './arcade-common.js';
 
 export function createRound(state) {
@@ -77,7 +78,8 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     if (!p?.alive || obstacle.due <= before || obstacle.due > state.roundElapsedMs) continue;
     const dodged = obstacle.kind === 'hurdle' ? jumpArc(p.jumpedAtMs, obstacle.due) >= .45
       : p.duckUntilMs > obstacle.due && p.duckUntilMs - DUCK_MS <= obstacle.due;
-    if (!dodged) {
+    if (dodged) credit(round, p.id, 'dodges');
+    else {
       p.hits++;
       p.dingAtMs = obstacle.due;
       if (p.hits >= 3) { p.alive = false; eliminated.push(p.id); }

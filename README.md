@@ -1,6 +1,6 @@
 # PlayBlast
 
-PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [12 co-op games](#co-op-games). Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
+PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [12 co-op games](#co-op-games). Create a private party, share its code, and choose games by party vote, fixed rotation or shuffle. Choose a length or keep playing until the host calls everyone back for the **Starfall Festival**.
 
 The [PlayBlast roadmap](docs/roadmap.md) describes the 30-game collection, the optional finishing touches and how to keep the game fair for newcomers.
 
@@ -41,13 +41,34 @@ Open **How to play** for the basics or **Minigames** for all 30 game guides. Eac
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Deep Dive, Patchwork Panic, Shutter Safari, Ghostlight Guild, Switch Sprint, Bun Brigade, Meteor Guard, Moving Day, The Usual Critters, Dragon's Pantry, Railway Ruckus, Two Left Feet, Mind the Gap, Flock Together and Return to Sender. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
+4. Select a color under **Your character** and click **Lock in**. With two players connected, the host can choose **Begin session** immediately. The defaults are **Endless**, **All minigames**, **Party vote** and instructions on. Everyone can see the host’s [session settings](#session-settings) in the village.
 5. Stay on the Platform always uses the **16 × 10 Courtyard**. Move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Punch a nearby rival with **Space**, **Punch** on touch or **A** on a controller. Once you fall, [throw rocks](#brink-and-rock-throws) while at least two opponents are still standing. Late arrivals watch until the next round.
 7. Each free-for-all game awards **1 point plus 1 for each opponent you beat**. With five distinct finishes, players earn **5, 4, 3, 2, 1**. Two players tied for second both earn 3, giving **5, 3, 3, 2, 1**. In survival games, staying in longer places you higher. Simultaneous eliminations share a place. Reserved players still compete. Late spectators and players who leave the party get no points for that round.
 8. When a game is selected, the party gets **24 seconds** to read the instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
-9. Round standings appear for six seconds. Free-for-all games show places. Co-op games show the shared outcome. **Every five rounds**, the leaderboard shows session totals and points earned in the last five rounds. After two minutes, the next vote, sequential game or random draw starts automatically. The host can choose **Continue now** to resume early.
-10. The host can select **End game** during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
+9. Each round ends with six seconds of results. Arrows show changes in overall session rank. After every fifth completed round with more to play, compare points and **Last 5** gains. The host can choose **Continue now** or wait two minutes for play to resume. Co-op-only parties track shared wins and see everyone’s contributions without individual places.
+10. The last scheduled round goes straight from results to the **Starfall Festival**. The host can also choose **End game** at any time. Only completed rounds count. Ending before the first result goes straight to review.
+
+## Session settings
+
+| Format | Rounds | Breaks after |
+| --- | --- | --- |
+| Quick Blast | 5 | None |
+| Party Night | 10 | Round 5 |
+| Championship | 15 | Rounds 5 and 10 |
+| Endless | Until the host ends it | Every five rounds |
+
+Choose **All minigames** (30), **Competitive only** (18) or **Cooperative only** (12). **Skip instructions** applies to the whole party. The final round gets a gold banner even with guides off. Every round uses the same scoring rules. A canceled co-op round leaves the current slot open.
+
+- **Party vote** gives everyone five seconds to pick or change a game in the pool. Tied leaders go to a random draw. With no votes, the ballot stays open for the first pick.
+- **Sequential** follows the collection order within the pool and starts over at the end.
+- **Shuffle** draws each eligible game once in random order, avoiding back-to-back repeats across shuffles. Votes can still repeat a favorite.
+
+## Starfall Festival
+
+The party gathers on the village waterfront for [up to four awards](docs/awards.md), followed by a coronation or a shared co-op celebration. Tied champions share the stage. The host can choose **Next** or **Skip to scores** for everyone. Awards never change scores. Rejoining takes you to the current moment.
+
+The final standings and awards stay open for review. **Play again** starts fresh with the same settings, party code and people. **Change settings** focuses the host’s controls back in the village. **Return to lobby** lets everyone roam again. **Leave party** gives up your seat. The host can remove a player in **Host controls** or close the room for everyone with **Disband party**.
 
 In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. A punch stuns a rival on the cracking floor. A rock can knock them onto a missing tile even while stunned.
 
@@ -62,7 +83,11 @@ Join the party as usual, connect a controller and press a button in the lobby. P
 | Task | Controller |
 | --- | --- |
 | Move or aim | Left stick or D-pad |
+| Edit session settings in the village | **X**, D-pad up/down to choose and left/right or **A** to change, **B** to finish |
 | Begin a session, continue at a leaderboard or return to the lobby as host | Start / Menu |
+| End early | **Start** during play or **Y** at a leaderboard, then confirm |
+| Advance or skip the festival | **A** for next, **Start** for scores |
+| Choose a final action | D-pad, then **A** |
 | Choose a game and vote | D-pad to highlight, **A** to vote |
 | Vote to skip instructions | **A** |
 | Punch, surface, jump, boost, wind, finish a drawing, throw a rock or use a single action | **A** once per press |
@@ -240,12 +265,12 @@ Tap **Snap**, tap the board or press **Space**. You have eight shots and 40 seco
 
 Each color has a distinct adventurer. Look for the **YOU** label and pale ring under your character on the board. Each color belongs to one seat and stays reserved through disconnects. You can select an available color and lock it in while gathering or voting for the next game.
 
-Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobby theme through the opening vote. Each game's theme plays during instructions, play, results and the following vote. Both the five-round leaderboard and the final leaderboard use our original 16-second chiptune **Last Light**. Pick any of the 12 songs to change the music for the current game, lobby or leaderboard. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
+Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobby theme through the opening vote. Each game's theme plays during instructions, play, results and the following vote. The five-round breaks, festival and final standings use our original 16-second chiptune **Last Light**. Pick any of the 12 songs to change the music for the current game, lobby or leaderboard. Your browser remembers each pick separately. Select **Auto** to restore that theme. Music pauses when you hide the tab.
 
 | Game | Theme |
 | --- | --- |
 | Party lobby and opening vote | Samurai X Theme |
-| Five-round and final leaderboards | Last Light |
+| Five-round breaks, festival and final standings | Last Light |
 | Stay on the Platform | Ghost Fighter |
 | Jump Wheel | Mario Castle |
 | Wind-up Rally | Full Metal |

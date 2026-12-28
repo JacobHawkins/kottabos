@@ -1,5 +1,13 @@
 # Verification record
 
+## December 28, 2026 — Session formats and Starfall Festival
+
+JavaScript checks and 360 rule and session tests passed locally, including 38 award tests and nine Colyseus session tests. Coverage includes all four formats, filtered selection, canceled and abbreviated sessions, team scoring, ties, rank changes, late joins, recovery during a reveal, host transfer, stale messages and replay. The separate twelve-client recovery and replay test and the full 120-second reservation expiry test passed.
+
+A virtual standard controller completed Quick Blast from setup to replay in development and in the production bundle. Local Chrome captures covered desktop and phone-sized settings, the gold final-round callout, award reveals, coronation and review. Two browsers and four SDK seats completed a five-round competitive session. Separate two- and twelve-player Switch Sprint parties powered all seven circuits with simulated inputs, shared Live Wire and received three points apiece. The host ended those co-op sessions after one round. The shared celebration fit a 568 × 320 landscape viewport.
+
+These checks used automated inputs and emulated phone layouts. Real phones, physical controllers, party balance and the feel of the ceremony with friends remain [human playtests](playtest.md).
+
 ## December 28, 2026 — The 30-game collection
 
 [Branch validation](https://github.com/JacobHawkins/kottabos/actions/runs/52376020416) and [PR validation](https://github.com/JacobHawkins/kottabos/actions/runs/52376032273) passed 46 development browser tests, both production server tests and 29 bundled browser tests. The [first main run](https://github.com/JacobHawkins/kottabos/actions/runs/52379465683) stopped at a timeout observing the virtual controller's first A press. The report did not identify the game. The follow-up test watches timed prompts every animation frame, reports the game on failure and keeps the server-side assertions. No game timings changed.

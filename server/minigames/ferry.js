@@ -1,6 +1,7 @@
 import { BOARDING_MS, REVEAL_MS, BOAT_NAMES, ferryAction } from '../../shared/ferry.js';
 import { prepare, tick, validAction } from './arcade-common.js';
 import { livingIds, finishRound, recordEliminations } from './last-standing.js';
+import { credit } from './activity.js';
 
 const HEARTS = 3;
 
@@ -65,6 +66,12 @@ function reveal(state, round) {
     if (count > busiest) { busiest = count; state.sunkBoat = index; }
   }
   const eliminated = [];
+  for (const [index, passengers] of boats.entries()) {
+    if (index === state.sunkBoat) continue;
+    for (const p of passengers) {
+      if (round.choices.has(p.id)) credit(round, p.id, 'tickets');
+    }
+  }
   for (const p of boats[state.sunkBoat]) {
     p.dingAtMs = bell;
     p.hearts--;

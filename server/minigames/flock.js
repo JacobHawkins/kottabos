@@ -4,6 +4,7 @@ import {
 } from '../../shared/flock.js';
 import { entity, removeEntity } from './arcade-common.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
+import { credit } from './activity.js';
 
 const FLOCKS = [
   ['white', 'white', 'white', 'black'],
@@ -137,6 +138,8 @@ function advance(state, round, active, step) {
       if (!leader) sheep.owner = '';
       steer(state, sheep, round.drift.get(sheep.id), active, leader, step / 1000);
       if (!leader || !keepers.length || !within(sheep, pen, GATE_RADIUS)) continue;
+      credit(round, leader.id, 'sheep');
+      for (const p of keepers) credit(round, p.id, 'gates');
       state.team.done++;
       removeEntity(state, sheep);
       round.drift.delete(sheep.id);

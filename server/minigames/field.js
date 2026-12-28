@@ -2,6 +2,7 @@ import { arenaFor } from '../../shared/arena.js';
 import { PUNCH_IMMUNITY_MS, PUNCH_RANGE, STUN_MS, punchAction } from '../../shared/field.js';
 import { movePlayer } from '../../shared/movement.js';
 import { prepare } from './arcade-common.js';
+import { credit } from './activity.js';
 
 // Place each additional seat on the tile farthest from the nearest player.
 function fieldSpawns({ columns, rows, tileSize }, count) {
@@ -22,7 +23,11 @@ export function prepareField(state, options) {
   round.arena = arenaFor(state);
   for (let i = 0; i < state.rows * state.columns; i++) state.tiles.push(0);
   const starts = fieldSpawns(round.arena, round.participantIds.length);
+  // Automatic contacts (e.g. a meteor crossing a spawn) need evidence
+  // that the player has actually left their starting position.
+  round.atSpawn = new Map();
   round.participantIds.forEach((id, i) => {
+    round.atSpawn.set(id, starts[i]);
     Object.assign(state.players.get(id), starts[i], { fieldScore: 0, hitAtMs: -10000 });
   });
   return round;
@@ -54,6 +59,7 @@ export function punch(state, player, input, round) {
   target.hitAtMs = now;
   target.stunnedUntilMs = now + STUN_MS;
   target.immuneUntilMs = target.stunnedUntilMs + PUNCH_IMMUNITY_MS;
+  credit(round, player.id, 'punches');
 }
 
 export function advanceField(state, round, inputs, dtMs) {
@@ -72,6 +78,8 @@ export function advanceField(state, round, inputs, dtMs) {
         : movePlayer(player, input, moveMs / 1000, round.arena, round.speed);
       Object.assign(player, position);
     }
+    const spawn = round.atSpawn.get(id);
+    if (spawn && (player.x !== spawn.x || player.y !== spawn.y)) round.atSpawn.delete(id);
     active.push(player);
   }
   return { active, step };

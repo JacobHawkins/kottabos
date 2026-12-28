@@ -337,6 +337,7 @@ test('Player-triggered floors, focused arena, movement, recovery, results and ho
     for (const page of all) if (await page.locator('#stop-button').isVisible()) replayHost = page;
     await replayHost.locator('#stop-button').click();
     await expect(replayHost.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await replayHost.locator('#skip-ceremony').click();
     await replayHost.locator('#return-lobby').click();
     await expect.poll(async () => (await snapshot(host)).phase).toBe('lobby');
     await startRound(replayHost, all.filter(page => page !== replayHost));

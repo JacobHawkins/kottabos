@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { RockState } from '../state.js';
+import { credit } from './activity.js';
 import { brinkBounds, onBrink, throwingRocks, ROCK_COOLDOWN_MS, ROCK_FLIGHT_MS, ROCK_IMPACT_MS, ROCK_RADIUS } from '../../shared/brink.js';
 
 export function prepareRocks(state) {
@@ -36,7 +37,7 @@ export function throwRock(state, p, input, round) {
   state.rocks.push(new RockState({ owner: p.id, x, y, originX, originY, due: p.actionAtMs + ROCK_FLIGHT_MS }));
 }
 
-export function impactRocks(state, beforeMs, living) {
+export function impactRocks(state, round, beforeMs, living) {
   if (!state.rocks?.length) return;
   const now = state.roundElapsedMs;
   for (const rock of state.rocks) {
@@ -45,6 +46,7 @@ export function impactRocks(state, beforeMs, living) {
     const force = 340 / Math.hypot(dx, dy);
     for (const p of living) {
       if (p.rockImmuneUntilMs > now || Math.hypot(rock.x - p.x, rock.y - p.y) > ROCK_RADIUS) continue;
+      credit(round, rock.owner, 'rockHits');
       // Only block another rock. Punch protection has its own deadline.
       p.rockImmuneUntilMs = now + 1600;
       p.hitAtMs = now;

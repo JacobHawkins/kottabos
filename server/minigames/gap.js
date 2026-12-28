@@ -1,6 +1,7 @@
 import { action, bridged, CROSSINGS, jumping, lanes, TERRAIN } from '../../shared/gap.js';
 import { entity } from './arcade-common.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
+import { credit } from './activity.js';
 
 const INTERVALS = [3900, 3600, 3500, 3400, 3300, 3200, 3300, 2300, 3200, 2200, 3100, 2150];
 
@@ -18,6 +19,7 @@ function approach(player, gap, start, retry = false) {
 export function createRound(state) {
   const round = prepareTeam(state, 'Skybreak Falls', 60_000, CROSSINGS, 'gaps');
   state.team.lives = 2 + 2 * round.participantIds.length;
+  round.builders = new Map();
   round.participantIds.forEach((id, i) => {
     const player = state.players.get(id);
     player.lane = i;
@@ -32,7 +34,12 @@ export function act(state, p, input, round) {
   const allowed = action(state, p, index);
   if (!allowed || input.target !== allowed.target || allowed.round !== input.round || input.due !== allowed.due) return;
   if (index === 0) p.jumpedAtMs = state.roundElapsedMs;
-  else lanes(state, p).lower.power = state.roundElapsedMs;
+  else {
+    const gap = lanes(state, p).lower;
+    gap.power = state.roundElapsedMs;
+    // The ring can change before this runner lands.
+    round.builders.set(gap.owner, p.id);
+  }
 }
 
 function advance(state, round, active) {
@@ -52,12 +59,15 @@ function advance(state, round, active) {
     if (now < gap.due) continue;
     const landed = jumping(gap, runner) && bridged(gap);
     if (landed) {
+      credit(round, runner.id, 'landings');
+      credit(round, round.builders.get(gap.owner), 'bridges');
       runner.fieldScore++;
       runner.actionAtMs = now;
     } else {
       runner.dingAtMs = now;
       if (--state.team.lives === 0) return teamResult(state, round, 'out-of-lives', 'All splashed out!');
     }
+    round.builders.delete(gap.owner);
     approach(runner, gap, now, !landed);
     // A drop cannot dodge the current hazard. The rescue skiff then carries
     // a reserved runner until they return. Remaining runners close the ring.

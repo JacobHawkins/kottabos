@@ -1,6 +1,7 @@
 import { LEFT, RIGHT, SHIELD, SWORD, BRIDGE, PIT, GATE, action } from '../../shared/knight.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
 import { GameState, Knight } from './knight-state.js';
+import { credit } from './activity.js';
 
 const PILOTS = {
   2: [LEFT | SHIELD, RIGHT | SWORD],
@@ -102,7 +103,10 @@ export function act(state, p, input, round) {
   const unit = state.knight.units[p.lane];
   const task = state.knight.route[unit.stride];
   if (!(task & input.limb)) pose(unit, 'fall', state.roundElapsedMs, 1050);
-  else unit.pressed |= input.limb;
+  else {
+    unit.pressed |= input.limb;
+    credit(round, p.id, 'limbs');
+  }
 }
 
 function advance(state, round, active) {

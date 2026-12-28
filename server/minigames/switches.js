@@ -1,6 +1,7 @@
 import { CIRCUITS, HOLD_MS, SOCKETS, SWITCH_RADIUS, within } from '../../shared/coop.js';
 import { entity } from './arcade-common.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
+import { credit } from './activity.js';
 
 // The sockets are farther apart than two radii. Even the biggest party has
 // enough spare sockets to light an entirely different circuit next time.
@@ -30,6 +31,12 @@ function advance(state, round, active, step) {
   }
   state.team.heldMs = full ? state.team.heldMs + step : 0;
   if (state.team.heldMs < HOLD_MS - 1e-8) return null;
+  // The displayed owner is only the first occupant of a shared pad.
+  for (const p of active) {
+    if (!round.atSpawn.has(p.id) && state.entities.some(pad => within(p, pad, SWITCH_RADIUS))) {
+      credit(round, p.id, 'circuits');
+    }
+  }
   if (++state.team.done === CIRCUITS) return teamResult(state, round, 'cleared', 'Power restored!');
   lightCircuit(state, round, active.length);
 }

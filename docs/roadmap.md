@@ -10,19 +10,19 @@ Use the [playtest sheet](playtest.md) to check whether friends can learn, coordi
 
 ## Priorities
 
-Only the first priority is needed to finish the collection. The rest are optional finishing touches, in the order we'd explore them.
+The collection, session formats and Starfall Festival are implemented. The next check is real-party play. Priorities 4–9 remain ideas for future milestones.
 
 | Priority | Goal | What it could look like |
 | --- | --- | --- |
 | 1 | Complete the 30-game collection | Playtest the [complete cooperative collection](#the-complete-cooperative-collection) with friends. |
-| 2 | Give the host a choice of session formats | Offer Quick Blast (5 rounds), Party Night (10), Championship (15) and Endless. Include a co-op option in the same menu. |
-| 3 | Give the party a finale | Crown the winner or celebrate a team victory, then hand out a few playful awards for moments everyone remembers. |
+| 2 | Session formats · implemented | Quick Blast (5 rounds), Party Night (10), Championship (15) and Endless work with all games, competitive only or cooperative only. |
+| 3 | Grand finale · implemented | The [Starfall Festival](awards.md) celebrates highlights, crowns tied or solo champions and gives the whole co-op crew the stage. |
 | 4 | Add player profiles and a cosmetic currency | Build on the stats saved in the browser. Players could bank gold earned by playing and spend it on cosmetics without changing the session standings. |
 | 5 | Bring the collection into the village | Let players visit a tailor, shop for a pet or show off a new outfit while friends join. The host can start immediately. |
 | 6 | Celebrate achievements | Unlock titles, outfits or trophies for memorable feats. Display them in a village Hall of Fame. |
 | 7 | Surprise the whole party | Occasionally offer a shared variation, such as a slippery platform round. Keep the familiar rules available. |
 | 8 | Make room for ridiculous items | Try confetti entrances, dramatic elimination effects or a tiny dragon that follows you around the village. Keep the effects purely cosmetic. |
-| 9 | Flesh out the co-op session option | Under priority 2, an Expedition could string together co-op games with shared lives and a team finale. |
+| 9 | Expand co-op with Expedition | Add shared lives, progression and a dedicated boss finale to a future mode. |
 
 ## The complete cooperative collection
 
@@ -125,9 +125,9 @@ Two Left Feet assigns one to three knights, with a gate opened by one crew helpi
 
 ## Make the last round count
 
-Imagine a five-round Quick Blast. Everyone knows when the final round starts. After it ends, the whole crew gathers in the village to crown the champion. **The Comeback Kid** goes to the player who climbed the most places. **The Menace** goes to whoever landed the most punches. Even the player who finished last might get the biggest laugh of the night.
+The lobby displays the same [session settings](../README.md#session-settings) to everyone. A gold final-round callout leads into the last game. After results, the crew gathers on a waterfront stage. The server chooses up to four of [45 awards](awards.md) from completed rounds. A last-place finisher can win **The Menace**, and the whole team can share **Live Wire**. Awards have no point value.
 
-Keep the ceremony short enough that someone can say “one more?” while everyone is still there. Give the group an easy way to play again or leave on a high note.
+The host can step through the celebration or skip to the untimed review. Play again keeps the group together. Check whether pairs and full parties like the pacing, can read every shared award and feel like playing one more.
 
 ## Protect the first game
 

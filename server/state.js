@@ -78,8 +78,12 @@ export const EntityState = schema({
 
 export const Standing = schema({
   id: t.string(), name: t.string(), color: t.string(), place: t.number(),
-  outcome: t.string(), points: t.number(), gained: t.number(),
+  outcome: t.string(), points: t.number(), gained: t.number(), movement: t.number().default(0),
 }, 'Standing');
+
+export const Award = schema({
+  id: t.string(), title: t.string(), detail: t.string(), icon: t.string(), recipientIds: t.array('string'),
+}, 'Award');
 
 export const PatternAttempt = schema({
   id: t.string(), name: t.string(), color: t.string(), shape: t.string(),
@@ -123,12 +127,25 @@ export const TeamState = schema({
   lives: t.uint8().default(0), heldMs: t.number().default(0), ready: t.uint8().default(0),
 }, 'TeamState');
 
+// Colyseus caps each schema at 63 fields. Keep the new session data in
+// one stable child, patched only at settings, results and reveal boundaries.
+const SessionState = schema({
+  sessionFormat: t.string().default('endless'),
+  gamePool: t.string().default('all'),
+  completedRounds: t.number().default(0),
+  teamWins: t.number().default(0),
+  awards: t.array(Award),
+  ceremonyStep: t.int8().default(-1),
+  ceremonyStartedAt: t.number().default(0),
+}, 'SessionState');
+
 export const PartyState = schema({
   code: t.string().default(''),
   hostId: t.string().default(''),
   phase: t.string().default('lobby'),
   round: t.number().default(0),
   gameSelection: t.string().default('vote'),
+  session: t.ref(SessionState).default(() => new SessionState()),
   skipIntros: t.boolean().default(false),
   patterns: t.array('string'),
   patternIndex: t.uint8().default(0),

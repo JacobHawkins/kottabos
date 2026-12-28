@@ -48,3 +48,9 @@ The foot anchor is (12, 22) in each 24 × 24 costume. Select a row and use the s
 | 48, 49 | Lobby inhale and blink | The hood and shoulders rise one pixel for 900 ms of each 2.2-second cycle. Rows 0 and 1 hold the resting pose. |
 
 The [field scenes](field-art.md) use cached pixel drawings with live gameplay overlays. The last eight games share a 5 × 7 bitmap alphabet in [field-surface.js](../client/field-surface.js). Its text origin is the center of the label. The [ballot icon sheet](../client/assets/pixel/team-icons.svg) holds eight original 24 × 24 emblems in two rows, ordered from Moving Day to Return to Sender. Edit [Last Light](../art/music/brink.js) and run `node art/music/brink.js` to regenerate the leaderboard’s 16-second WAV. Web Audio cues in [music.js](../client/music.js) use the same mute and volume settings.
+
+## Starfall Festival
+
+The village waterfront turns into a night stage at the end of a session. [Festival village](../client/festival-village.js) draws the waterfront, audience, lanterns and lit stage. [Festival prizes](../client/festival-prizes.js) draws medals, crowns and the winged cup. [Festival view](../client/festival-view.js) choreographs the crew, podium, confetti and fireworks on the existing Phaser canvas. The same crew sheet carries player colors from the party into the celebration.
+
+The [emblem sheet](../client/assets/pixel/prizes.svg) repeats the prize motifs in the accessible HTML captions and review. Keep its two rows in sync with the icon order in [finale.js](../client/finale.js). A co-op finale replaces crowns with hearts and a level team podium. Check that the rear crowd stays behind the actors and that tied winners have equal prominence. Reduced motion holds a settled pose and disables entrance animations. The existing leaderboard music continues through review.

@@ -3,6 +3,7 @@ import { action, DOOR, FURNITURE, grips, holders, move, ROOMS, RUG, WALL } from 
 import { GameState, Piece } from './moving-state.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
 import { validAction } from './arcade-common.js';
+import { credit } from './activity.js';
 
 const QUARTER = Math.PI / 2, SWIVEL = 420;
 
@@ -146,6 +147,7 @@ function advance(state, round, active, step, inputs) {
     for (const p of crew) Object.assign(p, points[p.lane]);
     if (piece.resetAt || Math.hypot(piece.x - RUG, piece.y - ROOMS[piece.room]) > 43) continue;
     for (const p of crew) {
+      credit(round, p.id, 'furniture');
       p.haul = 0;
       p.jumpedAtMs = now;
     }

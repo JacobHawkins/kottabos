@@ -2,6 +2,7 @@ import { PLAYER_RADIUS } from '../../shared/constants.js';
 import { BITES } from '../../shared/bites.js';
 import { prepareField, advanceField } from './field.js';
 import { entity, rankedResult, removeEntity } from './arcade-common.js';
+import { credit } from './activity.js';
 
 export { punch as act } from './field.js';
 
@@ -70,7 +71,10 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
       collectors.push(player);
     }
     if (!collectors.length) continue;
-    for (const player of collectors) player.fieldScore += value;
+    for (const player of collectors) {
+      player.fieldScore += value;
+      if (flight && !round.atSpawn.has(player.id)) credit(round, player.id, 'fireflies');
+    }
     round.flights.delete(bite.id);
     removeEntity(state, bite);
     round.respawns.push(state.roundElapsedMs + 900);

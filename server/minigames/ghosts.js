@@ -5,6 +5,7 @@ import {
 import { GhostState } from '../state.js';
 import { entity, removeEntity } from './arcade-common.js';
 import { advanceField, prepareField } from './field.js';
+import { credit } from './activity.js';
 
 const MARGIN = 48;
 
@@ -115,11 +116,14 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     const { active, step } = advanceField(state, round, inputs, dt);
     if (state.gameStage === 'royal') state.ghosts.required = royalTeamSize(active);
     const before = state.ghosts.caught;
-    for (const { ghost, frozen, catcher } of ghostTeams(state, active)) {
+    for (const { ghost, frozen, catcher, lights } of ghostTeams(state, active)) {
       if (!frozen) roam(state, round, ghost, step);
       const duration = ghost.kind === 'royal' ? ROYAL_TRAP_MS : TRAP_MS;
       ghost.power = catcher ? ghost.power + step / duration : 0;
       if (ghost.power < 1 - 1e-10) continue;
+      for (const p of [catcher, ...lights]) {
+        if (!round.atSpawn.has(p.id)) credit(round, p.id, 'ghosts');
+      }
       removeEntity(state, ghost);
       round.flights.delete(ghost.id);
       state.ghosts.caught++;

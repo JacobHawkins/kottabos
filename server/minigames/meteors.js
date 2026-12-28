@@ -1,6 +1,7 @@
 import { CRYSTAL, CORE_RADIUS, SHIELD_RADIUS, WAVES, WAVE_MS, within } from '../../shared/coop.js';
 import { entity, removeEntity } from './arcade-common.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
+import { credit } from './activity.js';
 
 function launch(state, round, count) {
   const wave = state.team.done;
@@ -40,6 +41,9 @@ function advance(state, round, active, step) {
     meteor.x += (CRYSTAL.x + Math.cos(angle) * CORE_RADIUS - meteor.x) * fraction;
     meteor.y += (CRYSTAL.y + Math.sin(angle) * CORE_RADIUS - meteor.y) * fraction;
     if (active.some(p => within(p, meteor, SHIELD_RADIUS))) {
+      for (const p of active) {
+        if (!round.atSpawn.has(p.id) && within(p, meteor, SHIELD_RADIUS)) credit(round, p.id, 'blocks');
+      }
       removeEntity(state, meteor);
     } else if (state.roundElapsedMs >= due) {
       removeEntity(state, meteor);

@@ -1,16 +1,18 @@
 import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { Room, ServerError } from '@colyseus/core';
-import { PartyState, PlayerState, Standing } from './state.js';
+import { Award, PartyState, PlayerState, Standing } from './state.js';
 import { MAX_PLAYERS, PATCH_HZ, PLAYER_COLORS, STEP_MS } from '../shared/constants.js';
 import { normalizeInput } from '../shared/movement.js';
 import {
-  canChooseColor, canMoveInParty, isCoop, KICK_CODE, DISBAND_CODE, GAME_CHOICES, GAME_SELECTION,
+  canChooseColor, canMoveInParty, isCoop, KICK_CODE, DISBAND_CODE, gamesForPool, GAME_SELECTION,
+  SESSION_FORMATS, GAME_POOLS, isLastRound,
   INTRO_MS, RESULTS_MS, VOTE_MS, LEADERBOARD_INTERVAL, LEADERBOARD_MS,
 } from '../shared/party.js';
 import { games } from './minigames/index.js';
 import { openVillage, placeInLobby, updateVillage } from './lobby.js';
-import { winningChoice } from './voting.js';
+import { shuffleBag, winningChoice } from './voting.js';
+import { SessionAwards } from './awards.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const INPUT_QUEUE_LIMIT = 6;
@@ -59,10 +61,27 @@ export function createPartyRoomClass({
       this.village = openVillage(this.state);
       this.patchRate = 1000 / PATCH_HZ;
       this.maxMessagesPerSecond = 120;
-      this.onMessage('gameSelection', (client, value) => {
-        if (this.isHost(client) && this.state.phase === 'lobby' && typeof value === 'string' && Object.hasOwn(GAME_SELECTION, value)) {
-          this.state.gameSelection = value;
-        }
+      const settings = { gameSelection: GAME_SELECTION, sessionFormat: SESSION_FORMATS, gamePool: GAME_POOLS };
+      for (const [key, options] of Object.entries(settings)) {
+        this.onMessage(key, (client, value) => {
+          if (this.isHost(client) && this.state.phase === 'lobby' && typeof value === 'string' && Object.hasOwn(options, value)) {
+            if (key === 'gameSelection') this.state.gameSelection = value;
+            else this.state.session[key] = value;
+          }
+        });
+      }
+      this.onMessage('ceremony', (client, request) => {
+        const { phase, round, session: { ceremonyStep } } = this.state;
+        if (!this.isHost(client) || phase !== 'final' || ceremonyStep < 0 ||
+            request?.round !== round || request.step !== ceremonyStep) return;
+        if (request.action === 'next') this.setCeremonyStep(ceremonyStep + 1);
+        if (request.action === 'skip') this.setCeremonyStep(-1);
+      });
+      this.onMessage('replay', (client, round) => {
+        if (!this.isHost(client) || this.state.phase !== 'final' || this.state.session.ceremonyStep >= 0 ||
+            this.state.round !== round || this.connectedCount() < 2) return;
+        this.returnToLobby(client);
+        this.startSession(client);
       });
       this.onMessage('start', (client) => this.startSession(client));
       this.onMessage('kick', (client, id) => this.kick(client, id));
@@ -325,10 +344,12 @@ export function createPartyRoomClass({
         client.send('notice', { message: 'At least two connected players are needed to start.' });
         return;
       }
-      this.state.sessionRound = 0;
       this.sessionMembers = new Map();
+      this.sessionAwards = new SessionAwards();
+      this.gameChoices = gamesForPool(this.state.session.gamePool);
+      this.drawGame = shuffleBag(this.gameChoices);
       for (const p of this.state.players.values()) {
-        p.sessionPoints = 0;
+        p.sessionPoints = p.roundPoints = 0;
         if (p.connected) this.rememberMember(p);
         this.clearInputs(p.id);
       }
@@ -340,8 +361,8 @@ export function createPartyRoomClass({
         this.openVote('gameVote');
         return;
       }
-      const index = this.state.gameSelection === 'random' ? randomInt(GAME_CHOICES.length) : this.state.sessionRound % GAME_CHOICES.length;
-      this.selectGame(GAME_CHOICES[index]);
+      this.selectGame(this.state.gameSelection === 'random' ? this.drawGame()
+        : this.gameChoices[this.state.session.completedRounds % this.gameChoices.length]);
     }
 
     selectGame(gameId) {
@@ -360,7 +381,7 @@ export function createPartyRoomClass({
       const { phase, round, phaseEndsAt } = this.state;
       const p = this.playerFor(client);
       if (!p?.connected || !ballot || ballot.phase !== phase || ballot.round !== round) return;
-      const choices = phase === 'gameVote' ? GAME_CHOICES : phase === 'intro' ? ['skip'] : [];
+      const choices = phase === 'gameVote' ? this.gameChoices : phase === 'intro' ? ['skip'] : [];
       if (!choices.includes(ballot.choice)) return;
       if (Date.now() < phaseEndsAt) p.vote = ballot.choice;
       else if (phase === 'gameVote') this.closeGameVote(ballot.choice);
@@ -369,14 +390,14 @@ export function createPartyRoomClass({
     closeGameVote(firstLateVote = null) {
       // A vote can arrive between the deadline and the next simulation step.
       // Count on-time picks first. Only an empty ballot accepts that vote.
-      const game = winningChoice(this.state.players.values(), GAME_CHOICES) ?? firstLateVote;
+      const game = winningChoice(this.state.players.values(), this.gameChoices) ?? firstLateVote;
       if (game) this.selectGame(game);
       else this.state.phaseEndsAt = 0;
     }
 
     startRound() {
       this.state.gameId = this.nextGame;
-      this.state.sessionRound += 1;
+      this.state.sessionRound = this.state.session.completedRounds + 1;
       this.state.round += 1;
       this.state.resultText = '';
       this.state.standings.clear();
@@ -411,24 +432,34 @@ export function createPartyRoomClass({
     }
 
     rememberMember({ id, name, color, sessionPoints }) {
-      const previous = this.sessionMembers.get(id)?.previous ?? 0;
-      this.sessionMembers.set(id, { id, name, color, points: sessionPoints, previous });
+      const member = this.sessionMembers.get(id) ?? { id, previous: 0, movement: 0 };
+      this.sessionMembers.set(id, Object.assign(member, { name, color, points: sessionPoints }));
+    }
+
+    sessionRanks(scored = false) {
+      for (const p of this.state.players.values()) {
+        if (this.sessionMembers.has(p.id)) this.rememberMember(p);
+      }
+      const members = [...this.sessionMembers.values()].sort((a, b) => b.points - a.points);
+      const team = this.state.session.gamePool === 'coop';
+      let place = team ? 0 : 1;
+      members.forEach((member, i) => {
+        if (!team && i && member.points !== members[i - 1].points) place = i + 1;
+        if (scored) member.movement = (member.place ?? place) - place;
+        member.place = place;
+      });
+      return members;
     }
 
     showLeaderboard(phase, deadline) {
-      for (const p of this.state.players.values()) {
-        if (this.sessionMembers.has(p.id)) this.rememberMember(p);
-        this.clearInputs(p.id);
-      }
-      const members = [...this.sessionMembers.values()].sort((a, b) => b.points - a.points);
+      for (const id of this.state.players.keys()) this.clearInputs(id);
       this.state.standings.clear();
-      let place = 1;
-      members.forEach((member, i) => {
-        if (i && member.points !== members[i - 1].points) place = i + 1;
-        const { id, name, color, points, previous } = member;
-        this.state.standings.push(new Standing({ id, name, color, points, place, outcome: '', gained: points - previous }));
+      for (const member of this.sessionRanks()) {
+        const { id, name, color, points, previous, place, movement } = member;
+        this.state.standings.push(new Standing({ id, name, color, points, place, movement,
+          outcome: '', gained: points - previous }));
         member.previous = points;
-      });
+      }
       this.roundGame = null;
       this.state.phaseEndsAt = deadline;
       this.state.phase = phase;
@@ -436,13 +467,41 @@ export function createPartyRoomClass({
 
     endSession(client) {
       if (!this.isHost(client) || ['lobby', 'final'].includes(this.state.phase)) return;
+      this.completeSession();
+    }
+
+    completeSession() {
+      if (!this.sessionMembers) return;
       this.showLeaderboard('final', 0);
+      this.state.sessionRound = this.state.session.completedRounds;
+      if (this.state.session.completedRounds) {
+        for (const { recipientIds, ...details } of this.sessionAwards.select()) {
+          const award = new Award(details);
+          award.recipientIds.push(...recipientIds);
+          this.state.session.awards.push(award);
+        }
+        this.setCeremonyStep(0);
+      }
       this.sessionMembers = null;
+      this.sessionAwards = null;
+    }
+
+    setCeremonyStep(step) {
+      const last = this.state.session.awards.length + 1;
+      const reviewing = step < 0 || step > last;
+      const duration = step === 0 ? 2600 : step === last ? 5000 : 4000;
+      this.state.session.ceremonyStep = reviewing ? -1 : step;
+      this.state.session.ceremonyStartedAt = reviewing ? 0 : Date.now();
+      this.state.phaseEndsAt = reviewing ? 0 : this.state.session.ceremonyStartedAt + duration;
     }
 
     returnToLobby(client) {
       if (!this.isHost(client) || this.state.phase !== 'final') return;
       this.state.sessionRound = 0;
+      this.state.session.completedRounds = 0;
+      this.state.session.teamWins = 0;
+      this.state.session.awards.clear();
+      this.setCeremonyStep(-1);
       this.state.standings.clear();
       this.state.winnerIds.clear();
       this.state.resultText = '';
@@ -457,6 +516,8 @@ export function createPartyRoomClass({
       this.village = openVillage(this.state);
       this.roundGame = null;
       for (const player of this.state.players.values()) {
+        player.sessionPoints = 0;
+        player.vote = '';
         player.alive = false;
         player.participating = false;
         placeInLobby(player, PLAYER_COLORS.indexOf(player.color));
@@ -508,8 +569,13 @@ export function createPartyRoomClass({
       const now = Date.now();
       this.state.serverTime = now;
       this.state.tick += 1;
+      if (this.state.phase === 'final' && this.state.session.ceremonyStep >= 0 && now >= this.state.phaseEndsAt) {
+        this.setCeremonyStep(this.state.session.ceremonyStep + 1);
+      }
       if (this.state.phase === 'results' && now >= this.state.phaseEndsAt) {
-        if (this.state.sessionRound % LEADERBOARD_INTERVAL === 0) this.showLeaderboard('leaderboard', now + leaderboardMs);
+        const completed = this.state.sessionRound === this.state.session.completedRounds;
+        if (completed && isLastRound(this.state)) this.completeSession();
+        else if (completed && this.state.sessionRound % LEADERBOARD_INTERVAL === 0) this.showLeaderboard('leaderboard', now + leaderboardMs);
         else this.selectNextGame();
       }
       if (this.state.phase === 'leaderboard' && now >= this.state.phaseEndsAt) this.selectNextGame();
@@ -568,7 +634,14 @@ export function createPartyRoomClass({
       }
       const canceled = result.reason === 'too-few-players';
       this.publishStandings(result, canceled);
-      if (!canceled) this.sendRoundRecords(now);
+      if (!canceled) {
+        this.state.session.completedRounds++;
+        if (isCoop(this.state.gameId) && result.winnerIds.length) this.state.session.teamWins++;
+        const ranks = this.sessionRanks(true);
+        for (const row of this.state.standings) row.movement = this.sessionMembers.get(row.id).movement;
+        this.sessionAwards.record(this.state, this.roundGame, result, ranks);
+        this.sendRoundRecords(now);
+      }
       log('results', this.roomId, this.state.round, result.reason);
     }
   };

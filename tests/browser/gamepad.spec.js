@@ -30,6 +30,83 @@ async function pressButton(page, index) {
   await sample(page, index, false);
 }
 
+test('Quick Blast from controller setup through the festival, replay and touch settings', async ({ baseURL }) => {
+  test.setTimeout(105_000);
+  const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
+  const errors = [];
+  try {
+    const host = await browser.newPage();
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    for (const page of [host, phone]) page.on('pageerror', error => errors.push(error.message));
+    await installPad(host);
+    const press = index => pressButton(host, index);
+    await host.goto(baseURL);
+    await host.locator('#nickname').fill('Marigold');
+    await host.locator('#create-party').click();
+    await expect(host.locator('#start-button')).toBeVisible();
+    await phone.goto(await host.locator('#invite-link').inputValue());
+    await phone.locator('#nickname').fill('Pip');
+    await phone.locator('#join-party').tap();
+    await expect(host.locator('#start-button')).toBeEnabled();
+    await expect(host.locator('#party')).toHaveClass(/gamepad/);
+    await press(2);
+    await expect(host.locator('#session-format')).toBeFocused();
+    await press(15);
+    await expect(phone.locator('#session-format')).toHaveValue('quick');
+    await expect(phone.locator('#session-format')).toBeDisabled();
+    await press(13);
+    await press(0);
+    await expect(phone.locator('#game-pool')).toHaveValue('competitive');
+    await press(13);
+    await press(13);
+    await press(0);
+    await expect(phone.locator('#session-skip')).toBeChecked();
+    await press(9);
+    for (let n = 1; n <= 5; n++) {
+      await expect(host.locator('#vote-panel')).toBeVisible();
+      await expect(phone.locator('[data-choice]:visible')).toHaveCount(18);
+      await expect(host.locator('[data-choice=platform]')).toBeFocused();
+      await expect(host.locator('#round-label')).toContainText('Round ' + n + ' of 5');
+      if (n === 5) await expect(phone.locator('#phase-label')).toHaveText('Final round vote');
+      await press(0);
+      await host.waitForSelector('#party[data-phase=playing]');
+      if (n <= 2) {
+        await host.evaluate(() => { window.testPad.pad.axes[0] = 1; });
+      }
+      await expect(phone.locator('#results-panel')).toBeVisible();
+      await host.evaluate(() => { window.testPad.pad.axes[0] = 0; });
+    }
+    await expect(phone.locator('#timer-label')).toHaveText('FESTIVAL IN');
+    await expect(host.locator('#festival')).toBeVisible();
+    await expect(phone.locator('#skip-ceremony')).toBeHidden();
+    await press(0);
+    await expect(phone.locator('#festival-copy strong')).toContainText('Marigold');
+    await expect(host.locator('#game-container canvas')).toBeInViewport();
+    await phone.setViewportSize({ width: 568, height: 320 });
+    await expect(phone.locator('#game-container canvas')).toBeInViewport({ ratio: .98 });
+    await press(9);
+    await expect(host.locator('#honors li').first()).toContainText('Marigold');
+    await expect(phone.locator('#session-summary')).toContainText('Marigold');
+    await expect(phone.locator('#play-again')).toBeHidden();
+    await press(13);
+    await expect(host.locator('#play-again')).toBeFocused();
+    await press(0);
+    await expect(phone.locator('#round-label')).toHaveText('Round 1 of 5');
+    await host.reload();
+    await expect(phone.locator('#stop-button')).toBeVisible();
+    await phone.locator('#stop-button').tap();
+    await expect(phone.locator('#honors')).toBeHidden();
+    await phone.locator('#change-settings').tap();
+    await expect(phone.locator('#session-format')).toBeFocused();
+    await phone.locator('#game-pool').selectOption('coop');
+    await expect(host.locator('#game-pool')).toHaveValue('coop');
+    await phone.locator('#start-button').tap();
+    await expect(host.locator('[data-choice]:visible')).toHaveCount(12);
+    await expect(host.locator('[data-choice=ghosts]')).toBeFocused();
+    expect(errors).toEqual([]);
+  } finally { await browser.close(); }
+});
+
 test('one party can control all eight new co-op games with a standard controller', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
   let room;

@@ -104,7 +104,7 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   const players = round.participantIds.map(id => state.players.get(id)).filter(Boolean);
   for (const p of players) moveRacer(p, round, inputs.get(p.id), fromMs, state.roundElapsedMs);
   if (state.rocks.length) {
-    impactRocks(state, fromMs, players.filter(p => p.alive && p.stunnedUntilMs <= state.roundElapsedMs));
+    impactRocks(state, round, fromMs, players.filter(p => p.alive && p.stunnedUntilMs <= state.roundElapsedMs));
   }
   if (state.roundElapsedMs >= state.gameEndsMs || players.every(p => !p.alive)) {
     return rankedOutcome(state, round, Object.fromEntries(players.map(p => [p.id, raceMetric(p)])));

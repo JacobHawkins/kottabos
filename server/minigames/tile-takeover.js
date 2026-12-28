@@ -3,6 +3,7 @@ import { PAINT_SPEED, TILE_LOCK_MS } from '../../shared/arena.js';
 import { tileIndexInArena } from '../../shared/movement.js';
 import { rankedResult } from './arcade-common.js';
 import { prepareField, advanceField } from './field.js';
+import { credit } from './activity.js';
 
 export { TILE_LOCK_MS };
 export { punch as act } from './field.js';
@@ -39,7 +40,10 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     const previousColor = state.tiles[tile];
     if (previousColor === color) continue;
     const previous = state.players.get(round.owners.get(previousColor));
-    if (previous) previous.fieldScore--;
+    if (previous) {
+      previous.fieldScore--;
+      credit(round, player.id, 'repaints');
+    }
     state.tiles[tile] = color;
     player.fieldScore++;
     state.tileGoneAtMs[tile] = state.roundElapsedMs + TILE_LOCK_MS;

@@ -59,6 +59,9 @@ test('built app: Chrome/Edge invitation, host stability, round, recovery, result
     expect(await scoreRows()).toEqual(scores);
     await host.locator('#stop-button').click();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await expect(guest.locator('#festival')).toBeVisible();
+    await host.locator('#skip-ceremony').click();
+    await expect(guest.locator('#session-summary')).toBeVisible();
     await host.locator('#return-lobby').click();
     await expect(guest.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     await host.screenshot({ path: testInfo.outputPath('production-lobby.png'), fullPage: true });

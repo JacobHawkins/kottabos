@@ -339,7 +339,7 @@ select:disabled { opacity: .9; }
 #kick-list li { padding: 5px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
 .host-setting { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .host-setting input { width: 20px; height: 20px; min-height: 0; }
-#disband-confirm form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+dialog.settings-panel form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .handbook { width: min(94%, 496px); }
 .handbook ol { padding-left: 1.5em; }
 .handbook li { margin-bottom: 16px; font-size: 15px; line-height: 1.6; }
