@@ -59,8 +59,16 @@ test('one party can control all eight new co-op games with a standard controller
         await expect(page.locator('#intro-help .guide-gamepad').first()).toBeVisible();
         await page.locator('#skip-all').click();
       }
-      await expect(page.locator('#party')).toHaveAttribute('data-phase', 'playing');
-      await expect(first).toBeEnabled();
+      // Match the controller's frame polling. A backoff between locator checks
+      // can consume most of the guardian's 1.2 second shield window.
+      await page.waitForFunction(game => {
+        const party = document.querySelector('#party');
+        const button = document.querySelector('#number-controls:not([hidden]) button');
+        if (party.dataset.phase !== 'playing' || party.dataset.game !== game || !button || button.disabled) return false;
+        if (game === 'sender') return button.textContent.includes('Shield now!');
+        if (game === 'gap') return document.querySelector('#rope-hud').textContent.includes('Jump!');
+        return true;
+      }, id, { polling: 'raf', timeout: 10_000 });
       await pressButton(page, 0);
       await expect(first).toContainText('A · ');
       await expect.poll(() => {
@@ -75,7 +83,7 @@ test('one party can control all eight new co-op games with a standard controller
         if (id === 'knight') return !!s.knight.units[0].pressed || s.knight.units[0].stride > 0;
         if (id === 'gap') return me.jumpedAtMs >= 0;
         return me.actionAtMs >= 0;
-      }, quick).toBe(true);
+      }, { ...quick, message: id + ' should accept the first A press' }).toBe(true);
       if (id === 'critters') {
         await pressButton(page, 15);
         await pressButton(page, 2);
@@ -84,6 +92,8 @@ test('one party can control all eight new co-op games with a standard controller
         await expect.poll(() => [mine.cursor, mine.mark, mine.vote], quick).toEqual([1, 1, 1]);
       }
       if (id === 'gap') {
+        await page.waitForFunction(() => document.querySelector('#rope-hud').textContent.includes('Bridge!'),
+          null, { polling: 'raf', timeout: 4000 });
         await pressButton(page, 1);
         await expect.poll(() => s.entities.find(e => e.owner !== me.id).power, quick).toBeGreaterThan(0);
       }
