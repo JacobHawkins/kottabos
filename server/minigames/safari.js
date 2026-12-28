@@ -1,5 +1,6 @@
 import { CENTER, FILM, SAFARI, photoValue, safariAction, subjectX } from '../../shared/safari.js';
 import { entity, prepare, rankedResult, removeEntity, tick, validAction } from './arcade-common.js';
+import { credit } from './activity.js';
 
 const EDGE = CENTER + 70;
 
@@ -48,8 +49,13 @@ export function act(state, p, input, round) {
   const now = state.roundElapsedMs;
   if (input.action === 'snap') {
     if (input.film !== p.film) return;
-    let points = 0;
-    for (const subject of state.entities) points += photoValue(subject, now);
+    let points = 0, subjects = 0;
+    for (const subject of state.entities) {
+      const value = photoValue(subject, now);
+      points += value;
+      if (value) subjects++;
+    }
+    if (subjects >= 2) credit(round, p.id, 'groupShots');
     p.lastPhoto = points;
     p.fieldScore += points;
     p.film--;

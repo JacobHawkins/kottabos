@@ -2,6 +2,7 @@ import { BRINK, BRINK_END_MS, BUMP_RADIUS, brinkBounds, moveBrink, onBrink } fro
 import { prepare, survivalResult } from './arcade-common.js';
 import { finishRound, livingIds } from './last-standing.js';
 import { impactRocks, prepareRocks, startThrowing, throwRock } from './rocks.js';
+import { noteSteering } from './activity.js';
 
 export { throwRock as act };
 
@@ -72,9 +73,14 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   state.roundElapsedMs += step;
   const { inset } = brinkBounds(state.roundElapsedMs);
   const living = ids.map(id => state.players.get(id));
-  for (const p of living) Object.assign(p, moveBrink(p, p.connected ? inputs.get(p.id) : undefined, step));
+  for (const p of living) {
+    const input = p.connected ? inputs.get(p.id) : undefined;
+    const next = moveBrink(p, input, step);
+    noteSteering(round, p, input, next);
+    Object.assign(p, next);
+  }
   collide(living.filter(p => onBrink(p, inset)), state.roundElapsedMs);
-  impactRocks(state, before, living);
+  impactRocks(state, round, before, living);
   const eliminated = [];
   for (const p of living) {
     if (!onBrink(p, inset)) {

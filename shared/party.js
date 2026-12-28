@@ -14,7 +14,26 @@ const coOp = Object.freeze({ ghosts: 'Ghostlight Guild', switches: 'Switch Sprin
 export const GAME_CATEGORIES = Object.freeze({ 'Free-for-all': freeForAll, 'Co-op': coOp });
 export const MINIGAMES = Object.freeze(Object.assign({}, ...Object.values(GAME_CATEGORIES)));
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
-export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'True random' });
+export const GAME_SELECTION = Object.freeze({ vote: 'Party vote', sequential: 'Sequential', random: 'Shuffle' });
+export const SESSION_FORMATS = Object.freeze({
+  quick: { name: 'Quick Blast', rounds: 5 },
+  party: { name: 'Party Night', rounds: 10 },
+  championship: { name: 'Championship', rounds: 15 },
+  endless: { name: 'Endless', rounds: 0 },
+});
+export const GAME_POOLS = Object.freeze({
+  all: 'All minigames', competitive: 'Competitive only', coop: 'Cooperative only',
+});
+
+export function gamesForPool(pool) {
+  if (pool === 'all') return GAME_CHOICES;
+  return Object.keys(pool === 'coop' ? coOp : freeForAll);
+}
+
+export function isLastRound(state) {
+  const limit = SESSION_FORMATS[state.session.sessionFormat].rounds;
+  return limit > 0 && state.sessionRound === limit;
+}
 export const INTRO_MS = 24_000;
 export const RESULTS_MS = 6000;
 export const LEADERBOARD_INTERVAL = 5;

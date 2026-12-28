@@ -1,6 +1,7 @@
 import { BAKE_MS, BUN, DOUGH, STATIONS, STATION_RADIUS, within } from '../../shared/coop.js';
 import { entity } from './arcade-common.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
+import { credit } from './activity.js';
 
 export function createRound(state) {
   const round = prepareTeam(state, 'Buttercup Bakery', 36_000, 0, 'served');
@@ -20,9 +21,11 @@ function advance(state, round, active) {
   for (const player of active) {
     if (player.haul === DOUGH && within(player, oven, STATION_RADIUS)) {
       player.haul = 0;
+      credit(round, player.id, 'dough');
       entity(state, round, { kind: 'baking', due: state.roundElapsedMs + BAKE_MS });
     } else if (player.haul === BUN && within(player, counter, STATION_RADIUS)) {
       player.haul = 0;
+      credit(round, player.id, 'buns');
       if (++state.team.done === state.team.goal) return teamResult(state, round, 'cleared', 'Sold out!');
     } else if (!player.haul && state.team.ready && within(player, rack, STATION_RADIUS)) {
       state.team.ready--;

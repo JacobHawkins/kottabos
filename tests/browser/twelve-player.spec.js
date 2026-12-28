@@ -105,6 +105,9 @@ test('twelve-player party fits phone layouts, keeps distinct costumes and replay
     await host.screenshot({ path: testInfo.outputPath('twelve-results.png'), fullPage: true });
     await host.locator('#stop-button').tap();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await expect(host.locator('#festival')).toBeVisible();
+    await host.locator('#skip-ceremony').tap();
+    await expect(guest.locator('#final-standings tr')).toHaveCount(12);
     await host.locator('#return-lobby').tap();
     await expect(guest.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     const identity = await host.locator('.player-row').filter({ hasText: 'Phone party host (you)' }).getAttribute('data-player-id');

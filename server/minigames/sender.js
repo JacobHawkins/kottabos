@@ -4,6 +4,7 @@ import {
 import { within } from '../../shared/coop.js';
 import { entity, removeEntity } from './arcade-common.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
+import { credit } from './activity.js';
 
 const HITS = 8;
 
@@ -72,6 +73,7 @@ export function createRound(state) {
       y: count <= 5 ? 252 : 176 + row * 94, hearts: 2, lane: i,
     });
   });
+  for (const { id, x, y } of active) round.atSpawn.set(id, { x, y });
   entity(state, round, { kind: 'orb' });
   launch(state, round, active);
   return round;
@@ -91,12 +93,17 @@ function hurt(p, now) {
   if (--p.hearts === 0) p.alive = false;
 }
 
-function recover(active, now, step) {
+function recover(round, active, now, step) {
   for (const p of active) {
     if (p.alive) continue;
     const help = active.some(other => other.alive && within(p, other, REVIVE_RANGE));
     p.distance = help ? p.distance + step : 0;
     if (p.distance + 1e-6 < REVIVE_MS) continue;
+    for (const other of active) {
+      if (other.alive && !round.atSpawn.has(other.id) && within(p, other, REVIVE_RANGE)) {
+        credit(round, other.id, 'rescues');
+      }
+    }
     Object.assign(p, { alive: true, hearts: 2, distance: 0, immuneUntilMs: now + 1600 });
   }
 }
@@ -135,7 +142,7 @@ function advance(state, round, active, step) {
     if (now >= state.stageEndsMs) return teamResult(state, round, 'fallen', 'Everyone fell!');
     return;
   }
-  recover(active, now, step);
+  recover(round, active, now, step);
   fists(state, round, active);
   const orb = state.entities[0];
   if (state.gameStage === 'pass') {
@@ -144,6 +151,7 @@ function advance(state, round, active, step) {
       route(state, round, active, target ?? orb);
     } else if (now >= orb.due) {
       if (target.actionAtMs >= orb.power) {
+        credit(round, target.id, 'volleys');
         target.charge = 1;
         state.team.ready++;
         route(state, round, active, target);

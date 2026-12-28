@@ -2,6 +2,7 @@ import { traits } from '../../shared/critters.js';
 import { validAction } from './arcade-common.js';
 import { playTeam, prepareTeam, teamResult } from './coop.js';
 import { GameState, detective } from './critters-state.js';
+import { credit } from './activity.js';
 
 function shuffle(list, pick) {
   for (let i = list.length - 1; i > 0; i--) {
@@ -69,6 +70,7 @@ export function act(state, player, input, round) {
   const i = input.suspect;
   if (!d || !Number.isInteger(i) || i < 0 || i >= c.suspects.length) return;
   if (input.action === 'share') {
+    if (!d.shared) credit(round, player.id, 'clues');
     c.evidence |= round.clues.get(player.id);
     d.shared = true;
   } else if (input.action === 'select') d.cursor = i;

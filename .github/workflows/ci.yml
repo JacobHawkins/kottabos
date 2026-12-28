@@ -20,7 +20,7 @@ jobs:
     # Standard hosted runners are free for this public repository. Do not use
     # larger runners, paid services, artifact uploads or dependency caches.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       CI: 'true'
     steps:

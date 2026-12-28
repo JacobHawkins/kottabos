@@ -54,6 +54,7 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
       if (await host.locator('#stop-button').isVisible()) {
         await host.locator('#stop-button').tap();
         await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+        await host.locator('#skip-ceremony').tap();
         await host.locator('#return-lobby').tap();
         await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
       }
@@ -184,6 +185,7 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     await host.setViewportSize({ width: 844, height: 390 });
     await host.locator('#stop-button').tap();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'final');
+    await host.locator('#skip-ceremony').tap();
     await host.locator('#return-lobby').tap();
     await expect(host.locator('#phase-label')).toHaveAttribute('data-phase', 'lobby');
     const identity = await host.locator('.player-row').filter({ hasText: 'Phone (you)' }).getAttribute('data-player-id');

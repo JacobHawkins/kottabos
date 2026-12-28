@@ -2,6 +2,7 @@ import { action, atExit, BELLS, burning, CAGE, FLAME, HOARDS, move, trapped, WIN
 import { validAction } from './arcade-common.js';
 import { GameState } from './pantry-state.js';
 import { prepareTeam, playTeam, teamResult } from './coop.js';
+import { credit } from './activity.js';
 
 function quota(count) {
   return 5 * (Math.max(2, count) - 1) + 1;
@@ -34,6 +35,7 @@ export function act(state, p, input, round) {
   if (request.action === 'ring') {
     Object.assign(game, { ringer: p.id, side: request.bell, ringAt: state.roundElapsedMs });
   } else if (request.action === 'loot') {
+    credit(round, game.ringer, 'distractions');
     p.haul = 1;
     p.charge = game.ringAt;
     // The first two thieves in one distraction can lift the crown together.
@@ -48,6 +50,7 @@ export function act(state, p, input, round) {
   } else {
     for (const friend of state.players.values()) {
       if (friend.participating && trapped(state, friend)) {
+        credit(round, p.id, 'rescues');
         friend.stunnedUntilMs = 0;
         friend.jumpedAtMs = state.roundElapsedMs;
       }
@@ -85,6 +88,8 @@ function advance(state, round) {
     const a = state.players.get(game.first), b = state.players.get(game.second);
     if (a?.connected && b?.connected && a.haul && b.haul && Math.hypot(a.x - b.x, a.y - b.y) < 160) {
       if (atExit(a) && atExit(b)) {
+        credit(round, a.id, 'crowns');
+        credit(round, b.id, 'crowns');
         a.haul = b.haul = 0;
         a.jumpedAtMs = b.jumpedAtMs = now;
         state.team.done += 3;
@@ -97,6 +102,7 @@ function advance(state, round) {
   }
   for (const p of team) {
     if (p.haul === 1 && atExit(p)) {
+      credit(round, p.id, 'loot');
       p.haul = 0;
       p.jumpedAtMs = now;
       state.team.done++;

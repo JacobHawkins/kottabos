@@ -2,11 +2,14 @@ import { action, aligned, assignment, CROSSING, junctionAt, trainAt } from '../.
 import { validAction } from './arcade-common.js';
 import { playTeam, prepareTeam, teamResult } from './coop.js';
 import { GameState, Train, Junction } from './railway-state.js';
+import { credit } from './activity.js';
 
 function dispatch(state, round, ids) {
   const trip = ++round.serial, wave = state.team.done;
   const r = state.railway = new GameState({ trip, start: state.roundElapsedMs, duration: 8700 - wave * 700 });
   round.crew = ids;
+  round.misaligned = new Set();
+  round.brakes = new Map();
   state.gameStage = ids.length < 2 ? 'depot' : 'rolling';
   if (ids.length < 2) return;
   // Two to four operators per line. Rotate the first signal each trip.
@@ -26,6 +29,7 @@ function dispatch(state, round, ids) {
       if ((!wave || i === wave % train.switches.length) && aligned(train, i)) {
         train.switches[i].down = !train.switches[i].down;
       }
+      if (!aligned(train, i)) round.misaligned.add(train.switches[i].id);
     }
   }
 }
@@ -44,7 +48,10 @@ export function act(state, player, input, round) {
   if (!allowed || input.trip !== allowed.trip || input.down !== allowed.down) return;
   const { train, signal, i } = assignment(state.railway, player.id);
   if (index === 0) signal.down = !signal.down;
-  if (index === 1) train.brake = Math.max(state.roundElapsedMs, state.railway.start + (CROSSING - .07) * state.railway.duration);
+  if (index === 1) {
+    train.brake = Math.max(state.roundElapsedMs, state.railway.start + (CROSSING - .07) * state.railway.duration);
+    round.brakes.set(train, player.id);
+  }
   if (index === 2) {
     const target = train.switches.findIndex((s, j) => j >= train.cleared && j !== i && !aligned(train, j));
     train.switches[target < 0 ? train.cleared : target].flaggedUntil = state.roundElapsedMs + 1200;
@@ -83,9 +90,15 @@ function advance(state, round, active) {
   for (const [line, train] of r.trains.entries()) {
     const at = trainAt(r, train, now);
     if (train.crossing && !train.brake && at >= CROSSING) return wreck(state, line);
+    if (at >= CROSSING && round.brakes.has(train)) {
+      credit(round, round.brakes.get(train), 'brakes');
+      round.brakes.delete(train);
+    }
     const i = train.cleared;
     if (i < train.switches.length && at >= junctionAt(i, train.switches.length)) {
       if (!aligned(train, i)) return wreck(state, line);
+      const { id } = train.switches[i];
+      if (round.misaligned.has(id)) credit(round, id, 'forks');
       train.cleared++;
     }
     if (at < 1) arrived = false;

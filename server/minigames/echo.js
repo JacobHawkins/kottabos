@@ -3,6 +3,7 @@ import { EchoState } from '../state.js';
 import { prepare, tick, validAction } from './arcade-common.js';
 import { livingIds } from './last-standing.js';
 import { rankedOutcome } from './scoring.js';
+import { credit } from './activity.js';
 
 const LEAD_MS = 500;
 const BEAT_MS = 500;
@@ -86,8 +87,10 @@ function reveal(state, round) {
     const p = state.players.get(id), answer = round.answers.get(id) ?? [];
     if (answer.length) p.echoNotes.push(...answer);
     p.echoCorrect = answer.filter((index, i) => index === round.tune[i]).length;
-    if (p.echoCorrect === state.echo.length) perfect = true;
-    else {
+    if (p.echoCorrect === state.echo.length) {
+      credit(round, id, 'verses');
+      perfect = true;
+    } else {
       p.hearts--;
       p.dingAtMs = state.stageEndsMs;
       p.alive = p.hearts > 0;

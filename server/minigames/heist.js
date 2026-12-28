@@ -5,6 +5,7 @@ import {
   mirrorTime, moveHeist, onDock, sweepAt,
 } from '../../shared/heist.js';
 import { entity, prepare, rankedResult, validAction } from './arcade-common.js';
+import { credit } from './activity.js';
 
 // Paired starting spots and gem routes give both halves of the beach the same
 // opportunities. The opening up-and-back run teaches a quick deposit.
@@ -97,6 +98,7 @@ function advance(state, round, players, inputs, dtMs) {
     if (input) Object.assign(p, moveHeist(p, input, dtMs, round.arena, state, p));
     if (onDock(p)) {
       if (p.connected && p.haul) {
+        if (round.ruby?.owner === p.id) credit(round, p.id, 'rubies');
         p.fieldScore += p.haul;
         p.haul = 0;
         for (const gem of state.entities) {

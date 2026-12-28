@@ -52,6 +52,9 @@ test('five shared wins lead to session scores, a host handoff and a persistent p
     await expect(host.locator('#phase-label')).toHaveText('Game vote');
     await phone.locator('#stop-button').tap();
     await expect(host.locator('#phase-label')).toHaveText('Final leaderboard');
+    await expect(host.locator('#festival')).toBeVisible();
+    await phone.locator('#skip-ceremony').tap();
+    await expect(host.locator('#session-summary')).toContainText('Joint champions');
     await expect(host.locator('#final-standings td:last-child')).toHaveText(['5', '5']);
 
     for (const page of [host, phone]) {

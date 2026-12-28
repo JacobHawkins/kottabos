@@ -1,5 +1,6 @@
 import { jumpHeight, NEXT_JUMP_MS, STRIKES_OUT } from '../../shared/rope.js';
 import { livingIds, finishRound, recordEliminations } from './last-standing.js';
+import { credit } from './activity.js';
 
 function swingDuration(elapsed, pulls) {
   // The baseline reaches 100 ms around 61 seconds. Every distinct pull adds
@@ -54,7 +55,10 @@ export function updateRound(state, round, { dtMs }) {
     const eliminated = [];
     for (const id of livingIds(state, round)) {
       const p = state.players.get(id);
-      if (jumpHeight(p.jumpedAtMs, state.ropeHitMs) >= .42) continue;
+      if (jumpHeight(p.jumpedAtMs, state.ropeHitMs) >= .42) {
+        credit(round, id, 'jumps');
+        continue;
+      }
       p.dingAtMs = state.ropeHitMs;
       p.ropeDings++;
       if (p.ropeDings === STRIKES_OUT) {

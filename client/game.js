@@ -39,6 +39,7 @@ import { createFloor } from './platform-view.js';
 import { animateWalker } from './crew.js';
 import { animateVillagePlayer, drawVillage } from './village-view.js';
 import { drawObservatory } from './observatory-view.js';
+import { drawFestival } from './festival-view.js';
 import { drawGrove, drawGust } from './grove-view.js';
 import villageMap from './assets/pixel/village.png';
 import heroes from './assets/pixel/crew.png';
@@ -142,6 +143,17 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       this.floor.image.setVisible(false);
       if (!state) { this.board?.clear(); return; }
       const graphics = this.board;
+      if (state.phase === 'final') {
+        if (state.session.ceremonyStep < 0) return;
+        if (this.scale.width !== 768 || this.scale.height !== 432) this.scale.setGameSize(768, 432);
+        this.village.setVisible(false);
+        this.arcadeTitle.setVisible(false);
+        for (const layer of [graphics, this.projectiles, this.ropeLayer, this.courtMarks]) layer.clear();
+        for (const { container } of this.characters.values()) container.setVisible(false);
+        const elapsed = state.serverTime - state.session.ceremonyStartedAt + Math.min(100, performance.now() - controls.lastSnapshotAt);
+        drawFestival(this, { ...state.session, standings: state.standings }, Math.max(0, elapsed));
+        return;
+      }
       const arena = arenaFor(state);
       const rope = inRopeArena(state);
       const arcade = inArcade(state);

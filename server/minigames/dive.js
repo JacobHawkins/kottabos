@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { DiveState } from '../state.js';
 import { TIDES, TIDE_MS, WARNING_MS, diveAction, diveTime, swimTime } from '../../shared/dive.js';
 import { prepare, rankedResult, validAction } from './arcade-common.js';
+import { credit } from './activity.js';
 
 function startDive(state, round) {
   const wave = ++state.dive.wave;
@@ -49,6 +50,7 @@ function resolve(state, round, players) {
     if (p.diveStatus === 'rising') {
       const back = p.actionAtMs + swimTime(p.actionAtMs - (state.dive.wave - 1) * TIDE_MS);
       if (back <= Math.min(now, round.strike)) {
+        if (round.strike - back <= 250) credit(round, p.id, 'closeDives');
         p.fieldScore += p.haul;
         p.haul = 0;
         p.diveStatus = 'banked';

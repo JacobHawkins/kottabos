@@ -5,6 +5,7 @@ import { FUSE_MS, GUST_COOLDOWN_MS, GUST_RADIUS, GUST_TRAIL_MS, GUST_WARNING_MS,
   fuseHearts, gustAngle, moveFuse } from '../../shared/fuse.js';
 import { entity, prepare, removeEntity, survivalResult, validAction } from './arcade-common.js';
 import { livingIds } from './last-standing.js';
+import { credit, noteSteering } from './activity.js';
 
 const TAG_DISTANCE = 34;
 const PROTECTION_MS = 1250;
@@ -71,6 +72,7 @@ function effects(state, players, before) {
 
 function giveTo(state, round, next, previous) {
   state.carrierId = next.id;
+  round.carrierMoved = false;
   next.immuneUntilMs = 0;
   if (previous) previous.immuneUntilMs = state.roundElapsedMs + PROTECTION_MS;
   round.previousId = previous?.id;
@@ -95,6 +97,9 @@ function tryPass(state, round, players, carrier) {
     targets.push(p);
   }
   if (targets.length && state.roundElapsedMs >= round.passAfter) {
+    if (carrier.connected && round.carrierMoved && state.stageEndsMs - state.roundElapsedMs <= 1000) {
+      credit(round, carrier.id, 'hotPasses');
+    }
     giveTo(state, round, targets[targets.length > 1 ? round.pick(targets.length) : 0], carrier);
   }
 }
@@ -135,8 +140,10 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
     const next = Math.min(end, before + STEP_MS);
     state.roundElapsedMs = next + 1e-7 >= state.stageEndsMs ? state.stageEndsMs : next;
     for (const p of players) {
-      Object.assign(p, moveFuse(p, p.connected ? inputs.get(p.id) : undefined,
-        state.roundElapsedMs - before, round.arena, state, p));
+      const input = p.connected ? inputs.get(p.id) : undefined;
+      const to = moveFuse(p, input, state.roundElapsedMs - before, round.arena, state, p);
+      if (noteSteering(round, p, input, to) && p.id === state.carrierId) round.carrierMoved = true;
+      Object.assign(p, to);
     }
     effects(state, players, before);
     tryPass(state, round, players, state.players.get(state.carrierId));
