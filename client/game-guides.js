@@ -24,6 +24,8 @@ function guides(device) {
   const rocks = [board, 'Throw a rock at a rival.', 'Once out'];
   const boats = choices(BOAT_NAMES);
   const fruit = choices(FRUITS);
+  const command = (name, index) => pad ? controller(PAD_LABELS[index]) : touch ? buttons(name)
+    : keys(['Space', 'E', 'Q', 'R'][index], String(index + 1));
   const games = {
     platform: {
       goal: 'Be the last player on the platform.',
@@ -185,6 +187,75 @@ function guides(device) {
       goal: 'Protect the crystal through nine meteor waves.',
       steps: [[move, 'Spread out. Step into a meteor’s path to block it with your shield before it hits the crystal.']],
       tip: 'You can block as many as you like. Watch for extra meteors every third wave. Each miss costs one team life.',
+    },
+    moving: {
+      goal: 'Get every piece from the truck to its matching rug in 60 seconds.',
+      steps: [
+        [move, 'Walk together. Stand still to let your partner pivot around you.'],
+        [command('Grab', 0), 'Grab or drop a free handle. Fill every handle to lift.'],
+        [command('Turn', 1), 'Turn a quarter turn to fit through the door.'],
+      ],
+      tip: 'Big tables need extra hands. Take care with glass. Three bumps send the cabinet back to the truck.',
+    },
+    critters: {
+      goal: 'Recover five stolen treasures in 60 seconds. Three wrong arrests end the hunt.',
+      steps: [
+        [command('Share', 0), 'Add your private clue to the board. Match animal, hat and item.'],
+        [command('Next', 1), pad ? 'Cycle suspects or use the D-pad.' : 'Cycle suspects or pick one on the board.'],
+        [command('Mark', 2), 'Point out a suspect to your team.'],
+        [command('Arrest', 3), 'Vote for the highlighted suspect. Everyone must agree.'],
+      ],
+      tip: 'Clues starting with “No” rule out a trait. Each detective can change their vote until everyone agrees.',
+    },
+    pantry: {
+      goal: 'Bank the treasure and get everyone to the exit before time runs out.',
+      steps: [
+        [move, 'Dodge the fire. Bring loot to the bottom exit.'],
+        [command('Ring', 0), 'Ring a bell. A friend presses Loot by the opposite chest. Swap ringers next time.'],
+        [command('Rescue', 0), 'Free a friend beside the cage.'],
+      ],
+      tip: 'Start on opposite sides. Run down as soon as you ring. Treasure slows your escape.',
+    },
+    railway: {
+      goal: 'Deliver five routes before the third crash. Every train must arrive.',
+      steps: [
+        [command('Switch', 0), 'Point your lever at the matching heart or gem. Watch for a second stop.'],
+        [command('Stop', 1), 'Signal a stop when the crossing warning appears. The train restarts itself.'],
+        [command('Flag', 2), 'Flag a switch for another dispatcher to check.'],
+      ],
+      tip: 'The first switch rotates between trips. At the transfer stop, follow the second symbol for the rest of the line.',
+    },
+    knight: {
+      goal: 'March every knight to the castle in 60 seconds.',
+      steps: [
+        [command('First limb', 0), 'Use your highlighted limb. Alternate feet. Step together only at a pit.'],
+        [command('Second limb', 1), 'If assigned two limbs, use this for the second. Block arrows and chop trees.'],
+      ],
+      tip: 'Lift gates with both arms. Wait for your own cue to keep your balance on narrow bridges.',
+    },
+    gap: {
+      goal: 'Get every runner home before time or shared lives run out.',
+      steps: [
+        [command('Jump', 0), 'Jump when JUMP! lights up in your top lane.'],
+        [command('Bridge', 1), 'When BRIDGE! lights below, give the next runner a landing.'],
+      ],
+      tip: 'Bridges fade. Look for the second cue right after your jump, especially on consecutive gaps.',
+    },
+    flock: {
+      goal: 'Pen five flocks before the farmer comes back in 60 seconds.',
+      steps: [
+        [move, 'One shepherd stands on the key to keep the gate open. Others lead sheep inside.'],
+        [command('Whistle', 0), 'Call up to two nearby sheep. Wake sleepers and calm rams before they charge.'],
+      ],
+      tip: 'Walk through the gate with your flock. The next pen opens on the other side. Approach gently to avoid scattering sheep.',
+    },
+    sender: {
+      goal: 'Return eight shots to the guardian in 90 seconds. Keep the team alive!',
+      steps: [
+        [command('Shield', 0), 'Shield on your green cue. Pass between different defenders to charge a return.'],
+        [move, 'Dodge fist shockwaves sideways. Stand by a fallen friend to revive them.'],
+      ],
+      tip: 'You have two hearts. Shots speed up after five hits. The final shot needs up to six different defenders.',
     },
   };
   // A fresh room snapshot arrives 20 times per second, but the accessible

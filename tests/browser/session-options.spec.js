@@ -11,6 +11,7 @@ test('phone visitors can read every game guide and join directly from an invitat
     for (const [name, games] of Object.entries(GAME_CATEGORIES).reverse()) {
       const heading = host.getByRole('heading', { name: `${name} (${Object.keys(games).length})` });
       const category = host.locator('#game-list section').filter({ has: heading });
+      await heading.scrollIntoViewIfNeeded();
       await expect(heading).toBeInViewport({ ratio: 1 });
       await expect(category.locator('summary')).toHaveText(Object.values(games));
       const last = category.locator('details').last();
@@ -67,6 +68,9 @@ test('an empty ballot pauses until the first phone vote immediately chooses the 
     }
     await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
     await expect(guest.locator('#timer-value')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('#vote-options button')).toHaveCount(30);
+    await expect(guest.locator('[data-choice=sender]')).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator('[data-choice=safari]')).toBeInViewport({ ratio: 1 });
     await guest.setViewportSize({ width: 568, height: 320 });
     await expect(guest.locator('[data-choice=ghosts]')).toBeInViewport({ ratio: 1 });
     await expect(guest.locator('[data-choice=safari]')).toBeInViewport({ ratio: 1 });

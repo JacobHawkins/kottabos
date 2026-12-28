@@ -1,5 +1,13 @@
 # Painting the game arenas
 
+| Moving Day | [Primrose Place](../client/moving-view.js) | Doors, truck bays and rugs follow the collision model. Paint furniture around its center and keep the handle badges aligned during rotation. |
+| The Usual Critters | [Acorn Market](../client/critters-view.js) | Use the same wandering positions for art and taps. Keep private gold clues distinct from mint shared testimony. |
+| Dragon's Pantry | [Embervault](../client/pantry-view.js) | Align fire, bell, hoard, cage and gate with the shared geometry. |
+| Railway Ruckus | [Copper Canyon](../client/railway-view.js) | The train, signals, crossing warning and transfer signs use shared route fractions and brake timing. Shapes distinguish the two stations without relying on color. |
+| Two Left Feet | [Tumblekeep](../client/knight-view.js) | Color the limbs for the assigned pilots. Show each call, the stride, the obstacle and the recovery pose from the same synchronized step. |
+| Mind the Gap | [Skybreak Falls](../client/gap-view.js) | Keep the local runner above the runner they protect. The two cue windows and landing animations use the same gap deadlines as the server. |
+| Flock Together | [Butterbell Farm](../client/flock-view.js) | Keep individual sheep poses, gate arrows and whistle range tied to the server's flock and selected pen. |
+| Return to Sender | [The Sunken Colossus](../client/sender-view.js) | Keep the guardian, telegraphed fist lane, shield window, charge diamonds and revive meter in sync with the current shot. |
 The [crew and village](art.md) use exported sprite sheets. The following scenes are drawn in JavaScript so course layouts, track profiles, lane counts and tile ownership follow the room. The game draws the scenery for these views locally.
 
 ## Working in pixels

@@ -347,6 +347,9 @@ export class PartySession {
     this.cleanups.push(room.onMessage('ferryChoice', (ticket) => {
       if (current()) this.ticket = ticket;
     }));
+    this.cleanups.push(room.onMessage('testimony', message => {
+      if (current()) this.testimony = message;
+    }));
     this.cleanups.push(room.onMessage('echoAnswer', message => {
       if (!current()) return;
       const local = this.echoProgress;
@@ -407,9 +410,16 @@ export class PartySession {
   }
 
   detach() {
+    this.testimony = null;
     this.ticket = null;
     this.echoProgress = null;
     for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+
+  get privateClue() {
+    const s = this.state, clue = this.testimony;
+    return s?.gameId === 'critters' && s.phase === 'playing' &&
+      clue?.round === s.round && clue.caseId === s.critters.caseId ? clue.mask : 0;
   }
 
   get ferryChoice() {

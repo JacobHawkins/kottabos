@@ -1,4 +1,5 @@
 import { GUST_COOLDOWN_MS } from '../shared/fuse.js';
+import { coopControls } from './coop-controls.js';
 import { MIRRORS, heistAction, onDock, sheltered } from '../shared/heist.js';
 import { BOAT_NAMES, GHOST_LOCK_MS } from '../shared/ferry.js';
 import { stackStatus } from '../shared/stack.js';
@@ -92,6 +93,7 @@ export function ferryStatus(state, me, choice) {
 }
 
 export function fieldStatus(state, me, session, gamepad) {
+  if (coopControls[state.gameId]) return coopControls[state.gameId].status(state, me, gamepad, session.privateClue);
   if (state.gameId === 'ghosts') return ghostStatus(state, me);
   if (['switches', 'bakery', 'meteors'].includes(state.gameId)) return teamStatus(state, me);
   if (!me?.participating) return 'Spectating';

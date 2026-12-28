@@ -84,6 +84,8 @@ test('each game loops uninterrupted through results, voting and waiting until an
     stack: 'banjo-peak', echo: 'smash-yoshi',
     dive: 'dk-walrus', patch: 'Mario-Castle', safari: 'hunter-x-hunter',
     ghosts: 'ghost-fighter', switches: 'DK-Racing', bakery: 'banjo-peak', meteors: 'brink.wav',
+    moving: 'smash-yoshi', critters: 'zelda-deku', pantry: 'Mario-Castle', railway: 'DK-Racing',
+    knight: 'full-metal', gap: 'dragon-ball-z', flock: 'banjo-peak', sender: 'hunter-x-hunter',
   };
   assert.equal(audio.loop, true);
   for (const game of GAME_CHOICES) {

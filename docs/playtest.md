@@ -72,13 +72,24 @@ Pick **Ghostlight Guild** under **Co-op**. In a pair, freeze a wisp and enter it
 
 Try a trio, then a larger party. Split into pairs to catch several ghosts at once, then gather at the crown. Confirm a clear earns 3 points each. Running out of time should award zero and preserve earlier scores. Neither outcome assigns individual places. A late spectator sees progress without a personal record.
 
-Try the other three co-op games with a pair and with a crowd. Check that score changes match on both screens after a refresh.
+Try the following co-op games with a pair and with a crowd. Check that score changes match on both screens after a refresh.
 
 - In **Switch Sprint**, share a switch, separate, then step off just before a charge completes. Hold all the switches through the full charge and look for a fresh circuit.
 - In **Bun Brigade**, have one player load dough while another waits at the rack. Carry the hot bun to the counter. Reconnect with a bun and check that it can only be served once.
 - In **Meteor Guard**, step into the marked trajectory to save a life. Let the next meteor through, then watch for the extra meteor on the third wave. Try to survive all nine waves.
 
-For Draw the Pattern, trace a full outline on a keyboard and a phone, try submitting a partial outline, and check accuracy, ties and timeout. Look for the five-point star. Try a large closed house on a different prompt and look for +1 creativity. Try a straight line as a control. Refresh mid-trace and verify the trail returns. Finish an accurate trace with at least six seconds left and look for at least +3 speed in the gallery and standings. Check a blank early submission earns no speed bonus. Play all 22 games in sequential mode and check that Ghostlight Guild, Switch Sprint, Bun Brigade and Meteor Guard follow Shutter Safari before the rotation returns to Stay on the Platform. Try true random and check that it skips the ballot too. Record the player count, devices/browsers and whether participants used separate networks.
+Repeat these checks with a pair, an odd-sized party and a full party. Try a round without voice chat, then a round with someone briefly offline. Check the prompts at phone size in both orientations and with a physical controller.
+
+- Carry the **Moving Day** piano around a doorpost, pivot and deliver. Break a cabinet and fetch its replacement. Have someone take a dropped grip.
+- In **The Usual Critters**, compare two unshared clues on different devices. Share, mark a suspect, disagree and change a vote. Check a late spectator cannot see private testimony.
+- In **Dragon's Pantry**, alternate ringers, dodge the breath, free a caged teammate and try bringing the crown home together.
+- In **Railway Ruckus**, flag a wrong switch, stop for crossing traffic and match both stops of the last route.
+- In **Two Left Feet**, deliberately stumble. Try a pit, tree, narrow bridge and gate with the reassigned limbs after a disconnect.
+- In **Mind the Gap**, try a bridge too early. Check the next landing after a runner leaves the ring. Use the simultaneous jump and bridge cues.
+- In **Flock Together**, switch gate duty, call sleepy sheep and interrupt a ram's windup. Check the gatekeeper cannot herd alone.
+- In **Return to Sender**, revive a defender, dodge a shockwave and complete the final pass. Check a wipe ends the round and each win awards exactly three points per participant.
+
+For Draw the Pattern, trace a full outline on a keyboard and a phone, try submitting a partial outline, and check accuracy, ties and timeout. Look for the five-point star. Try a large closed house on a different prompt and look for +1 creativity. Try a straight line as a control. Refresh mid-trace and verify the trail returns. Finish an accurate trace with at least six seconds left and look for at least +3 speed in the gallery and standings. Check a blank early submission earns no speed bonus. Play all 30 games in sequential mode. Check that the twelve co-op games follow Shutter Safari and Return to Sender leads back to Stay on the Platform. Try true random and check that it skips the ballot too. Record the player count, devices/browsers and whether participants used separate networks.
 
 - Track the eight symbols on a phone and a desktop. Compare the first few jumps with the faster end of a round.
 - In **Wind-up Rally**, compare rapid clicks and taps on **Wind!** with the count. Focus the button and press Space and Enter. Neither key nor tapping the track should add a wind. Refresh during winding and during the race.

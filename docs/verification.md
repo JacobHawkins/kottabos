@@ -1,5 +1,11 @@
 # Verification record
 
+## December 28, 2026 — The 30-game collection
+
+[PR 24](https://github.com/JacobHawkins/kottabos/pull/24) adds the last eight co-op games. Local checks passed JavaScript validation, 313 rule and session tests, twelve-client recovery and replay, and a production build. All eight new games were cleared with two players using simulated inputs. Additional tests cover odd-sized groups, twelve seats, failure, role changes and three-point team wins. One real WebSocket party voted through all eight, recovered a dropped participant each time and verified private detective clues, late spectators, standings and round records.
+
+Local Chrome captures covered desktop, portrait and landscape play for each addition. A virtual standard gamepad exercised actions in all eight games, including the detective's direction, mark and vote. The 30-choice ballot fit the tested 320 × 568 and 568 × 320 viewports. These observations do not establish physical controller support, real phone behavior or balance with human players. Use [the playtest sheet](playtest.md) for those checks.
+
 ## November 25, 2026 — game cleanup, responsive winding and local audio
 
 Removed Neon Trails, Maze Munch and Bomb Garden from the registry, controls, renderer, schema, current instructions and tests. Four games remain. Wind-up Rally accepts rapid distinct presses with a bounded burst allowance and races toys along shared rolling tracks. Dash & Duck uses Up/W to jump and Down/S to duck; Space does nothing. Its obstacles now cross the runner's foot position at the authoritative hit deadline, with a bright approach zone, arrow symbols, and a readable next-action/act-now cue above the arena.

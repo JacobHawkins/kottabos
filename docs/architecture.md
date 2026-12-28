@@ -1,6 +1,6 @@
 # Architecture and implementation decisions
 
-One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders three lobby playgrounds and 22 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
+One authoritative, in-memory Node.js process runs Colyseus parties for 2–12 players. Phaser renders three lobby playgrounds and 30 minigames. HTML and CSS supply the surrounding interface. The [original brief](../PARTY_GAME_PROJECT_BRIEF.md) records the first playable version. The [web/mobile plan](../instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md) covers the production build, cancelable service readiness, touch controls and the free-hosting pilot. See [verification](verification.md) for deployment evidence.
 
 ## JavaScript and dependency choices
 
@@ -134,7 +134,7 @@ Eight evenly spaced symbols rotate clockwise. Each contact deadline advances the
 
 ## Party rotation and standings
 
-`GAME_CATEGORIES` in `shared/party.js` groups 18 free-for-all games and four co-op games. The guide and ballot show Co-op first. The flat `MINIGAMES` and `GAME_CHOICES` exports put Ghostlight Guild, Switch Sprint, Bun Brigade and Meteor Guard after Shutter Safari to preserve the existing sequential order. Category labels are never valid votes.
+`GAME_CATEGORIES` in `shared/party.js` groups 18 free-for-all games and twelve co-op games. The guide and ballot show Co-op first. The flat `MINIGAMES` and `GAME_CHOICES` exports keep the first 22 games in their original order, then append Moving Day through Return to Sender. The ballot uses three columns on portrait phones and six on short landscape phones. D-pad navigation uses the nearest rendered row. Category labels are never valid votes.
 
 The host starts play and can end the session during any active phase. The host sets game selection in the lobby. The room synchronizes that choice to every client and keeps it through recovery, host transfer and return to lobby. Party vote opens a five-second ballot for every registered game. Sequential uses the session round count modulo the registry length. True random draws uniformly from the full registry on each selection, allowing consecutive repeats. Each connected player can replace their vote until the ballot closes. The highest count wins, with a uniform draw among tied leaders. If the timer expires with no votes, the server keeps the room in `gameVote` with `phaseEndsAt` set to zero. The first valid vote then locks in the game immediately. For a message received between the deadline and the next simulation tick, the server resolves any on-time votes before considering the new pick. All three selection modes take the party directly to the selected game when two players are connected.
 
@@ -241,6 +241,23 @@ These games share field movement and the team result format in `server/minigames
 - **Switch Sprint** draws two to eight distinct switches from twenty sockets, skipping the previous circuit. The server checks 40-unit occupancy circles and resets the shared 850 ms hold if any are empty. A disconnect can reduce the required count to a minimum of two. The next circuit recalculates the count. The goal is seven circuits in 30 seconds.
 - **Bun Brigade** uses four stations and each player's `haul` for dough or a bun. The oven queues 1.5-second bake deadlines. Once ready, any empty-handed teammate can collect a bun from the shared rack. The goal is five deliveries per starting participant in 36 seconds.
 - **Meteor Guard** launches nine waves at 3.3-second intervals with travel time falling from 3.1 to 1.9 seconds. Each wave sends one meteor per two active players rounded up, plus one every third wave. A shield within 36 units intercepts before the 60-unit crystal boundary is checked. The crystal starts with two lives plus one per full pair. Losing the last life ends the round immediately.
+
+## The eight co-op additions
+
+All eight use `prepareTeam`, `playTeam` and `teamResult`. The authoritative round clock keeps advancing while a seat is reserved. Permanent departures leave the scoring roster. A single remaining seat cancels a round. The ordinary party pipeline awards 3 or 0 once, saves private round records and includes team points in standings. The last five-round leaderboard works the same way across the rotation boundary.
+
+The browser's [co-op controls](../client/coop-controls.js) map labeled HTML buttons, number keys and controller face buttons to the same bounded messages. Server rules check the current sender, phase, round and action. Time-sensitive actions echo a particular obstacle, instruction or previous action, with floating-point times rounded to milliseconds where needed. The display clock can smooth animations without making contact decisions. Field movement accepts a game-specific function shared with prediction. Coupled positions, such as a carried piano, reconcile to server poses.
+
+| Rules | Authoritative state and role handoff |
+| --- | --- |
+| [Moving Day](../server/minigames/moving.js) | A piece owns its position, angle, handles and damage. Combined input translates and pivots the load. Wall clearance uses the projected footprint. Lost grips become available and the required count can fall to two. |
+| [The Usual Critters](../server/minigames/critters.js) | The server keeps the culprit and each private clue in the round. Only that detective gets a round- and case-specific testimony message, including on recovery. The room publishes the crowd, shared evidence and nominations. A remaining detective can share missing testimony. At least two detectives must be connected and every connected detective must share and agree. |
+| [Dragon's Pantry](../server/minigames/pantry.js) | Server positions determine bell access, the flame cone, cages, crown pair, banking and escape. A disconnected partner drops out of the crown bonus. After 5.5 seconds short-handed the outstanding quota can fall. Captured players can still be rescued. |
+| [Railway Ruckus](../server/minigames/railway.js) | Trains follow server timestamps. Switches, stop signals and flags belong to specific trips. Prepared lines finish after a drop. A stranded line gets a fresh approach with the remaining crew. |
+| [Two Left Feet](../server/minigames/knight.js) | Each knight has a course position, cue, accepted limb mask and deadline. Crews of two to four divide the four limbs. A missing pilot triggers reassignment. Opening a gate lets following knights through. |
+| [Mind the Gap](../server/minigames/gap.js) | Each connected runner protects the next in seat order. A jump and a partner's temporary bridge must cover one crossing. A drop resolves the current hazard, then a rescue skiff holds the runner until rejoining the pack. |
+| [Flock Together](../server/minigames/flock.js) | The server updates steering, grazing, following, naps and charges. A shepherd operating the key releases their followers. Each batch recalculates the remaining target using the connected team. |
+| [Return to Sender](../server/minigames/sender.js) | One orb records origin, target and arrival time. A per-defender charge flag prevents double counting. A lost receiver triggers rerouting. A lone survivor can revive a partner while a charge waits. The guardian's shockwave can hit reserved players. |
 
 ## Games with timed actions
 

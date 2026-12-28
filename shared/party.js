@@ -8,7 +8,9 @@ const freeForAll = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump
   dive: 'Deep Dive', patch: 'Patchwork Panic', safari: 'Shutter Safari' });
 
 const coOp = Object.freeze({ ghosts: 'Ghostlight Guild', switches: 'Switch Sprint',
-  bakery: 'Bun Brigade', meteors: 'Meteor Guard' });
+  bakery: 'Bun Brigade', meteors: 'Meteor Guard', moving: 'Moving Day', critters: 'The Usual Critters',
+  pantry: "Dragon's Pantry", railway: 'Railway Ruckus', knight: 'Two Left Feet', gap: 'Mind the Gap',
+  flock: 'Flock Together', sender: 'Return to Sender' });
 export const GAME_CATEGORIES = Object.freeze({ 'Free-for-all': freeForAll, 'Co-op': coOp });
 export const MINIGAMES = Object.freeze(Object.assign({}, ...Object.values(GAME_CATEGORIES)));
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));
@@ -35,7 +37,7 @@ export function canMoveInParty(phase, player, gameId, elapsedMs = 0) {
   if (phase !== 'playing' || !player.participating) return false;
   if (gameId === 'runner') return !player.alive;
   if (!player.alive || ['rope', 'windup', 'rocket', 'ferry', 'stack', 'echo',
-    'dive', 'patch', 'safari'].includes(gameId)) return false;
+    'dive', 'patch', 'safari', 'critters', 'railway', 'knight', 'gap'].includes(gameId)) return false;
   if (gameId === 'maze') return player.finishedAtMs < 0 && player.stunnedUntilMs <= elapsedMs;
   if (isPunchGame(gameId)) return !(player.stunnedUntilMs > elapsedMs);
   return gameId !== 'pattern' || !player.traceDone;

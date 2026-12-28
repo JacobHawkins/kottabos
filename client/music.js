@@ -44,6 +44,14 @@ const DEFAULTS = {
   switches: 'racing',
   bakery: 'banjo-peak',
   meteors: 'last-light',
+  moving: 'smash-yoshi',
+  critters: 'zelda-deku',
+  pantry: 'castle',
+  railway: 'racing',
+  knight: 'full-metal',
+  gap: 'dragon-ball-z',
+  flock: 'banjo-peak',
+  sender: 'hunter-x-hunter',
 };
 
 function musicScene(state) {
