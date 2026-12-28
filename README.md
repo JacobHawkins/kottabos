@@ -1,6 +1,6 @@
 # PlayBlast
 
-PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [Ghostlight Guild](#ghostlight-guild), the first **co-op** game. Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
+PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [four co-op games](#co-op-games). Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
 
 **Play:** [playblast.onrender.com](https://playblast.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -34,20 +34,20 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 
 ## Play in Chrome and Edge
 
-Open **How to play** for the basics or **Minigames** for all 19 game guides. Each guide shows the goal and pairs the controls with their effects. Preview **Keyboard & mouse** or **Touch** without changing how you play. The instructions before each round use your device’s controls, including any **Touch controls** preference you set in the lobby. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
+Open **How to play** for the basics or **Minigames** for all 22 game guides. Each guide shows the goal and pairs the controls with their effects. Preview **Keyboard & mouse** or **Touch** without changing how you play. The instructions before each round use your device’s controls, including any **Touch controls** preference you set in the lobby. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Deep Dive, Patchwork Panic, Shutter Safari and Ghostlight Guild. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
+4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Deep Dive, Patchwork Panic, Shutter Safari, Ghostlight Guild, Switch Sprint, Bun Brigade and Meteor Guard. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
 5. Stay on the Platform always uses the **16 × 10 Courtyard**. Move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
-6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Eliminated players can throw rocks. Late arrivals watch until the next round.
+6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Punch a nearby rival with **Space**, **Punch** on touch or **A** on a controller. Once you fall, [throw rocks](#brink-and-rock-throws) while at least two opponents are still standing. Late arrivals watch until the next round.
 7. Each free-for-all game awards **1 point plus 1 for each opponent you beat**. With five distinct finishes, players earn **5, 4, 3, 2, 1**. Two players tied for second both earn 3, giving **5, 3, 3, 2, 1**. In survival games, staying in longer places you higher. Simultaneous eliminations share a place. Reserved players still compete. Late spectators and players who leave the party get no points for that round.
 8. When a game is selected, the party gets **24 seconds** to read the instructions. A majority can skip to the countdown. The host can choose **Skip all instructions** or toggle **Skip instructions for this party** in Host controls. The setting lasts until the host turns it off or disbands the party.
 9. Round standings appear for six seconds. Free-for-all games show places. Co-op games show the shared outcome. **Every five rounds**, the leaderboard shows session totals and points earned in the last five rounds. After two minutes, the next vote, sequential game or random draw starts automatically. The host can choose **Continue now** to resume early.
 10. The host can select **End game** during any round or intermission. This freezes the final leaderboard using points from completed rounds. **Return to lobby** keeps everyone together for a fresh session. **Disband party** closes the room and brings everyone back to the home screen to create or join a new party. Players who lost their connection return home when their browser can confirm that the party ended. **Host controls** also lets the host remove a player.
 
-In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. There is no pushing or jumping.
+In Stay on the Platform, your routes create the floor pattern. Starting tiles begin their timers when play begins, after the countdown. Every tile can fall, including the center; there is no random removal, protected final island or timed wave. Players can share tiles, but sharing never extends a timer. A punch stuns a rival on the cracking floor. A rock can knock them onto a missing tile even while stunned.
 
 On phones, use the thumb joystick in the lobby and on the tile board. Drag to move, release to stop. The **Touch controls** toggle also works on hybrid devices. Rotation, canceled gestures, loss of focus and reconnection clear input. Normal scrolling and zoom remain available outside the control, except on the arena when aiming a gust in Pass the Fuse. Use the hosted **HTTPS** invitation. Plain HTTP on a LAN address does not supply the secure browser features used to guard duplicate tabs.
 
@@ -65,7 +65,7 @@ Join the party as usual, connect a controller and press a button in the lobby. P
 | Vote to skip instructions | **A** |
 | Punch, surface, jump, boost, wind, finish a drawing, throw a rock or use a single action | **A** once per press |
 | Dash & Duck | **A** jumps, **B** ducks. Once out, aim and press **A** to speed up an obstacle. |
-| Rocket Relay | Alternate **LB** and **RB**, starting with **LB**. |
+| Rocket Relay | Alternate **A** and **B**, starting with **A**. |
 | Patchwork Panic | **LB** and **RB** rotate. **A** stitches. |
 | Numbered choices and votes during a game | **A**, **B**, **X**, **Y** in the order shown |
 | Lantern Run | **View / Select** gives up the race. Aim and press **A** to throw. |
@@ -79,7 +79,23 @@ Open **My stats** on the home screen, even before joining a party. See points, r
 
 Stats start with the first scored round on this version. Leaving a party or starting another session keeps them. All nicknames on this site in the same browser profile share the record. Use separate profiles for separate histories. Clearing site data erases the record, and it stays on that device. If storage is blocked or full, new results last only while the page is open.
 
-## Ghostlight Guild
+## Co-op games
+
+Move with WASD or arrow keys, the touch joystick, or a controller’s left stick or D-pad. The team wins **3 points per player** or loses together for **0 points**. There are no individual places. Late arrivals watch until the next round. A disconnected teammate keeps their seat and score but cannot help until they reconnect. If fewer than two participants remain in the party, the round is canceled.
+
+### Switch Sprint
+
+Light seven circuits in 30 seconds. Split up and stand on the gold lightning switches. A check mark shows which ones are covered. Hold all the switches together for 0.85 seconds to finish a circuit. Stepping away too early empties the rings. The next circuit uses fresh switches.
+
+### Bun Brigade
+
+Serve five buns per starting player in 36 seconds. Step into the circles to pick up and deliver automatically. On the left, bring dough to the oven. On the right, take a baked bun from the rack to the counter. Buns take 1.5 seconds to bake. Anyone can collect them. Split the team between the two jobs to keep orders moving.
+
+### Meteor Guard
+
+Defend the crystal through nine waves. Move your shield into the marked paths before the meteors reach the crystal. You can block any number of hits. Meteors speed up each wave and every third wave adds an extra one. Each miss costs a team life.
+
+### Ghostlight Guild
 
 Choose **Party vote**, start a session and pick **Ghostlight Guild** under **Co-op**. Clear Moonveil Manor in **30 seconds**. Each pair of hunters adds six wisps and one team life. The team also gets one starting life. Two or three players share two lives and hunt six wisps, then the crowned ghost. Move with WASD, arrows or the joystick.
 
@@ -123,13 +139,13 @@ Both games support 2–12 players, late arrivals on the next round, and same-bro
 | Game | Play | After elimination / scoring |
 | --- | --- | --- |
 | **Wind-up Rally** | Click or tap **Wind!** repeatedly for 10 seconds. Space, Enter and track taps do nothing. Each accepted wind adds 10 cm to the 8-second race. | Farthest toy wins. The server accepts up to 30 winds per second with an 8-tap burst allowance. |
-| **Dash & Duck** | Auto-run. **Up / W / Jump** clears orange hurdles; **Down / S / Duck** clears purple overhead bars. Act when an obstacle enters the bright timing zone before the white contact line at your feet. **Space does nothing.** Three dings eliminate you. | Move your targeting reticle with WASD/arrows or the joystick. Press **Enter** or tap **Speed up** to accelerate one runner’s obstacles by 0.5× per hit, up to 3× for the rest of the round. Shots recharge in 1.8 seconds. A hit protects the target for 2 seconds. Survivors tie at 75 seconds. |
+| **Dash & Duck** | Auto-run. The obstacles approach faster and arrive closer together as the round goes on. **Up / W / Jump** clears orange hurdles; **Down / S / Duck** clears purple overhead bars. Act when an obstacle enters the bright timing zone before the white contact line at your feet. **Space does nothing.** Three dings eliminate you. | Move your targeting reticle with WASD/arrows or the joystick. Press **Enter** or tap **Speed up** to accelerate one runner’s obstacles by 0.5× per hit, up to 3× for the rest of the round. Shots recharge in 1.8 seconds. A hit protects the target for 2 seconds. Survivors tie at 75 seconds. |
 
 Disconnecting never pauses the contest or protects a living character. Refresh restores your wind charge, hits, elimination and post-elimination role. The server chooses hits, movement, results and scores. Cooldowns keep every participant's actions bounded.
 
 ## Rocket Relay
 
-Start with **A** and alternate **A** and **D** for ten seconds. The left and right arrow keys work too. On a phone, tap **Left** and **Right**. A highlight marks the next button, and each correct press adds ten meters of fuel. After launch, all the rockets fly in separate lanes for eight seconds. The farthest rocket wins.
+Start with **A** and alternate **A** and **D** on the keyboard for ten seconds. On a controller, alternate the bottom and right face buttons (**A** then **B** on Xbox, **×** then **○** on PlayStation). The left and right arrow keys work too. On a phone, tap **Left** and **Right**. A highlight marks the next button, and each correct press adds ten meters of fuel. After launch, all the rockets fly in separate lanes for eight seconds. The farthest rocket wins.
 
 ## Draw the Pattern
 
@@ -137,13 +153,15 @@ Everyone gets the same three different outlines drawn from a circle, triangle, s
 
 Everyone draws the same shape for up to 15 seconds. When everyone submits or time runs out, a six-second gallery shows each person's trail over the outline and its accuracy score. Partial drawings count. Accuracy rewards covering the outline and keeping your trail close to it.
 
+A fast finish earns **+1 drawing point per two full seconds left** if you cover at least 90% of the outline and earn at least 70% accuracy. Finish with six seconds left for +3. Automatic and manual finishes both count. Waiting for other players won’t lower your bonus. Speed points add to your three-shape average before ranking.
+
 A large closed drawing of your own can earn **+1 creativity** in each gallery. Try a heart or a house and return to the dot. The server looks for an enclosed area that differs from the outline and ignores tiny loops and retraced lines. Each bonus adds one to your average accuracy before ranking. After three shapes, the highest drawing score wins. Your place determines your party points. A completely blank round gives everyone one point and names no winner.
 
 ## Field games
 
 Move with WASD, arrow keys, the left stick, D-pad or phone joystick in all three games.
 
-In **Tile Takeover** and **Bite Hunt**, press **Space**, tap **Punch** or press controller **A** to stun the nearest rival within 64 units (one court tile). A hit stops movement, punching, painting and collecting for **0.8 seconds**. Stars show the stun. A mint ring protects the player for one more second after recovery. Every swing takes two seconds to recharge, even if it misses.
+In **Stay on the Platform**, **Tile Takeover** and **Bite Hunt**, press **Space**, tap **Punch** or press controller **A** to stun the nearest rival within 64 units (one court tile). A hit stops movement, punching, painting and collecting for **0.8 seconds**. Stars show the stun. A mint ring protects the player for one more second after recovery. Every swing takes two seconds to recharge, even if it misses.
 
 | Game | How to play |
 | --- | --- |
@@ -177,7 +195,7 @@ Tap **Drop**, tap the board or press **Space** as the gold marker swings over yo
 
 ## Echo Orchard
 
-Watch the fruit light up and repeat the tune by tapping the trees or pressing **1–4**. Skip hollow fruit, even if you hear them play. If anyone gets the whole tune right, the next verse adds a note. A missed verse costs one of two hearts. Survive the most verses out of eight. Correct notes on your last attempt break ties.
+Watch the fruit light up and repeat the tune by tapping the trees or pressing **1–4**. With a controller, read **A**, **B**, **X**, **Y** above the trees from left to right. Skip hollow fruit, even if you hear them play. If anyone gets the whole tune right, the next verse adds a note. A missed verse costs one of two hearts. Survive the most verses out of eight. Correct notes on your last attempt break ties.
 
 **Once out**, take turns picking a ghost fruit during the reveal. It slips into the next tune as a hollow note.
 
@@ -228,6 +246,9 @@ Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobb
 | Patchwork Panic | Mario Castle |
 | Shutter Safari | Hunter X Hunter |
 | Ghostlight Guild | Ghost Fighter |
+| Switch Sprint | DK Racing |
+| Bun Brigade | Banjo Peak |
+| Meteor Guard | Last Light |
 
 ## Build and serve production
 
@@ -328,6 +349,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has 19 minigames, keyboard, mouse, touch and standard gamepad controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+This prototype has 22 minigames, keyboard, mouse, touch and standard gamepad controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

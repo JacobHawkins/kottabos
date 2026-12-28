@@ -1,6 +1,6 @@
-# Painting the eight returning arenas
+# Painting the game arenas
 
-The [crew and village](art.md) use exported sprite sheets. The following scenes are drawn in JavaScript so course layouts, track profiles, lane counts and tile ownership follow the room. The game downloads no scenery files for these eight views.
+The [crew and village](art.md) use exported sprite sheets. The following scenes are drawn in JavaScript so course layouts, track profiles, lane counts and tile ownership follow the room. The game draws the scenery for these views locally.
 
 ## Working in pixels
 
@@ -17,6 +17,9 @@ Edit flat colors, rectangle clusters and glyph rows in the modules below. In a s
 | Jump Wheel | [Sunset temple](../client/rope-view.js) | The center meter fills to a green JUMP! with arrows. A matching ring tracks the jewel approaching the fixed bottom notch. Keep the jumper silhouettes below that mark and the boosters on their own step. |
 | Wind-up Rally | [Hills and spring carts](../client/arcade-view.js) | Use `windTrackY` for the rails, wheel contact and riders. The lineup determines the cached track colors and heights. |
 | Dash & Duck | [Canyon](../client/arcade-view.js) | The arrow direction identifies the action. Keep the cue zone, white line and runner feet tied to the [shared timing functions](../shared/arcade.js). |
+| Switch Sprint | [Sparkworks](../client/switches-view.js) | Use the shared socket positions. The check marks and charging rings reflect server occupancy and hold time. |
+| Bun Brigade | [Buttercup Bakery](../client/bakery-view.js) | Align station signs and pickup rings with the shared station centers. Use the oven deadlines for the flying buns. |
+| Meteor Guard | [Starfall Keep](../client/meteors-view.js) | Place the arrows at the crystal boundary and draw shields at the server's interception radius. |
 | Rocket Relay | [Planets, lanes and rocket](../client/rocket-view.js) | Keep the pilot centered in the window. Draw exhaust behind the hull, using the same distance scale for all racers. |
 
 Paint permanent features only when entering a scene or changing its dimensions or lineup. The brush’s `copy()` stores the finished background and returns a function to restore it before drawing moving objects. Use `sceneryFrame` for staggered decorative loops. It freezes those loops when the player prefers reduced motion. Moving hazards, pickup locations and timing markers still follow play.

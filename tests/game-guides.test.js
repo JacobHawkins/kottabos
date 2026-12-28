@@ -37,3 +37,14 @@ test('guides cover pointer-only play, timed moves, alternate roles and co-op', (
   assert.match(guideDescription('runner', true), /Tap Jump.*Tap Duck.*Tap Speed up/);
   assert.match(guideDescription('ghosts', true), /joystick.*teammate/);
 });
+
+test('Rocket uses the bottom and right face buttons, and Echo matches the tree labels', () => {
+  const inputs = (id, device) => gameGuide(id, device).steps.map(([input]) => input.names);
+  assert.deepEqual(inputs('rocket', 'gamepad'), [['A'], ['B']]);
+  assert.deepEqual(inputs('rocket', 'keyboard'), [['A', '←'], ['D', '→']]);
+  assert.deepEqual(inputs('rocket', 'touch'), [['Left'], ['Right']]);
+  const fruit = ['A', 'B', 'X', 'Y'];
+  assert.deepEqual(inputs('echo', 'gamepad'), [fruit, fruit]);
+  assert.match(guideDescription('echo', 'gamepad'), /above the lit trees/);
+  assert.deepEqual(inputs('patch', 'gamepad')[0], ['LB', 'RB']);
+});

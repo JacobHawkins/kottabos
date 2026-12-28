@@ -60,6 +60,7 @@ export const PlayerState = schema({
   immuneUntilMs: t.number().default(0),
   hitAtMs: t.number().default(-10000),
   rockReadyMs: t.number().default(0),
+  rockImmuneUntilMs: t.number().default(0),
   vx: t.number().default(0),
   vy: t.number().default(0),
 }, 'PlayerState');
@@ -77,7 +78,7 @@ export const Standing = schema({
 
 export const PatternAttempt = schema({
   id: t.string(), name: t.string(), color: t.string(), shape: t.string(),
-  accuracy: t.uint8(), creative: t.boolean().default(false), trail: t.array('uint32'),
+  accuracy: t.uint8(), creative: t.boolean().default(false), speedBonus: t.uint8().default(0), trail: t.array('uint32'),
 }, 'PatternAttempt');
 
 export const BallState = schema({
@@ -111,6 +112,11 @@ export const GhostState = schema({
   caught: t.uint8(), total: t.uint8(), required: t.uint8(),
   lives: t.uint8(), lastEscapeMs: t.number().default(-1),
 }, 'GhostState');
+
+export const TeamState = schema({
+  done: t.uint8().default(0), goal: t.uint8(),
+  lives: t.uint8().default(0), heldMs: t.number().default(0), ready: t.uint8().default(0),
+}, 'TeamState');
 
 export const PartyState = schema({
   code: t.string().default(''),
@@ -153,6 +159,7 @@ export const PartyState = schema({
   sunkBoat: t.int8().default(-1),
   echo: t.ref(EchoState),
   ghosts: t.ref(GhostState),
+  team: t.ref(TeamState),
   entities: t.array(EntityState),
   rocks: t.array(RockState),
   ropeSwing: t.number().default(0),

@@ -20,9 +20,11 @@ function spawn(state, round, p) {
   if (now < lane.spawnAtMs) return;
   if (lane.index === round.obstacles.length) round.obstacles.push(round.pick(2) ? 'hurdle' : 'bar');
   const kind = round.obstacles[lane.index++];
-  const travel = Math.max(1100, 2500 - now / 60) / p.runSpeed;
+  // Ease into the sprint, then cut 20 ms of travel and 12.5 ms of spacing
+  // each second. Without speed shots there's still time to recover from a duck.
+  const travel = Math.max(1100, 2500 - now / 50) / p.runSpeed;
   entity(state, round, { owner: p.id, kind, due: now + travel, power: travel });
-  lane.spawnAtMs = now + Math.max(780, 1600 - now / 90) / p.runSpeed;
+  lane.spawnAtMs = now + Math.max(740, 1600 - now / 80) / p.runSpeed;
 }
 
 function speedUp(state, round, target) {

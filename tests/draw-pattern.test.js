@@ -50,6 +50,52 @@ test('each alternate loop earns one drawing point while retraced lines and tiny 
   assert.equal(step(), result);
 });
 
+// Follow each edge in whole joystick ticks. Only directions go to the server.
+function traceInputs(outline, stroke) {
+  const stride = PLAYER_SPEED * STEP_MS / 1000;
+  return outline.slice(1).flatMap((to, i) => {
+    const dx = to.x - outline[i].x, dy = to.y - outline[i].y;
+    const ticks = Math.ceil(Math.hypot(dx, dy) / stride);
+    return Array(ticks).fill({ x: dx / (ticks * stride), y: dy / (ticks * stride), stroke });
+  });
+}
+
+test('fast, accurate finishes earn speed points before ranking even when the gallery has to wait', () => {
+  const { state, players: [a, b, c], step, submit } = setup();
+  let total = 0;
+  for (let i = 0; i < state.patterns.length; i++) {
+    // Stop just shy of automatic closure so both artists can submit the same ink.
+    const path = traceInputs(PATTERNS[state.patterns[i]], i).slice(0, -6);
+    for (const [tick, direction] of path.entries()) {
+      if (tick === Math.floor(path.length * .8)) submit(c, { speedBonus: 99, finishedAtMs: 0 });
+      step(new Map([[a.id, direction], [b.id, direction], [c.id, direction]]));
+    }
+    assert.ok(!a.traceDone && !b.traceDone);
+    submit(a);
+    const expected = Math.floor(Math.round(state.stageEndsMs - state.roundElapsedMs) / 2000);
+    a.connected = false;
+    step(undefined, 2000);
+    a.connected = true;
+    submit(a);
+    submit(b, { speedBonus: 99, finishedAtMs: 0 });
+    step();
+    const [first, second, partial] = state.patternGallery;
+    assert.equal(first.accuracy, second.accuracy);
+    assert.ok(partial.accuracy >= 70);
+    assert.equal(first.speedBonus, expected);
+    assert.equal(second.speedBonus, expected - 1);
+    assert.equal(partial.speedBonus, 0);
+    total += expected;
+    step(undefined, GALLERY_MS);
+  }
+  const result = step();
+  assert.equal(result.metricsByPlayer.A.value, a.traceAccuracy + total);
+  assert.equal(result.metricsByPlayer.B.value, b.traceAccuracy + total - 3);
+  assert.ok(result.metricsByPlayer.A.label.includes('+ ' + total + ' speed'));
+  assert.deepEqual(result.pointsByPlayer, { A: 3, B: 2, C: 1 });
+  assert.equal(step(), result);
+});
+
 test('closed traces in either direction score accurately and tied leaders share the win', () => {
   const { state, players: [a, b, c], step, submit } = setup();
   assert.equal(new Set(state.patterns).size, 3);
@@ -60,16 +106,9 @@ test('closed traces in either direction score accurately and tied leaders share 
     if (i === 1) outline.reverse();
     assert.deepEqual([a.x, a.y], [outline[0].x, outline[0].y]);
     assert.equal(a.y, Math.min(...outline.map(point => point.y)));
-    for (const target of outline.slice(1)) {
-      // The game receives joystick directions, never the target coordinates.
-      for (let n = 0; n < 150 && a.traceIndex === i && !a.traceDone; n++) {
-        const dx = target.x - a.x, dy = target.y - a.y;
-        const remaining = Math.hypot(dx, dy);
-        if (remaining < .01) break;
-        const scale = Math.max(remaining, PLAYER_SPEED * STEP_MS / 1000);
-        const direction = { x: dx / scale, y: dy / scale, stroke: i };
-        step(new Map([[a.id, direction], [b.id, direction]]));
-      }
+    for (const direction of traceInputs(outline, i)) {
+      step(new Map([[a.id, direction], [b.id, direction]]));
+      if (a.traceDone) break;
     }
     assert.equal(a.traceDone, true);
     assert.equal(state.gameStage, 'gallery');
@@ -79,8 +118,11 @@ test('closed traces in either direction score accurately and tied leaders share 
     assert.ok(first.accuracy >= 96);
     assert.equal(first.creative, false);
     assert.equal(first.accuracy, second.accuracy);
+    assert.ok(first.speedBonus > 0);
+    assert.equal(first.speedBonus, second.speedBonus);
     assert.ok(first.trail.length > 2);
     assert.equal(blank.accuracy, 0);
+    assert.equal(blank.speedBonus, 0);
     assert.equal(blank.trail.length, 0);
     step(new Map(), GALLERY_MS);
   }
@@ -111,6 +153,7 @@ test('partial traces and blank entries survive the deadline; latest ink follows 
   const tip = { x: Math.round(a.x), y: Math.round(a.y) };
   const gallery = state.patternGallery.toJSON();
   assert.deepEqual(gallery.map(entry => entry.id), ['A', 'B', 'C']);
+  assert.deepEqual(gallery.map(entry => entry.speedBonus), [0, 0, 0]);
   assert.deepEqual(unpackPoint(gallery[0].trail.at(-1)), tip);
   assert.equal(gallery[1].accuracy, 0);
   assert.deepEqual(gallery[2].trail, []);

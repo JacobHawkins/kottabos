@@ -324,11 +324,10 @@ export class Controls {
     const { pressed } = pad;
     if (state.phase !== 'playing') return this.onPadButton?.(pressed);
     if (!this.me.participating) return;
-    // The two shoulders alternate fuel. Face buttons are edge-triggered
-    // even in Wind-up Rally, so holding one never produces extra taps.
+    // Face buttons are edge-triggered, so holding one never produces extra taps.
     if (state.gameId === 'rocket') {
-      if (pressed.has(4)) this.arcadeAction('left');
-      else if (pressed.has(5)) this.arcadeAction('right');
+      if (pressed.has(0)) this.arcadeAction('left');
+      else if (pressed.has(1)) this.arcadeAction('right');
     } else if (state.gameId === 'runner' && this.me.alive && pressed.has(1)) this.arcadeAction('duck');
     else if (state.gameId === 'windup' && pressed.has(0)) this.arcadeAction('wind');
     else if (state.gameId === 'pattern' && pressed.has(0)) this.finishShape();

@@ -158,9 +158,11 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     await expect(host.locator('#joystick')).toHaveCSS('--stick-x', '0px');
     const arena = await host.locator('.stage').boundingBox();
     const stick = await host.locator('#joystick').boundingBox();
+    const punch = await host.locator('#rope-action').boundingBox();
     expect(arena.y + arena.height).toBeLessThanOrEqual(391);
     expect(stick.y + stick.height).toBeLessThanOrEqual(391);
-    expect(stick.x).toBeGreaterThan(arena.x + arena.width);
+    expect(stick.x + stick.width).toBeLessThan(arena.x);
+    expect(punch.x).toBeGreaterThan(arena.x + arena.width);
     await touch('touchEnd', []);
     await host.screenshot({ path: testInfo.outputPath('phone-landscape.png'), fullPage: true });
     await finishRound();
@@ -169,12 +171,15 @@ test('phone portrait/landscape controls move, release outside, cancel, and prese
     for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
       await host.setViewportSize(viewport);
       await noHorizontalOverflow(host);
-      for (const selector of ['.stage', '#joystick', '#leave-button']) {
+      for (const selector of ['.stage', '#joystick', '#rope-action', '#leave-button']) {
         const bounds = await host.locator(selector).boundingBox();
         expect(bounds.y).toBeGreaterThanOrEqual(0);
         expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
       }
     }
+    await expect(host.locator('#rope-action')).toHaveText('Punch');
+    await host.locator('#rope-action').tap();
+    await expect(host.locator('#rope-action')).toBeDisabled();
     await finishRound();
     await host.setViewportSize({ width: 844, height: 390 });
     await host.locator('#stop-button').tap();

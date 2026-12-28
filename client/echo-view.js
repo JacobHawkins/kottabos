@@ -1,4 +1,5 @@
 import { echoCue } from '../shared/echo.js';
+import { choiceButtons, PAD_LABELS } from './gamepad.js';
 import { fieldSurface, scatter, sceneryFrame } from './field-surface.js';
 import { CREAM, GOLD, INK, ridge } from './landscape.js';
 
@@ -31,6 +32,7 @@ const TREES = [
   [[-29,141,17],[28,141,17],[-21,122,23],[21,122,23],[-5,115,27],[6,133,23],[15,106,16]],
 ];
 const FONT = {
+  B:'1110/1001/1110/1001/1110', X:'10001/01010/00100/01010/10001', Y:'10001/01010/00100/00100/00100',
   A:'010/101/111/101/101', C:'111/100/100/100/111', E:'111/100/110/100/111', G:'111/100/101/101/111',
   H:'101/101/111/101/101', I:'111/010/010/010/111', K:'101/101/110/101/101', L:'100/100/100/100/111',
   M:'10001/11011/10101/10001/10001', O:'111/101/101/101/111', P:'111/101/111/100/100', R:'110/101/110/101/101',
@@ -88,10 +90,22 @@ function tree(p, index, x, random) {
     const a = x + (i % 2 ? 1 : -1) * (23 + random(10)), b = 118 + random(37);
     oval(INK, a, b, 3); oval(PAINT[index][0], a, b, 2); box(CREAM, a - 1, b - 1);
   }
-  oval(INK, x, 190, 14);
-  oval(GOLD, x, 190, 12);
-  oval('#442846', x, 190, 11);
-  text(p, String(index + 1), x, 183, CREAM, 3);
+}
+
+const BUTTON_COLORS = ['#95f593', '#ff827d', '#8cdcff', '#ffdd61'];
+function treeButton(p, x, index, buttons, lit) {
+  if (!buttons) {
+    p.oval(INK, x, 190, 14);
+    p.oval(GOLD, x, 190, 12);
+    p.oval('#442846', x, 190, 11);
+    text(p, String(index + 1), x, 183, CREAM, 3);
+    return;
+  }
+  const button = buttons[index], color = BUTTON_COLORS[button];
+  p.oval(INK, x, 76, 16);
+  p.oval(lit ? CREAM : color, x, 76, 14);
+  p.oval(lit ? color : INK, x, 76, 12);
+  text(p, PAD_LABELS[button], x, 69, lit ? INK : color, 3);
 }
 
 function orchard(p, width, height, pad) {
@@ -129,9 +143,10 @@ function orchard(p, width, height, pad) {
   centers.forEach((x, i) => tree(p, i, x, random));
   const restore = p.copy();
   const motes = Array.from({ length: 35 }, () => [random(width), 60 + random(155)]);
-  return (state, now, me, answer) => {
+  return (state, now, me, answer, gamepad) => {
     restore();
     const beat = sceneryFrame(now, 90), cue = echoCue(state, now);
+    const buttons = gamepad && choiceButtons(state, me);
     for (const [x, y] of motes) {
       const u = x + Math.round(6 * Math.sin(beat / 8 + y));
       if ((beat + y) % 18 < 10) oval('#f8ff7366', u, y, 3);
@@ -157,6 +172,7 @@ function orchard(p, width, height, pad) {
         for (let j = 0; j < 5; j++) oval('#96fffb', x + 11 + j * 7, y + 18 + j * 2 + Math.sin(j) * 4, 5 - j);
         for (const d of [-5, 5]) box('#96fffb', x + d - 1, y, 3, 6);
       }
+      treeButton(p, x, index, buttons, active && !ghost);
     });
     const keeper = me?.id === state.echo.keeperId;
     const reveal = state.gameStage === 'reveal', recall = state.gameStage === 'recall';
@@ -212,8 +228,8 @@ function ledger({ box, stamp }, width, state, me) {
   });
 }
 
-export function drawEcho(g, state, pad, now, localId, answer = []) {
+export function drawEcho(g, state, pad, now, localId, answer = [], gamepad = false) {
   if (!state.echo) return;
   const paint = fieldSurface(g.scene, 'echo', (p, width, height) => orchard(p, width, height, pad / 2));
-  paint(state, now, state.players[localId], answer);
+  paint(state, now, state.players[localId], answer, gamepad);
 }

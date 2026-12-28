@@ -83,14 +83,14 @@ test('each game loops uninterrupted through results, voting and waiting until an
     fuse: 'DK-Racing', ferry: 'dk-walrus', heist: 'zelda-deku',
     stack: 'banjo-peak', echo: 'smash-yoshi',
     dive: 'dk-walrus', patch: 'Mario-Castle', safari: 'hunter-x-hunter',
-    ghosts: 'ghost-fighter',
+    ghosts: 'ghost-fighter', switches: 'DK-Racing', bakery: 'banjo-peak', meteors: 'brink.wav',
   };
   assert.equal(audio.loop, true);
   for (const game of GAME_CHOICES) {
     const starts = audio.starts;
     for (const phase of ['intro', 'countdown', 'playing', 'playing', 'results', 'gameVote', 'waiting']) {
       show(phase, game, 5);
-      assert.ok(audio.src.endsWith('/' + tracks[game] + '.mp3'), game);
+      assert.ok(audio.src.endsWith('/' + tracks[game] + (game === 'meteors' ? '' : '.mp3')), game);
       assert.equal(audio.starts, starts + 1, game + ' keeps playing across state updates');
       assert.equal(select.value, 'auto');
     }

@@ -5,6 +5,7 @@ import { PLAYER_COLORS } from '../../shared/constants.js';
 import { BITES } from '../../shared/bites.js';
 import { punchAction } from '../../shared/field.js';
 import { ESCAPE_WARNING_MS } from '../../shared/ghosts.js';
+import { BUN, DOUGH, STATIONS, CRYSTAL, CORE_RADIUS } from '../../shared/coop.js';
 
 // Read the same room patches a second player sees. All host inputs go through the UI.
 async function walkTo(page, player, axis, target) {
@@ -172,7 +173,84 @@ async function ghosts(page, room, me) {
   await page.screenshot({ path: test.info().outputPath('team-loss.png') });
 }
 
-for (const [gameId, play] of Object.entries({ maze, territory, bites, ghosts })) {
+async function walkPartner(room, player, target) {
+  let seq = player.lastInputSeq;
+  const distance = () => Math.hypot(target.x - player.x, target.y - player.y);
+  const bot = setInterval(() => {
+    const d = distance();
+    if (d > 12) room.send('input', { x: (target.x - player.x) / d, y: (target.y - player.y) / d, seq: ++seq });
+  }, 33);
+  try { await expect.poll(distance, { intervals: [30] }).toBeLessThan(18); }
+  finally { clearInterval(bot); }
+}
+
+async function desktopShot(page, name) {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(page.locator('#game-container canvas')).toBeInViewport();
+  await expect(page.locator('#rope-hud')).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath(name + '.png') });
+}
+
+async function switches(page, room, me) {
+  const state = room.state;
+  const partner = [...state.players.values()].find(p => p.id !== me.id);
+  const distance = pad => Math.hypot(pad.x - me.x, pad.y - me.y);
+  const [mine, theirs] = [...state.entities].sort((a, b) => distance(a) - distance(b));
+  const hud = page.locator('#rope-hud');
+  await expect(hud).toContainText('0/7 circuits');
+  await walkTo(page, me, 'x', mine.x);
+  await walkTo(page, me, 'y', mine.y);
+  await expect.poll(() => mine.owner).toBe(me.id);
+  await expect(hud).toContainText('Stay here · 1 open');
+  await desktopShot(page, 'switches');
+  await walkPartner(room, partner, theirs);
+  await expect.poll(() => state.team.done).toBe(1);
+  await expect(hud).toContainText('1/7 circuits');
+}
+
+async function bakery(page, room, me) {
+  const state = room.state;
+  const partner = [...state.players.values()].find(p => p.id !== me.id);
+  const [pantry, oven, rack, counter] = STATIONS;
+  const hud = page.locator('#rope-hud');
+  await expect(hud).toContainText('0/10 served');
+  await walkTo(page, me, 'x', pantry.x);
+  await walkTo(page, me, 'y', pantry.y);
+  await expect.poll(() => me.haul).toBe(DOUGH);
+  await expect(hud).toContainText('Dough → Oven');
+  await desktopShot(page, 'bakery');
+  // The second player can collect and deliver what the first one baked.
+  await Promise.all([walkTo(page, me, 'x', oven.x), walkPartner(room, partner, rack)]);
+  await expect.poll(() => partner.haul).toBe(BUN);
+  await walkPartner(room, partner, counter);
+  await expect.poll(() => state.team.done).toBe(1);
+  await expect(hud).toContainText('1/10 served');
+}
+
+async function meteors(page, room, me) {
+  const state = room.state;
+  const partner = [...state.players.values()].find(p => p.id !== me.id);
+  const hud = page.locator('#rope-hud');
+  await expect(page.locator('#hunt-lives')).toHaveText('3 team lives');
+  await expect(hud).toContainText('/9 waves');
+  await desktopShot(page, 'meteors');
+  // Regroup inside the crystal. The random first shot can cross either
+  // starting position, so check a deliberate block on the second wave.
+  await Promise.all([
+    walkTo(page, me, 'x', CRYSTAL.x), walkTo(page, me, 'y', CRYSTAL.y),
+    walkPartner(room, partner, CRYSTAL),
+  ]);
+  await expect.poll(() => state.team.done === 1 && state.gameStage === 'incoming', { intervals: [30] }).toBe(true);
+  const { lives } = state.team;
+  const angle = state.entities[0].power;
+  await walkTo(page, me, 'x', CRYSTAL.x + Math.cos(angle) * (CORE_RADIUS + 24));
+  await walkTo(page, me, 'y', CRYSTAL.y + Math.sin(angle) * (CORE_RADIUS + 24));
+  await expect.poll(() => state.team.done, { intervals: [30] }).toBe(2);
+  expect(state.team.lives).toBe(lives);
+  await expect(hud).toContainText('2/9 waves');
+}
+
+for (const [gameId, play] of Object.entries({ maze, territory, bites, ghosts, switches, bakery, meteors })) {
   test(MINIGAMES[gameId] + ' starts by vote and responds to player movement', async ({ baseURL }) => {
     const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
     let room;

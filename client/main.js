@@ -131,16 +131,33 @@ $('games-panel').addEventListener('beforetoggle', event => {
 });
 for (const mode of ['keyboard', 'touch', 'gamepad']) $('guide-' + mode).onclick = () => previewGuides(mode);
 
+// Each category can have a different column count. Move to the closest
+// button in the adjacent visible row, including across category boundaries.
+function adjacentVoteRow(current, direction) {
+  const origin = current.getBoundingClientRect();
+  const x = origin.left + origin.width / 2;
+  let next = current, rowDistance = Infinity, offset = Infinity;
+  for (const button of voteButtons) {
+    const rect = button.getBoundingClientRect();
+    const dy = (rect.top - origin.top) * direction;
+    if (dy <= 0 || dy > rowDistance) continue;
+    const dx = Math.abs(rect.left + rect.width / 2 - x);
+    if (dy === rowDistance && dx >= offset) continue;
+    next = button;
+    rowDistance = dy;
+    offset = dx;
+  }
+  return next;
+}
+
 function onPadButton(pressed) {
   const { phase, gameId } = session.state;
   if (phase === 'gameVote') {
-    // The co-op row spans the grid. The other rows change width on resize.
     const current = $('vote-options').querySelector('button:focus') || voteButtons[0];
     const index = Array.prototype.indexOf.call(voteButtons, current);
-    const columns = getComputedStyle(voteButtons[1].parentElement).gridTemplateColumns.split(' ').length;
-    const step = pressed.has(12) ? -columns : pressed.has(13) ? (index ? columns : 1)
-      : pressed.has(14) ? -1 : pressed.has(15) ? 1 : 0;
-    const next = voteButtons[Math.max(0, Math.min(voteButtons.length - 1, index + step))];
+    const step = pressed.has(14) ? -1 : pressed.has(15) ? 1 : 0;
+    const next = pressed.has(12) ? adjacentVoteRow(current, -1) : pressed.has(13) ? adjacentVoteRow(current, 1)
+      : voteButtons[index + step] ?? current;
     next.focus();
     if (pressed.has(0)) next.click();
     return;
@@ -444,10 +461,11 @@ function renderControls(state, me, online) {
       ? ' · Submitted (' + submitted + '/' + players + ')' : '');
     return;
   }
-  if (inFieldGame(state)) {
+  const field = inFieldGame(state);
+  if (field || state.gameId === 'platform') {
     const id = state.gameId;
     $('party').dataset.game = id;
-    const canPunch = isPunchGame(id) && me?.participating && ['countdown', 'playing'].includes(state.phase);
+    const canPunch = isPunchGame(id) && me?.participating && me.alive && ['countdown', 'playing'].includes(state.phase);
     $('rope-controls').hidden = !canPunch;
     if (canPunch) {
       const button = $('rope-action');
@@ -458,8 +476,8 @@ function renderControls(state, me, online) {
         : pad ? 'A · Punch' : touch ? 'Punch' : 'Punch · Space';
       $('rope-hint').textContent = 'Stun the nearest rival in reach.';
     }
-    $('rope-hud').hidden = false;
-    $('rope-hud').textContent = fieldStatus(state, me, session, pad);
+    $('rope-hud').hidden = !field;
+    if (field) $('rope-hud').textContent = fieldStatus(state, me, session, pad);
     return;
   }
   if (arcade) { renderArcade(state, me, online); return; }
@@ -495,22 +513,24 @@ function renderArcade(state, me, online) {
   const button = $('rope-action');
   const secondary = $('duck-action');
   button.dataset.action = id;
-  secondary.textContent = id === 'rocket' ? (pad ? 'RB · Right' : touch ? 'Right' : 'Right · D') : pad ? 'B · Duck' : 'Duck';
   if (id === 'rocket') {
     const fueling = state.gameStage === 'fueling';
     const side = nextFuelSide(me?.charge || 0);
-    button.textContent = pad ? 'LB · Left' : touch ? 'Left' : 'Left · A';
+    button.textContent = pad ? 'A' : touch ? 'Left' : 'Left · A';
+    secondary.textContent = pad ? 'B' : touch ? 'Right' : 'Right · D';
+    const next = side === 'left' ? button : secondary;
     secondary.hidden = false;
     button.disabled = secondary.disabled = !online || !me?.participating || state.phase !== 'playing' || !fueling;
-    button.dataset.next = String(!button.disabled && side === 'left');
-    secondary.dataset.next = String(!secondary.disabled && side === 'right');
+    button.dataset.next = String(!button.disabled && next === button);
+    secondary.dataset.next = String(!secondary.disabled && next === secondary);
     $('rope-hint').textContent = !me?.participating ? 'You join on the next round.'
-      : !fueling ? 'Watch your rocket fly.' : pad ? 'Alternate LB and RB.' : touch ? 'Tap Left and Right in turn.' : 'Alternate A and D.';
+      : !fueling ? 'Watch your rocket fly.' : pad ? 'Alternate A and B.' : touch ? 'Tap Left and Right in turn.' : 'Alternate A and D.';
     $('rope-hud').hidden = false;
     $('rope-hud').textContent = !me?.participating ? 'Spectating' : fueling
-      ? me.charge + ' fuel · Next ' + side : me.distance + ' m · ' + me.charge + ' fuel';
+      ? me.charge + ' fuel · Next ' + (pad ? next.textContent : side) : me.distance + ' m · ' + me.charge + ' fuel';
     return;
   }
+  secondary.textContent = pad ? 'B · Duck' : 'Duck';
   $('duck-action').hidden = id !== 'runner' || !me?.alive;
   $('duck-action').disabled = !online || !me?.participating || state.phase !== 'playing';
   const labels = { windup: state.gameStage === 'winding' ? 'Wind!' : 'Racing…', runner: me?.alive ? 'Jump' : 'Speed up' };
@@ -622,7 +642,7 @@ function renderClock() {
   const deadline = state.gameId === 'heist' ? state.gameEndsMs : state.stageEndsMs;
   const remaining = Math.max(0, Math.ceil((deadline - state.roundElapsedMs) / 1000));
   $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing ||
-    timed && (state.gameId === 'fuse' && remaining <= 2 || state.gameId === 'ghosts' && remaining <= 10 || state.gameStage === 'danger')));
+    timed && (state.gameId === 'fuse' && remaining <= 2 || isCoop(state.gameId) && remaining <= 10 || state.gameStage === 'danger')));
   const paused = state.phase === 'gameVote' && state.phaseEndsAt === 0;
   $('timer-value').classList.toggle('paused', paused);
   if (paused) {
@@ -656,9 +676,9 @@ function renderClock() {
   }
   cue.hidden = state.gameId !== 'runner' || state.phase !== 'playing' || !me?.alive || !me?.participating;
   const team = $('hunt-lives');
-  team.hidden = state.gameId !== 'ghosts' || !['playing', 'countdown'].includes(state.phase);
+  team.hidden = !['ghosts', 'meteors'].includes(state.gameId) || !['playing', 'countdown'].includes(state.phase);
   if (!team.hidden) {
-    const { lives } = state.ghosts;
+    const { lives } = state.gameId === 'ghosts' ? state.ghosts : state.team;
     const text = lives === 1 ? 'Last team life!' : `${lives} team lives`;
     if (team.textContent !== text) {
       team.textContent = text;

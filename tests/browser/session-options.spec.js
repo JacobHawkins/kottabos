@@ -63,7 +63,7 @@ test('an empty ballot pauses until the first phone vote immediately chooses the 
       await expect(page.locator('#timer-label')).toHaveText('FIRST VOTE WINS');
       await expect(page.locator('#phase-label')).toHaveAttribute('data-phase', 'gameVote');
       await expect(page.getByRole('group', { name: 'Free-for-all' }).getByRole('button')).toHaveCount(Object.keys(GAME_CATEGORIES['Free-for-all']).length);
-      await expect(page.getByRole('group', { name: 'Co-op' }).getByRole('button')).toContainText('Ghostlight Guild');
+      await expect(page.getByRole('group', { name: 'Co-op' }).getByRole('button')).toContainText(Object.values(GAME_CATEGORIES['Co-op']));
     }
     await expect(guest.locator('#timer-label')).toBeInViewport({ ratio: 1 });
     await expect(guest.locator('#timer-value')).toBeInViewport({ ratio: 1 });

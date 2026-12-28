@@ -7,6 +7,27 @@ import { diveStatus } from '../shared/dive.js';
 import { patchStatus } from '../shared/patch.js';
 import { safariStatus } from '../shared/safari.js';
 import { ghostTeams } from '../shared/ghosts.js';
+import { DOUGH, BUN, SWITCH_RADIUS, within } from '../shared/coop.js';
+
+function teamStatus(state, me) {
+  const { done, goal, heldMs, ready } = state.team;
+  const unit = { switches: 'circuits', bakery: 'served', meteors: 'waves' }[state.gameId];
+  const progress = `${done}/${goal} ${unit} · `;
+  if (!me?.participating) return progress + 'Spectating';
+  if (state.gameId === 'switches') {
+    if (heldMs > 0) return progress + 'Hold together!';
+    const pad = state.entities.find(p => within(p, me, SWITCH_RADIUS));
+    if (pad && pad.owner !== me.id) return progress + 'Shared pad! Find an empty one';
+    const empty = state.entities.filter(p => !p.owner).length;
+    return progress + (pad ? `Stay here · ${empty} open` : 'Stand on a gold switch');
+  }
+  if (state.gameId === 'bakery') {
+    const action = me.haul === DOUGH ? 'Dough → Oven' : me.haul === BUN ? 'Bun → Counter'
+      : ready ? 'Take a bun or dough' : 'Get dough on the left';
+    return progress + action + ` · ${ready} ready`;
+  }
+  return progress + (state.gameStage === 'clear' ? 'Wave clear! Spread out' : 'Block the incoming meteors!');
+}
 
 function ghostStatus(state, me) {
   const { caught, total, required, lastEscapeMs } = state.ghosts;
@@ -72,6 +93,7 @@ export function ferryStatus(state, me, choice) {
 
 export function fieldStatus(state, me, session, gamepad) {
   if (state.gameId === 'ghosts') return ghostStatus(state, me);
+  if (['switches', 'bakery', 'meteors'].includes(state.gameId)) return teamStatus(state, me);
   if (!me?.participating) return 'Spectating';
   if (state.gameId === 'fuse') return fuseStatus(state, me, gamepad);
   if (state.gameId === 'ferry') return ferryStatus(state, me, session.ferryChoice);

@@ -9,6 +9,9 @@ import { drawFuse, fuseControls, markFusePlayer } from './fuse-view.js';
 import { drawFerry, drawFerryPlayer } from './ferry-view.js';
 import { drawHeist, markHeistPlayer } from './heist-view.js';
 import { drawGhosts } from './ghosts-view.js';
+import { drawSwitches } from './switches-view.js';
+import { drawBakery, markBaker } from './bakery-view.js';
+import { drawMeteors } from './meteors-view.js';
 import { drawStack } from './stack-view.js';
 import { drawEcho } from './echo-view.js';
 import { drawDive } from './dive-view.js';
@@ -154,7 +157,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       this.courtMarks.clear();
       const now = rope ? controls.ropeTime() : 0;
       const prompt = this.jumpGuide(rope ? state : null, session, controls, now);
-      const arcadeNow = arcade || field ? controls.arcadeTime() : 0;
+      const arcadeNow = controls.arcadeTime();
       this.arcadeTitle.setVisible(arcade);
       if (observatory) drawObservatory(graphics, state, PADDING);
       else if (grove) drawGrove(graphics, state, PADDING);
@@ -182,15 +185,18 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       else if (field && state.gameId === 'ferry') drawFerry(graphics, state, PADDING, arcadeNow, session.playerId, session.ferryChoice);
       else if (field && state.gameId === 'heist') drawHeist(graphics, state, PADDING, arcadeNow, session.playerId);
       else if (field && state.gameId === 'ghosts') drawGhosts(graphics, state, PADDING, arcadeNow, session.playerId, this.projectiles);
-      else if (drawBoard) drawBoard(graphics, state, PADDING, arcadeNow, session.playerId, session.echoAnswer);
+      else if (field && state.gameId === 'switches') drawSwitches(graphics, state, PADDING, arcadeNow, this.projectiles);
+      else if (field && state.gameId === 'bakery') drawBakery(graphics, state, PADDING, arcadeNow, session.playerId);
+      else if (field && state.gameId === 'meteors') drawMeteors(graphics, state, PADDING, arcadeNow, session.playerId, this.projectiles);
+      else if (drawBoard) drawBoard(graphics, state, PADDING, arcadeNow, session.playerId, session.echoAnswer, controls.usingPad);
       else if (field) drawMaze(graphics, state, PADDING);
       else {
         this.floor.image.setVisible(true);
         this.floor.draw(state, arena, PADDING, time);
-        if (state.gameId === 'brink') drawBrink(graphics, state, PADDING, time, controls.arcadeTime());
+        if (state.gameId === 'brink') drawBrink(graphics, state, PADDING, time, arcadeNow);
       }
       const rocks = state.phase === 'playing' && hasRocks(state.gameId);
-      if (rocks) drawRocks(this.projectiles, state, PADDING, controls.arcadeTime(), target);
+      if (rocks) drawRocks(this.projectiles, state, PADDING, arcadeNow, target);
       const players = Object.values(state.players);
       // Keep field markers identifiable when the entire course fits on a phone.
       const displayRatio = this.scale.displaySize.width / width || 1;
@@ -292,8 +298,8 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         character.container.setPosition(Math.round(x), Math.round(y));
         character.container.setDepth((local ? arena.height : 0) + position.y + 10);
         const falling = field && state.gameId === 'maze' && player.stunnedUntilMs > state.roundElapsedMs;
-        if (rocks && player.alive && player.immuneUntilMs > state.roundElapsedMs) {
-          this.courtMarks.lineStyle(3, 0xfffcde).strokeEllipse(x, y, 47, 24);
+        if (rocks && player.alive && player.rockImmuneUntilMs > state.roundElapsedMs) {
+          this.courtMarks.lineStyle(3, 0xfffcde).strokeEllipse(x, y, 58 * size, 33 * size);
         }
         if (action === 'hit') {
           const elapsed = state.roundElapsedMs - player.hitAtMs;
@@ -301,9 +307,10 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         }
         character.container.setAlpha(fall ? 1 - fall * .7 : action === 'out' ? .22 : !player.connected || falling ? .5 : 1);
         character.container.setScale(size);
-        if (state.phase === 'playing' && isPunchGame(state.gameId)) markPunch(this.projectiles, player, x, y, size, arcadeNow);
+        if (state.phase === 'playing' && player.alive && isPunchGame(state.gameId)) markPunch(this.projectiles, player, x, y, size, arcadeNow);
         if (field && state.gameId === 'fuse') markFusePlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
         if (field && state.gameId === 'heist') markHeistPlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
+        if (field && state.gameId === 'bakery') markBaker(this.projectiles, player, x, y, size);
       });
     }
   }

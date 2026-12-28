@@ -6,12 +6,13 @@ export function prepareRocks(state) {
   state.rocks?.clear();
   for (const player of state.players.values()) {
     Object.assign(player, { vx: 0, vy: 0, hitAtMs: -10000, actionAtMs: -10000,
-      jumpedAtMs: -1, rockReadyMs: 0, immuneUntilMs: 0 });
+      jumpedAtMs: -1, rockReadyMs: 0, rockImmuneUntilMs: 0, immuneUntilMs: 0, stunnedUntilMs: 0 });
   }
 }
 
 export function startThrowing(p, now) {
   p.alive = false;
+  p.actionAtMs = -10000;
   p.rockReadyMs = Math.floor(now);
 }
 
@@ -43,9 +44,9 @@ export function impactRocks(state, beforeMs, living) {
     const dx = rock.x - rock.originX, dy = rock.y - rock.originY;
     const force = 340 / Math.hypot(dx, dy);
     for (const p of living) {
-      if (p.immuneUntilMs > now || Math.hypot(rock.x - p.x, rock.y - p.y) > ROCK_RADIUS) continue;
-      // Never stack throws in a crowd. Steering is available throughout.
-      p.immuneUntilMs = now + 1600;
+      if (p.rockImmuneUntilMs > now || Math.hypot(rock.x - p.x, rock.y - p.y) > ROCK_RADIUS) continue;
+      // Only block another rock. Punch protection has its own deadline.
+      p.rockImmuneUntilMs = now + 1600;
       p.hitAtMs = now;
       p.vx = dx * force;
       p.vy = dy * force;

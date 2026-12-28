@@ -18,6 +18,9 @@ import * as dive from './dive.js';
 import * as patch from './patch.js';
 import * as safari from './safari.js';
 import * as ghosts from './ghosts.js';
+import * as switches from './switches.js';
+import * as bakery from './bakery.js';
+import * as meteors from './meteors.js';
 
 export const games = { platform, rope, windup, runner, pattern, rocket, maze, territory, bites, brink,
-  fuse, ferry, heist, stack, echo, dive, patch, safari, ghosts };
+  fuse, ferry, heist, stack, echo, dive, patch, safari, ghosts, switches, bakery, meteors };

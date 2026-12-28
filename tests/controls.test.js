@@ -293,8 +293,9 @@ test('disconnect, elimination, new round, and phase transitions clear all held m
 
 test('a punch pauses prediction and actions, then resumes held steering on recovery', t => {
   const { controls, session, window, pointer, sent, actionButton } = harness(t);
-  for (const gameId of ['territory', 'bites']) {
-    const state = Object.assign(session.state, { gameId, roundElapsedMs: 1000, gameEndsMs: 35000, round: session.state.round + 1 });
+  for (const gameId of ['territory', 'bites', 'platform']) {
+    const state = Object.assign(session.state, { gameId, roundElapsedMs: 1000,
+      gameEndsMs: gameId === 'platform' ? 0 : 35000, round: session.state.round + 1 });
     Object.assign(controls.me, { actionAtMs: -10000, stunnedUntilMs: 0 });
     controls.reconcile();
     pointer('pointerdown');
@@ -362,7 +363,9 @@ test('controller actions work without movement and respect game-specific binding
   navigator.getGamepads = () => [pad];
   const actions = () => sent.filter(m => m.type === 'action').map(m => m.value.action);
   for (const [gameId, gameStage, key, action] of [
-    ['windup', 'winding', 0, 'wind'], ['rocket', 'fueling', 4, 'left'], ['rocket', 'fueling', 5, 'right'],
+    ['platform', '', 0, 'punch'],
+    ['windup', 'winding', 0, 'wind'], ['rocket', 'fueling', 0, 'left'], ['rocket', 'fueling', 1, 'right'],
+    ['rocket', 'fueling', 4, null], ['rocket', 'fueling', 5, null],
     ['rope', 'play', 0, 'jump'], ['runner', 'play', 1, 'duck'], ['runner', 'play', 0, 'jump'],
     ['pattern', 'draw', 0, 'finish'],
   ]) {
@@ -377,7 +380,7 @@ test('controller actions work without movement and respect game-specific binding
     controls.update(0);
     pad.buttons[key].pressed = false;
     controls.update(0);
-    assert.deepEqual(actions(), [action], gameId);
+    assert.deepEqual(actions(), action ? [action] : [], gameId);
   }
 });
 
