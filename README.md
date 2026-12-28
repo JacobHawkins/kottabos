@@ -2,6 +2,8 @@
 
 PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [four co-op games](#co-op-games). Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
 
+The [PlayBlast roadmap](docs/roadmap.md) describes the goal of 30 minigames, the optional finishing touches and how to keep the game fair for newcomers.
+
 **Play:** [playblast.onrender.com](https://playblast.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
 Built with Phaser, plain JavaScript ES modules, Node.js, and Colyseus. [PARTY_GAME_PROJECT_BRIEF.md](PARTY_GAME_PROJECT_BRIEF.md) preserves the initial specification; the owner subsequently expanded the shared party maximum to 12. Future minigames should reuse this party, recovery and score foundation. No TypeScript source or compilation workflow is used.
