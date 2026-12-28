@@ -12,6 +12,14 @@ import { drawGhosts } from './ghosts-view.js';
 import { drawSwitches } from './switches-view.js';
 import { drawBakery, markBaker } from './bakery-view.js';
 import { drawMeteors } from './meteors-view.js';
+import * as moving from './moving-view.js';
+import * as critters from './critters-view.js';
+import * as pantry from './pantry-view.js';
+import * as railway from './railway-view.js';
+import * as knight from './knight-view.js';
+import * as gap from './gap-view.js';
+import * as flock from './flock-view.js';
+import * as sender from './sender-view.js';
 import { drawStack } from './stack-view.js';
 import { drawEcho } from './echo-view.js';
 import { drawDive } from './dive-view.js';
@@ -37,6 +45,7 @@ import heroes from './assets/pixel/crew.png';
 import tiles from './assets/pixel/tiles.png';
 
 const PADDING = 48;
+const teamViews = { moving, critters, pantry, railway, knight, gap, flock, sender };
 // These games paint their own players instead of the shared walking sprites.
 const boards = { stack: drawStack, echo: drawEcho, dive: drawDive,
   patch: drawPatch, safari: drawSafari };
@@ -138,6 +147,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       const arcade = inArcade(state);
       const field = inFieldGame(state);
       const drawBoard = field && boards[state.gameId];
+      const teamView = field && teamViews[state.gameId];
       const pattern = state.gameId === 'pattern' && ['intro', 'countdown', 'playing', 'results'].includes(state.phase);
       const width = pattern ? arena.width : rope ? COURT_WIDTH : arena.width + (arcade ? ARCADE_PAD : PADDING) * 2;
       const height = pattern ? arena.height : rope ? COURT_HEIGHT : arena.height + (arcade ? ARCADE_PAD : PADDING) * 2;
@@ -188,6 +198,8 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       else if (field && state.gameId === 'switches') drawSwitches(graphics, state, PADDING, arcadeNow, this.projectiles);
       else if (field && state.gameId === 'bakery') drawBakery(graphics, state, PADDING, arcadeNow, session.playerId);
       else if (field && state.gameId === 'meteors') drawMeteors(graphics, state, PADDING, arcadeNow, session.playerId, this.projectiles);
+      else if (teamView) teamView.draw(graphics, state, PADDING, arcadeNow, session.playerId,
+        this.projectiles, controls.usingPad, session.privateClue);
       else if (drawBoard) drawBoard(graphics, state, PADDING, arcadeNow, session.playerId, session.echoAnswer, controls.usingPad);
       else if (field) drawMaze(graphics, state, PADDING);
       else {
@@ -211,7 +223,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
       }
       players.forEach((player) => {
         let character = this.characters.get(player.id);
-        if (pattern || drawBoard) {
+        if (pattern || drawBoard || (teamView && !teamView.mark)) {
           character?.container.setVisible(false);
           return;
         }
@@ -311,6 +323,7 @@ export function createGame(session, controls, cue, jumpButton, playJumpCue) {
         if (field && state.gameId === 'fuse') markFusePlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
         if (field && state.gameId === 'heist') markHeistPlayer(this.projectiles, player, state, x, y, size, arcadeNow, local);
         if (field && state.gameId === 'bakery') markBaker(this.projectiles, player, x, y, size);
+        if (teamView?.mark) teamView.mark(this.projectiles, player, state, x, y, size, arcadeNow, local, character);
       });
     }
   }

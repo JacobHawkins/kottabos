@@ -4,9 +4,9 @@
 
 ## What counts as finished
 
-**Finish the collection at 30 minigames, with 18 free-for-all and 12 co-op.** The current 22 include four co-op games. That leaves eight more co-op games to make.
+**Finish the collection at 30 minigames, with 18 free-for-all and 12 co-op.** All 30 are implemented. The next check is how the games feel in real parties, especially pairs, odd-sized groups and a full twelve.
 
-Once those eight are fun to play with friends and fit the existing party experience, we can call the game finished. Keep the invitation link, quick start, reliable rejoining and support for 2–12 players on computers and phones. The group should be able to go straight from one minigame to the next without taking turns on a board.
+Use the [playtest sheet](playtest.md) to check whether friends can learn, coordinate and recover in every game. Keep the invitation link, quick start, reliable rejoining and support for 2–12 players on computers and phones. The group should be able to go straight from one minigame to the next without taking turns on a board.
 
 ## Priorities
 
@@ -14,7 +14,7 @@ Only the first priority is needed to finish the collection. The rest are optiona
 
 | Priority | Goal | What it could look like |
 | --- | --- | --- |
-| 1 | Complete the 30-game collection | Add the [eight planned co-op games](#the-complete-cooperative-collection) that give friends different reasons to work together. |
+| 1 | Complete the 30-game collection | Playtest the [complete cooperative collection](#the-complete-cooperative-collection) with friends. |
 | 2 | Give the host a choice of session formats | Offer Quick Blast (5 rounds), Party Night (10), Championship (15) and Endless. Include a co-op option in the same menu. |
 | 3 | Give the party a finale | Crown the winner or celebrate a team victory, then hand out a few playful awards for moments everyone remembers. |
 | 4 | Add player profiles and a cosmetic currency | Build on the stats saved in the browser. Players could bank gold earned by playing and spend it on cosmetics without changing the session standings. |
@@ -26,7 +26,7 @@ Only the first priority is needed to finish the collection. The rest are optiona
 
 ## The complete cooperative collection
 
-The [first four games](../README.md#co-op-games) are playable today. Games 5–12 are the agreed concepts for completing the collection. The round lengths, life counts and difficulty curves below are starting points for playtesting.
+All twelve games are playable. The [controls and rules](../README.md#co-op-games) describe the implemented games. The design briefs below preserve the original creative direction. Round lengths, life counts and difficulty remain open to playtest feedback.
 
 | # | Game | Status | What teammates do together | Pace |
 | --- | --- | --- | --- | --- |
@@ -34,14 +34,14 @@ The [first four games](../README.md#co-op-games) are playable today. Games 5–1
 | 2 | Switch Sprint | Playable | Cover separate switches at the same time | Fast |
 | 3 | Bun Brigade | Playable | Split baking and serving along an assembly line | Medium |
 | 4 | Meteor Guard | Playable | Cover different approaches to a shared crystal | Fast |
-| 5 | Moving Day | Planned | Carry and rotate awkward furniture together | Chaotic |
-| 6 | The Usual Critters | Planned | Combine private clues to identify a thief | Relaxed |
-| 7 | Dragon's Pantry | Planned | Trade off distracting the dragon, stealing and rescuing | Tactical |
-| 8 | Railway Ruckus | Planned | Coordinate switches along a train's route | Escalating |
-| 9 | Two Left Feet | Planned | Control different limbs of the same knight | Ridiculous |
-| 10 | Mind the Gap | Planned | Keep another runner alive while jumping in your own lane | Fast |
-| 11 | Flock Together | Planned | Guide sheep together and guard escape routes | Chaotic |
-| 12 | Return to Sender | Planned | Charge a boss's projectile by passing it between shields | Intense |
+| 5 | Moving Day | Playable | Carry and rotate awkward furniture together | Chaotic |
+| 6 | The Usual Critters | Playable | Combine private clues to identify a thief | Relaxed |
+| 7 | Dragon's Pantry | Playable | Trade off distracting the dragon, stealing and rescuing | Tactical |
+| 8 | Railway Ruckus | Playable | Coordinate switches along a train's route | Escalating |
+| 9 | Two Left Feet | Playable | Control different limbs of the same knight | Ridiculous |
+| 10 | Mind the Gap | Playable | Keep another runner alive while jumping in your own lane | Fast |
+| 11 | Flock Together | Playable | Guide sheep together and guard escape routes | Chaotic |
+| 12 | Return to Sender | Playable | Charge a boss's projectile by passing it between shields | Intense |
 
 ### What makes these games co-op
 
@@ -116,6 +116,12 @@ An ancient stone guardian can only be hurt by its own attacks. Raise a shield to
 3. **Make the final return.** The guardian fires faster. In larger groups, the last shot needs more teammates to charge it.
 
 **Win together** by defeating the guardian before the whole team goes down or time expires. Allow 60–90 seconds for this fight. It should work as a standalone minigame and could later close out a co-op Expedition.
+
+## Choices made for the first playable version
+
+Moving Day uses up to three simultaneous truck bays. The Usual Critters requires every connected detective to share and agree. In Dragon's Pantry a shared crown earns a bonus, so losing one carrier need not end the heist. Railway Ruckus uses parallel lines, matching symbols and automatic departures after a stop.
+
+Two Left Feet assigns one to three knights, with a gate opened by one crew helping the others. Mind the Gap gives each player a close-up of their lane and their neighbor's. Flock Together alternates pens between flocks and leaves sorting for later. In Return to Sender the orb targets the next eligible defender automatically. Timing, dodging and rescues are in the players' hands.
 
 ## Make the last round count
 

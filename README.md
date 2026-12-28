@@ -1,8 +1,8 @@
 # PlayBlast
 
-PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [four co-op games](#co-op-games). Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
+PlayBlast is a browser party game for **two to twelve people**. Compete in **18 free-for-all games** or team up in [12 co-op games](#co-op-games). Create a private party, share its code, and choose games by party vote, fixed rotation or random draw.
 
-The [PlayBlast roadmap](docs/roadmap.md) describes the goal of 30 minigames, the optional finishing touches and how to keep the game fair for newcomers.
+The [PlayBlast roadmap](docs/roadmap.md) describes the 30-game collection, the optional finishing touches and how to keep the game fair for newcomers.
 
 **Play:** [playblast.onrender.com](https://playblast.onrender.com). Open in desktop Chrome/Edge or iPhone Safari, create a party and share its invitation link. Use WASD/arrows or the joystick on the tiles. On the jump wheel, press Space or tap. The Free host can take about a minute to wake. The owner reported a successful computer + real-phone playtest with no problems; broader acceptance is tracked in [the playtest sheet](docs/playtest.md).
 
@@ -36,12 +36,12 @@ Always use the same origin, `http://127.0.0.1:2567`, for recovery. `localhost`, 
 
 ## Play in Chrome and Edge
 
-Open **How to play** for the basics or **Minigames** for all 22 game guides. Each guide shows the goal and pairs the controls with their effects. Preview **Keyboard & mouse** or **Touch** without changing how you play. The instructions before each round use your device’s controls, including any **Touch controls** preference you set in the lobby. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
+Open **How to play** for the basics or **Minigames** for all 30 game guides. Each guide shows the goal and pairs the controls with their effects. Preview **Keyboard & mouse**, **Touch** or **Controller** without changing how you play. The instructions before each round use your device’s controls, including any **Touch controls** preference you set in the lobby. Invitations put **Join party** first with the code filled in. The [art guide](docs/art.md) covers the village, animated crew and editable Pixelorama sources.
 
 1. Open http://127.0.0.1:2567 in **Chrome**. Enter a nickname and click **Create a party**.
 2. Copy the invitation link using **Copy link** next to the six-letter code. Open it in **Edge**, enter another nickname, and click **Join party**. Alternatively, open the main URL in Edge and enter the same code.
 3. Each browser is a distinct player. Both names and colors appear in the party list and arena. A second tab in the same browser profile is blocked while its first tab is open. Separate browser profiles also work.
-4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Deep Dive, Patchwork Panic, Shutter Safari, Ghostlight Guild, Switch Sprint, Bun Brigade and Meteor Guard. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
+4. Select a color under **Your character** and click **Lock in**. Choose **How to choose the next game** in the lobby. **Party vote** (default) gives everyone five seconds to vote or change their pick. The game with the most votes wins, with a random draw among tied leaders. If nobody votes before the timer ends, the ballot stays open. The first vote then picks the game immediately. **Sequential** cycles through Stay on the Platform, Jump Wheel, Wind-up Rally, Dash & Duck, Draw the Pattern, Rocket Relay, Lantern Run, Tile Takeover, Bite Hunt, Brink, Pass the Fuse, Last Ferry, Lighthouse Heist, Stack Shack, Echo Orchard, Deep Dive, Patchwork Panic, Shutter Safari, Ghostlight Guild, Switch Sprint, Bun Brigade, Meteor Guard, Moving Day, The Usual Critters, Dragon's Pantry, Railway Ruckus, Two Left Feet, Mind the Gap, Flock Together and Return to Sender. **True random** gives every game an equal chance every round, including the previous game. With two players connected, the host can click **Begin session**.
 5. Stay on the Platform always uses the **16 × 10 Courtyard**. Move with **W A S D** or **arrow keys**. Click the arena first if the nickname field still has focus. Diagonal movement has the same speed. Switching away from the page clears held keys.
 6. Every tile a living player stands on glows orange and cracks for **1.8 seconds**, then disappears. The shrinking bar shows time remaining. Leaving or revisiting never resets its timer, and untouched tiles remain safe. A character falls when the center of its colored base reaches a missing tile. The arena boundary is solid. Punch a nearby rival with **Space**, **Punch** on touch or **A** on a controller. Once you fall, [throw rocks](#brink-and-rock-throws) while at least two opponents are still standing. Late arrivals watch until the next round.
 7. Each free-for-all game awards **1 point plus 1 for each opponent you beat**. With five distinct finishes, players earn **5, 4, 3, 2, 1**. Two players tied for second both earn 3, giving **5, 3, 3, 2, 1**. In survival games, staying in longer places you higher. Simultaneous eliminations share a place. Reserved players still compete. Late spectators and players who leave the party get no points for that round.
@@ -107,6 +107,23 @@ Choose **Party vote**, start a session and pick **Ghostlight Guild** under **Co-
 4. For the final catch, gather the number of players shown at the crown. Keep one person in the ring for 1.5 seconds. The crowned ghost escapes after six seconds.
 
 Clear the manor for **3 points each**. Run out of lives or reach midnight and the team loses, earning **0 points**. Earlier scores stay intact. If fewer than two participants remain in the party, the hunt is canceled and doesn’t count as a loss. A reserved seat keeps its place and score, but its flashlight and trap stop working until the player reconnects. Late arrivals can watch and join the next round.
+
+### The last eight co-op games
+
+Click or tap the labeled buttons. On a keyboard use **1–4** or **Space, E, Q, R** in order. On a controller the same actions are **A, B, X, Y**. Use movement controls in Moving Day, Dragon's Pantry, Flock Together and Return to Sender. The other four games move automatically or use a selection cursor.
+
+| Game | How to play |
+| --- | --- |
+| **Moving Day** | Grab separate handles with **1**. Walk together, pivot around a stationary friend or use **2** to turn. Deliver four pieces per truck bay to matching rugs in 60 seconds. Three bumps send a glass cabinet back to the truck. |
+| **The Usual Critters** | **1** shares a private clue. Compare the animal, hat and item. Click a suspect, use arrows or the D-pad, or cycle with **2**. **3** marks a suspect for friends. **4** votes or withdraws. Share every clue and agree on five arrests in 60 seconds. Three wrong arrests lose the round. |
+| **Dragon's Pantry** | **1** rings a bell, loots the opposite chest or opens the cage. Dodge the fire, trade bell duty and bank loot at the bottom. Two thieves can carry a crown together. Meet at the exit within 58 seconds. |
+| **Railway Ruckus** | **1** switches your fork to the train’s heart or gem. **2** stops for crossing traffic. **3** flags a missed lever. Deliver five routes within 60 seconds before the third accident. On two-stop trips the target changes at the crossing. |
+| **Two Left Feet** | Press **1** for your first limb or **2** for a second limb when called. Alternate footsteps, block arrows, chop trees and balance on bridges. Use both feet together for pits and both arms for gates. Bring every knight home within 60 seconds. |
+| **Mind the Gap** | Press **1** on **JUMP!** in your lane and **2** on **BRIDGE!** for the next runner. A friend covers your landing. Bridges expire, and a missed crossing costs a shared heart. Get everyone across 12 gaps within 60 seconds. |
+| **Flock Together** | Hold the gate open by standing on its key. A friend uses **1** to call up to two sheep and leads them into the pen. Wake sleepers, calm rams before they charge and switch sides for each of five flocks. You have 60 seconds. |
+| **Return to Sender** | **1** raises your shield on the green cue. Different defenders charge each return. Dodge shockwaves sideways and stand near downed allies for 0.8 seconds to revive them. Land eight hits within 90 seconds. Losing every defender ends the battle. |
+
+A missing teammate keeps their seat. The remaining players can take over handles, clues, controls, lanes and defensive roles. In a duo you may need your partner to reconnect before you can progress. The clock keeps running.
 
 ## Lobby playgrounds
 
@@ -251,6 +268,14 @@ Open **Music** to set the volume, mute or choose a song. **Auto** keeps the lobb
 | Switch Sprint | DK Racing |
 | Bun Brigade | Banjo Peak |
 | Meteor Guard | Last Light |
+| Moving Day | Smash Yoshi |
+| The Usual Critters | Zelda Deku |
+| Dragon's Pantry | Mario Castle |
+| Railway Ruckus | DK Racing |
+| Two Left Feet | Full Metal |
+| Mind the Gap | Dragon Ball Z |
+| Flock Together | Banjo Peak |
+| Return to Sender | Hunter X Hunter |
 
 ## Build and serve production
 
@@ -351,6 +376,6 @@ The phase specification is [instructions/NEXT_MILESTONES_WEB_AND_MOBILE.md](inst
 
 ## Current boundaries
 
-This prototype has 22 minigames, keyboard, mouse, touch and standard gamepad controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
+PlayBlast has 30 minigames, keyboard, mouse, touch and standard gamepad controls, color-coded adventurers and proportionate pilot request/room limits. Parties live only in server memory. There are no accounts, cross-device recovery or crash persistence. Free hosting can sleep, restart or suspend at quota exhaustion.
 
 The first hosted computer + real-phone playtest passed by owner report. Twelve-person play, network switching/background suspension, and a friend on another network remain pending. Automated twelve-client checks, browser emulation and owner-reported experience are recorded separately. Use [the playtest sheet](docs/playtest.md) for broader coverage.

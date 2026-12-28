@@ -67,7 +67,11 @@ export function advanceField(state, round, inputs, dtMs) {
     if (!player?.connected || player.stunnedUntilMs > state.roundElapsedMs) continue;
     const input = inputs.get(id);
     const moveMs = Math.min(step, state.roundElapsedMs - player.stunnedUntilMs);
-    if (input && moveMs > 0) Object.assign(player, movePlayer(player, input, moveMs / 1000, round.arena, round.speed));
+    if (input && moveMs > 0) {
+      const position = round.move ? round.move(state, player, input, moveMs / 1000, round.arena)
+        : movePlayer(player, input, moveMs / 1000, round.arena, round.speed);
+      Object.assign(player, position);
+    }
     active.push(player);
   }
   return { active, step };

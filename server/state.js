@@ -1,5 +1,10 @@
 import { schema, t } from '@colyseus/schema';
 import { VILLAGE } from '../shared/lobby.js';
+import { GameState as CritterCase } from './minigames/critters-state.js';
+import { GameState as MovingState } from './minigames/moving-state.js';
+import { GameState as PantryState } from './minigames/pantry-state.js';
+import { GameState as KnightState } from './minigames/knight-state.js';
+import { GameState as Railway } from './minigames/railway-state.js';
 
 export const StackRoom = schema({
   kind: t.uint8(), x: t.int16(), centered: t.boolean(),
@@ -160,6 +165,11 @@ export const PartyState = schema({
   echo: t.ref(EchoState),
   ghosts: t.ref(GhostState),
   team: t.ref(TeamState),
+  critters: t.ref(CritterCase),
+  moving: t.ref(MovingState),
+  pantry: t.ref(PantryState),
+  knight: t.ref(KnightState),
+  railway: t.ref(Railway),
   entities: t.array(EntityState),
   rocks: t.array(RockState),
   ropeSwing: t.number().default(0),

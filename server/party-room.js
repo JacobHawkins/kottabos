@@ -240,6 +240,10 @@ export function createPartyRoomClass({
     sendPrivateProgress(client) {
       const { phase, gameId, gameStage, round, ferryBell, echo } = this.state;
       if (phase !== 'playing') return;
+      if (gameId === 'critters') {
+        const mask = this.roundGame.clues.get(client.userData.playerId);
+        if (mask) client.send('testimony', { round, caseId: this.state.critters.caseId, mask });
+      }
       if (gameId === 'ferry' && gameStage === 'boarding') {
         const boat = this.roundGame.choices.get(client.userData.playerId);
         if (boat !== undefined) client.send('ferryChoice', { round, bell: ferryBell, boat });
@@ -389,6 +393,8 @@ export function createPartyRoomClass({
       this.state.patterns.clear();
       this.state.patternGallery.clear();
       this.state.gameStage = '';
+      this.state.moving = this.state.critters = this.state.pantry = this.state.knight = undefined;
+      this.state.railway = undefined;
       this.state.gameEndsMs = this.state.stageEndsMs = 0;
       this.roundGame = games[this.state.gameId].createRound(this.state);
       this.roundGame.entries = this.roundGame.participantIds.map(id => {
@@ -543,6 +549,10 @@ export function createPartyRoomClass({
         return;
       }
       const result = games[this.state.gameId].updateRound(this.state, this.roundGame, { dtMs: STEP_MS, inputs });
+      if (this.roundGame.dealClues) {
+        this.roundGame.dealClues = false;
+        for (const client of this.clients) this.sendPrivateProgress(client);
+      }
       if (!result || this.awardedRound === this.state.round) return;
       this.awardedRound = this.state.round;
       this.state.phase = 'results';

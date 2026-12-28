@@ -1,5 +1,7 @@
 import { chromium, expect, test } from '@playwright/test';
 import { Client } from '@colyseus/sdk';
+import { GAME_CHOICES } from '../../shared/party.js';
+import { aligned, assignment } from '../../shared/railway.js';
 
 // Exercise the browser's real polling, UI and network paths with a virtual
 // standard-mapped controller. A physical USB/Bluetooth test is separate.
@@ -28,6 +30,73 @@ async function pressButton(page, index) {
   await sample(page, index, false);
 }
 
+test('one party can control all eight new co-op games with a standard controller', async ({ baseURL }) => {
+  const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
+  let room;
+  try {
+    const errors = [];
+    const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+    page.on('pageerror', e => errors.push(e.message));
+    await installPad(page);
+    await page.goto(baseURL);
+    await page.locator('#nickname').fill('Scout');
+    await page.locator('#create-party').click();
+    await expect(page.locator('#party-code')).toHaveText(/^[A-Z]{6}$/);
+    room = await new Client(baseURL).joinById(await page.locator('#party-code').innerText(), { name: 'Guide' });
+    for (const type of ['welcome', 'notice', 'pong', 'roundRecord', 'testimony']) room.onMessage(type, () => {});
+    await expect.poll(() => room.state.players?.size).toBe(2);
+    const s = room.state;
+    const me = [...s.players.values()].find(p => p.name === 'Scout');
+    const first = page.locator('#number-controls button').first();
+    const quick = { intervals: [45] };
+    for (const id of GAME_CHOICES.slice(22)) {
+      await expect(page.locator('#start-button')).toBeVisible();
+      await expect(page.locator('#start-button')).toBeEnabled();
+      await pressButton(page, 9);
+      await expect.poll(() => s.phase, quick).toBe('gameVote');
+      room.send('vote', { phase: s.phase, round: s.round, choice: id });
+      if (!s.skipIntros) {
+        await expect(page.locator('#intro-help .guide-gamepad').first()).toBeVisible();
+        await page.locator('#skip-all').click();
+      }
+      await expect(page.locator('#party')).toHaveAttribute('data-phase', 'playing');
+      await expect(first).toBeEnabled();
+      await pressButton(page, 0);
+      await expect(first).toContainText('A · ');
+      await expect.poll(() => {
+        if (s.gameId !== id) return false;
+        if (id === 'moving') return me.haul === 1;
+        if (id === 'critters') return s.critters.evidence !== 0;
+        if (id === 'pantry') return s.pantry.ringer === me.id;
+        if (id === 'railway') {
+          const { train, i } = assignment(s.railway, me.id);
+          return aligned(train, i);
+        }
+        if (id === 'knight') return !!s.knight.units[0].pressed || s.knight.units[0].stride > 0;
+        if (id === 'gap') return me.jumpedAtMs >= 0;
+        return me.actionAtMs >= 0;
+      }, quick).toBe(true);
+      if (id === 'critters') {
+        await pressButton(page, 15);
+        await pressButton(page, 2);
+        await pressButton(page, 3);
+        const mine = s.critters.detectives.find(d => d.id === me.id);
+        await expect.poll(() => [mine.cursor, mine.mark, mine.vote], quick).toEqual([1, 1, 1]);
+      }
+      if (id === 'gap') {
+        await pressButton(page, 1);
+        await expect.poll(() => s.entities.find(e => e.owner !== me.id).power, quick).toBeGreaterThan(0);
+      }
+      await page.locator('#stop-button').click();
+      await page.locator('#return-lobby').click();
+    }
+    expect(errors).toEqual([]);
+  } finally {
+    if (room) await room.leave();
+    await browser.close();
+  }
+});
+
 test('controller moves, votes, skips, punches once per press and hands back to keyboard', async ({ baseURL }) => {
   const browser = await chromium.launch({ channel: process.env.TEST_HOST_BROWSER || 'chrome' });
   let room;
@@ -54,7 +123,13 @@ test('controller moves, votes, skips, punches once per press and hands back to k
     await press(9);
     await expect(page.locator('#vote-hint')).toContainText('D-pad');
     await press(13);
+    await expect(page.locator('[data-choice=moving]')).toBeFocused();
+    await press(13);
+    await expect(page.locator('[data-choice=knight]')).toBeFocused();
+    await press(13);
     await expect(page.locator('[data-choice=platform]')).toBeFocused();
+    await press(12);
+    await press(12);
     await press(12);
     await expect(page.locator('[data-choice=ghosts]')).toBeFocused();
     const ballot = page.locator('#vote-options button');

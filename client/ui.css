@@ -105,6 +105,16 @@ button:active:enabled { filter: brightness(.92); transform: translateY(2px); }
 }
 .icon-bakery { background-position: 50% 0; }
 .icon-meteors { background-position: 100% 0; }
+.icon-moving, .icon-critters, .icon-pantry, .icon-railway, .icon-knight, .icon-gap, .icon-flock, .icon-sender {
+  background: url('/client/assets/pixel/team-icons.svg') 0 0 / 400% 200% no-repeat;
+}
+.icon-critters { background-position: 33.333% 0; }
+.icon-pantry { background-position: 66.667% 0; }
+.icon-railway { background-position: 100% 0; }
+.icon-knight { background-position: 0 100%; }
+.icon-gap { background-position: 33.333% 100%; }
+.icon-flock { background-position: 66.667% 100%; }
+.icon-sender { background-position: 100% 100%; }
 .icon-book { background-position: 0 100%; }
 .icon-games { background-position: 25% 100%; }
 .icon-music { background-position: 50% 100%; }
@@ -822,11 +832,25 @@ select:disabled { opacity: .9; }
   #party[data-phase=gameVote] small { font-size: 0; }
   #party[data-phase=gameVote] small::after { content: attr(data-count); font-size: 12px; }
 }
-@media(max-width: 649px) and (max-height: 739px) {
+@media(max-width: 649px) and (orientation: portrait) {
   #party[data-phase=gameVote] .vote-options { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
-  #party[data-phase=gameVote] .vote-options button { padding: 3px; min-height: 44px; font-size: clamp(11px,3.35vw,14px); }
+  #party[data-phase=gameVote] .vote-options button { padding: 2px 4px; min-height: clamp(34px, calc(10svh - 22px), 54px); font-size: clamp(11px,3.35vw,14px); }
+  #party[data-phase=gameVote] .vote-options .icon { display: none; }
   #party[data-phase=gameVote] .vote-panel { padding: 9px; }
   #party[data-phase=gameVote] small[data-count="0"]::after { content: none; }
+}
+@media(max-width: 649px) and (max-height: 740px) {
+  #party[data-phase=gameVote] .arena-heading { margin-bottom: 6px; }
+  #party[data-phase=gameVote] #round-label, #vote-hint { display: none; }
+  .in-session #party[data-phase=gameVote] { padding-top: 6px; }
+}
+@media(min-width: 650px) and (max-height: 845px) {
+  #party[data-phase=gameVote] .vote-options button { min-height: clamp(41px, calc(12svh - 42px), 56px); }
+  #party[data-phase=gameVote] .vote-options { gap: 5px; }
+  #party[data-phase=gameVote] .vote-panel { padding: 15px; }
+  #party[data-phase=gameVote] .arena-heading { margin-bottom: 10px; }
+  #vote-hint { margin-bottom: 9px; }
+  .vote-group + .vote-group { margin-top: 8px; }
 }
 @media(max-height: 480px) and (orientation: landscape) {
   .in-session #party:is([data-phase=gameVote],[data-phase=intro]) { padding-block: 2px; }
@@ -846,27 +870,20 @@ select:disabled { opacity: .9; }
   #intro-help .guide-joystick { width: 32px; height: 32px; }
   #intro-help .guide-target { width: 33px; height: 24px; font-size: 17px; }
   .intro-actions { margin-top: 7px; }
-  #party[data-phase=gameVote] .vote-options { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
-  #party[data-phase=gameVote] .vote-options button { justify-content: space-between; font-size: clamp(11px,1.8vw,13px); min-height: 44px; }
-  #party[data-phase=gameVote] .vote-panel { padding: 8px 12px; }
-}
-@media(max-width: 649px) and (orientation: portrait) {
-  #party[data-phase=gameVote] .vote-group:first-child .vote-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
-/* Share the first row with the timer on landscape phones. */
-@media(max-height: 480px) and (orientation: landscape) {
+  #party[data-phase=gameVote] .vote-options { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 3px; }
+  #party[data-phase=gameVote] .vote-options button {
+    min-height: clamp(36px, calc(20svh - 27px), 52px); font-size: clamp(10.5px,1.8vw,13px);
+    gap: 1px; padding: 1px 3px; line-height: 1.08;
+  }
+  #party[data-phase=gameVote] small[data-count="0"]::after { content: none; }
+  #party[data-phase=gameVote] .vote-panel { padding: 5px 9px; }
   #party[data-phase=gameVote] .arena-column { position: relative; }
-  #party[data-phase=gameVote] .arena-heading { position: absolute; top: 11px; right: 13px; }
+  #party[data-phase=gameVote] .arena-heading { position: absolute; top: 6px; right: 13px; }
   #party[data-phase=gameVote] .arena-heading > div:first-child { display: none; }
-  #party[data-phase=gameVote] .vote-group:first-child {
-    display: flex; align-items: center; gap: 5px; padding-right: 110px;
-  }
-  #party[data-phase=gameVote] .vote-group:first-child h2 { margin: 0; font-size: 13px; }
-  #party[data-phase=gameVote] .vote-group:first-child .vote-options {
-    flex: 1; min-width: 0; grid-template-columns: repeat(4,minmax(0,1fr));
-  }
+  #party[data-phase=gameVote] .round-clock { display: flex; align-items: center; gap: 10px; }
+  #party[data-phase=gameVote] #timer-value { font-size: 16px; }
+  #party[data-phase=gameVote] .vote-group h2 { margin: 0 0 2px; font-size: 13px; }
   #party[data-phase=gameVote] .vote-group + .vote-group { margin-top: 2px; }
-  #party[data-phase=gameVote] .vote-options { gap: 3px; }
 }
 
 /* Keep every live board, timer and action within the available viewport. */
@@ -910,13 +927,13 @@ select:disabled { opacity: .9; }
 #rock-status { color: var(--gold); }
 #party.aiming #game-container canvas { cursor: crosshair; }
 #party.gusting #game-container canvas { touch-action: none !important; cursor: crosshair; }
-#party:is([data-game=echo],[data-game=stack],[data-game=dive],[data-game=safari]) canvas {
+#party:is([data-game=echo],[data-game=stack],[data-game=dive],[data-game=safari],[data-game=critters]) canvas {
   touch-action: manipulation !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 #party:is(.aiming,.gusting) .stage { grid-column: 1 / -1; }
 #party:is([data-game=stack],[data-game=echo],[data-game=dive],[data-game=patch],[data-game=safari]) :is(#touch-controls,#touch-toggle),
 #party.gusting .touch-options,
-#party:has(#number-controls:not([hidden])) :is(#touch-toggle,#touch-controls),
+#party:not(.walk-actions):has(#number-controls:not([hidden])) :is(#touch-toggle,#touch-controls),
 #party[data-game=ferry] :is(#touch-toggle,#touch-controls),
 #party.aiming .touch-options,
 #party.aiming .arena-footer > span:not(#rock-hud),
@@ -928,7 +945,7 @@ select:disabled { opacity: .9; }
 /* Echo puts gamepad prompts above the trees. Keep choice dispatch active
    so the first key or canvas tap can switch straight back to numbered play. */
 #party.gamepad[data-game=echo] #number-controls { display: none; }
-#number-controls button { padding-inline: 4px; min-height: 52px; font-size: 16px; border-bottom: 4px solid #ffce63; }
+#number-controls button { padding-inline: 4px; min-height: 52px; font-size: 16px; border-bottom: 4px solid #ffce63; touch-action: manipulation; }
 #number-controls button:nth-child(2) { border-bottom-color: #9ddcff; }
 #number-controls button:nth-child(3) { border-bottom-color: #ff9dc4; }
 #number-controls button:nth-child(4) { border-bottom-color: #7ff2ae; }
@@ -1047,6 +1064,9 @@ select:disabled { opacity: .9; }
   #runner-cue { font-size: 12px; }
 }
 @media(max-width: 740px) and (orientation: portrait) {
+  #party.walk-actions:has(#touch-controls:not([hidden])) #number-controls { grid-template-columns: 1fr; max-width: 148px; }
+  #party.walk-actions #touch-controls { order: -1; }
+  #party[data-game=critters] #number-controls { grid-template-columns: 1fr 1fr; }
   #number-controls { grid-template-columns: repeat(var(--choices),minmax(0,1fr)); gap: 6px; max-width: 460px; }
   #number-controls button { font-size: 14px; }
   #party[data-game=echo] #number-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -1069,17 +1089,24 @@ select:disabled { opacity: .9; }
   #party[data-game=runner] #joystick { width: 119px; height: 119px; }
 }
 @media(max-height: 540px) and (orientation: landscape) {
+  .is-playing #party:is([data-game=critters],[data-game=gap],[data-game=railway]) .arena-heading > div:first-child {
+    display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 12px;
+  }
+  .is-playing #party:is([data-game=critters],[data-game=gap],[data-game=railway]) #round-label { grid-column: 1 / -1; }
+  .is-playing #party[data-game=critters] #number-controls { gap: 4px; }
   #number-controls { gap: 5px; }
   #number-controls button { min-height: 44px; font-size: 14px; }
   #party[data-game=echo] #number-controls { grid-template-columns: 1fr 1fr; }
   .is-playing #party .play-area { grid-template-columns: minmax(0,1fr) 138px; gap: 10px; }
-  .is-playing #party:has(#rope-controls:not([hidden]) [data-action=punch]):has(#touch-controls:not([hidden])) .play-area {
+  .is-playing #party:is(.walk-actions,:has(#rope-controls:not([hidden]) [data-action=punch])):has(#touch-controls:not([hidden])) .play-area {
     grid-template-columns: clamp(84px, 15vw, 124px) minmax(0,1fr) clamp(84px, 15vw, 124px);
     .touch-options { display: contents; }
     #touch-controls { grid-column: 1; grid-row: 1; }
     #joystick { width: min(14vw, 110px); height: min(14vw, 110px); }
     .stage { grid-column: 2; grid-row: 1; }
     #rope-controls { grid-column: 3; grid-row: 1; }
+    #number-controls { grid-column: 3; grid-row: 1; }
+    #number-controls button { min-width: 0; padding-inline: 1px; }
     #rope-action { min-width: 0; font-size: 14px; }
   }
   .is-playing #touch-controls { padding-top: 4px; }

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 48" shape-rendering="crispEdges">
+  <g fill="#201d3e">
+    <!-- Moving van's red couch -->
+    <path d="M3 9V5h2V3h14v2h2v4h3v10h-3v3h-4v-3H7v3H3v-3H0V9z"/>
+    <path fill="#fb6561" d="M5 5h14v7H5zM1 10h5v5h12v-5h5v7H1z"/>
+    <path fill="#b62e4f" d="M6 10h5V6h2v4h5v5H6zM2 16h20v2H2z"/>
+    <path fill="#ffa27b" d="M2 10h4v2H2zM18 10h4v2h-4zM7 12h10v2H7z"/>
+    <!-- Detective rabbit -->
+    <g transform="translate(24)">
+      <path d="M4 10V1h6v9h4V1h6v9h2v10h-4v2H6v-2H2V10z"/>
+      <path fill="#fff2dc" d="M5 2h4v11H5zM15 2h4v11h-4zM4 12h16v7h-4v2H8v-2H4z"/>
+      <path fill="#ff97a0" d="M6 4h2v7H6zM16 4h2v7h-2zM10 17h4v2h-4z"/>
+      <path d="M6 14h2v3H6zM16 14h2v3h-2z"/>
+      <path fill="#fa5847" d="M7 7h10v2h2v2h3v2H5V9h2z"/>
+      <path fill="#ffc04c" d="M8 8h4v2H8z"/>
+    </g>
+    <!-- Dragon guarding a jewel -->
+    <g transform="translate(48)">
+      <path d="M1 1h5v2h2v2h8V3h2V1h5v12h-2v5h-3v3H6v-3H3v-5H1z"/>
+      <path fill="#f04d48" d="M2 4h4v2h12V4h4v7h-3v5H5v-5H2z"/>
+      <path fill="#ffbd5a" d="M3 3h2v2h2v3H3zM17 5h2V3h2v5h-4zM6 13h12v5H6z"/>
+      <path d="M6 9h4v3H6zM14 9h4v3h-4zM8 14h2v2H8zM14 14h2v2h-2z"/>
+      <path fill="#60ffde" d="M10 17h4v2h2v2h-2v2h-4v-2H8v-2h2z"/>
+    </g>
+    <!-- Steam locomotive -->
+    <g transform="translate(72)">
+      <path d="M1 4h11v5h3V5h6v5h2v10h-3v2h-6v-2h-4v2H4v-3H1z"/>
+      <path fill="#f9574b" d="M2 6h9v8h11v4H2z"/>
+      <path fill="#ffce67" d="M1 4h11v2H1zM14 5h7v3h-7zM2 15h20v2H2z"/>
+      <path fill="#7ad9e7" d="M4 7h5v5H4zM12 10h9v4h-9zM5 18h4v3H5zM15 18h4v3h-4z"/>
+      <path fill="#fff7d8" d="M12 0h4v1h3v3h-4V3h-3z"/>
+    </g>
+    <!-- Plumed helmet -->
+    <g transform="translate(0 24)">
+      <path d="M4 8h2V6h13v3h2v12h-4v2H7v-2H3V8z"/>
+      <path fill="#ed3e5b" d="M1 6h2V3h3V1h8v2h2v4h-5V4H5v2H3v2H1z"/>
+      <path fill="#b2e6eb" d="M5 9h3V7h9v2h2v3H5zM5 17h14v3H5zM8 20h9v2H8z"/>
+      <path fill="#ffd562" d="M3 12h19v2H3zM11 14h3v3h-3z"/>
+    </g>
+    <!-- Floating landing and jump arc -->
+    <g transform="translate(24 24)">
+      <path fill="#7958ae" d="M1 15h6v7H1zM17 15h6v7h-6z"/>
+      <path fill="#7af4fb" d="M0 13h7v3H0zM17 13h7v3h-7zM8 14h8v2H8z"/>
+      <path fill="#ffd95f" d="M3 9h3v2H3zM6 6h3v2H6zM9 3h6v2H9zM15 6h3v2h-3zM18 9h3v2h-3z"/>
+    </g>
+    <!-- Sheep -->
+    <g transform="translate(48 24)">
+      <path d="M3 8V5h4V3h10v2h4v3h3v10h-4v3h-4v-2H8v2H4v-3H0V8z"/>
+      <path fill="#fdf1de" d="M1 10h3V6h4V4h8v2h4v4h3v6h-4v2H5v-2H1z"/>
+      <path fill="#a77892" d="M11 9h8v2h3v3h-3v3h-8v-3H8v-3h3z"/>
+      <path d="M12 11h2v3h-2zM16 11h2v3h-2z"/>
+    </g>
+    <!-- Guardian's mask -->
+    <g transform="translate(72 24)">
+      <path d="M2 3h20v16h-4v3H6v-3H2z"/>
+      <path fill="#198587" d="M3 5h18v12h-4v3H7v-3H3z"/>
+      <path fill="#ffb849" d="M1 3h22v4H1zM2 7h3v10H2zM19 7h3v10h-3z"/>
+      <path d="M6 9h12v5H6zM8 16h8v2H8z"/>
+      <path fill="#8ffff2" d="M6 10h4v3H6zM14 10h4v3h-4zM10 3h4v5h-4z"/>
+    </g>
+  </g>
+</svg>

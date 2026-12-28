@@ -4,6 +4,7 @@ import { canMoveInParty } from '../shared/party.js';
 import { arenaFor, PAINT_SPEED } from '../shared/arena.js';
 import { isPunchGame, punchAction } from '../shared/field.js';
 import { GamepadInput } from './gamepad.js';
+import { coopControls } from './coop-controls.js';
 import { moveVillage } from '../shared/lobby.js';
 import { moveBrink, movePlatform } from '../shared/brink.js';
 import { moveFuse } from '../shared/fuse.js';
@@ -423,6 +424,8 @@ export class Controls {
     if (state.gameId === 'brink') return moveBrink(position, input, dtMs);
     if (state.gameId === 'fuse') return moveFuse(position, input, dtMs, this.arena, state, this.me);
     if (state.gameId === 'heist') return moveHeist(position, input, dtMs, this.arena, state, this.me);
+    const move = coopControls[state.gameId]?.move;
+    if (move) return move(state, { ...this.me, ...position }, input, dtMs / 1000, this.arena);
     if (state.gameId === 'platform' || state.gameId === 'maze') return movePlatform(position, input, dtMs, this.arena);
     return movePlayer(position, input, dtMs / 1000, this.arena, state.gameId === 'territory' ? PAINT_SPEED : undefined);
   }

@@ -51,7 +51,7 @@ if (import.meta.env.DEV) {
   document.querySelector('.site-footer').insertAdjacentHTML('beforebegin', '<details id="diagnostics" hidden><summary>Local diagnostics <span id="diagnostic-summary"></span></summary><div class="diagnostic-content"><output id="diagnostic-values"></output><button id="simulate-drop" class="secondary">Test a 3-second connection drop</button><p>Development tools. Scores and floor hazards keep running while disconnected.</p></div></details>');
 }
 let session, controls, game, loadingGame, choices;
-const outRoles = { fuse: 'Casting gusts', ferry: 'Placing ghosts', heist: 'Turning mirrors',
+const outRoles = { fuse: 'Casting gusts', ferry: 'Placing ghosts', heist: 'Turning mirrors', sender: 'Awaiting revival',
   stack: 'Building crew', echo: 'Ghost keeper',
   patch: 'Choosing patterns', safari: 'Calling wildlife' };
 const stageLabels = { winding: 'WINDING', swing: 'DROP WINDOW', settle: 'LANDING', listen: 'WATCH',
@@ -77,7 +77,7 @@ function gameIcon(id) {
   return icon;
 }
 
-// Put the smaller co-op section first so it stays visible on short screens.
+// Keep the ballot and handbook in the same order.
 for (const [category, group] of Object.entries(GAME_CATEGORIES).reverse()) {
   const games = Object.entries(group);
   const section = document.createElement('section');
@@ -416,6 +416,7 @@ function renderOptions(state, me, host, online) {
 }
 
 function renderControls(state, me, online) {
+  $('party').classList.toggle('walk-actions', ['moving', 'pantry', 'flock', 'sender'].includes(state.gameId));
   const pad = controls.usingPad;
   choices.render(state, me, pad);
   const touch = controls.touchEnabled;
@@ -639,7 +640,7 @@ function renderClock() {
   const me = state.players[session.playerId];
   const cue = $('runner-cue');
   const brink = state.gameId === 'brink' && state.phase === 'playing' ? brinkBounds(state.roundElapsedMs) : null;
-  const deadline = state.gameId === 'heist' ? state.gameEndsMs : state.stageEndsMs;
+  const deadline = state.gameId === 'heist' || isCoop(state.gameId) ? state.gameEndsMs : state.stageEndsMs;
   const remaining = Math.max(0, Math.ceil((deadline - state.roundElapsedMs) / 1000));
   $('timer-value').classList.toggle('urgent', Boolean(brink?.warning || brink?.closing ||
     timed && (state.gameId === 'fuse' && remaining <= 2 || isCoop(state.gameId) && remaining <= 10 || state.gameStage === 'danger')));
@@ -676,7 +677,8 @@ function renderClock() {
   }
   cue.hidden = state.gameId !== 'runner' || state.phase !== 'playing' || !me?.alive || !me?.participating;
   const team = $('hunt-lives');
-  team.hidden = !['ghosts', 'meteors'].includes(state.gameId) || !['playing', 'countdown'].includes(state.phase);
+  team.hidden = !['ghosts', 'meteors', 'critters', 'railway', 'gap'].includes(state.gameId) ||
+    !['playing', 'countdown'].includes(state.phase);
   if (!team.hidden) {
     const { lives } = state.gameId === 'ghosts' ? state.ghosts : state.team;
     const text = lives === 1 ? 'Last team life!' : `${lives} team lives`;
