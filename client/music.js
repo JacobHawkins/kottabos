@@ -41,6 +41,9 @@ const DEFAULTS = {
   patch: 'castle',
   safari: 'hunter-x-hunter',
   ghosts: 'ghost-fighter',
+  switches: 'racing',
+  bakery: 'banjo-peak',
+  meteors: 'last-light',
 };
 
 function musicScene(state) {

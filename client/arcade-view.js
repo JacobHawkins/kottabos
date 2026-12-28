@@ -11,7 +11,7 @@ const runnerScale = count => Math.min(1.5, 448 / count / 46);
 export function arcadeHeadline(state, now, me, touch, gamepad) {
   const left = Math.max(0, Math.ceil((state.stageEndsMs - now) / 1000));
   if (state.gameId === 'rocket') {
-    if (state.phase === 'countdown' || state.phase === 'intro') return 'LAUNCH RANGE · START ON LEFT';
+    if (state.phase === 'countdown' || state.phase === 'intro') return gamepad ? 'LAUNCH RANGE · START WITH A' : 'LAUNCH RANGE · START ON LEFT';
     if (state.phase === 'results') return 'FLIGHT DISTANCES';
     return state.gameStage === 'fueling' ? 'FUEL YOUR ROCKET · ' + left + 's' : 'LIFTOFF · ' + left + 's';
   }

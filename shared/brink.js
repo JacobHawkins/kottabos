@@ -54,8 +54,8 @@ export function moveBrink(p, input, dtMs) {
 
 // Platforms and bridges have no running inertia. A rock adds a short
 // decaying impulse on top of normal movement, including for a dropped seat.
-export function movePlatform(p, input, dtMs, arena) {
-  const next = movePlayer(p, input, dtMs / 1000, arena);
+export function movePlatform(p, input, dtMs, arena, steerMs = dtMs) {
+  const next = movePlayer(p, input, steerMs / 1000, arena);
   const speed = Math.hypot(p.vx, p.vy);
   if (!speed) return { ...next, vx: 0, vy: 0 };
   const decay = Math.exp(-dtMs / 200);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartyState, PlayerState } from '../server/state.js';
 import { games } from '../server/minigames/index.js';
-import { PLAYER_COLORS, MAX_PLAYERS } from '../shared/constants.js';
+import { PLAYER_COLORS, MAX_PLAYERS, STEP_MS } from '../shared/constants.js';
 import { WIND_MS, RELEASE_MS, RUN_JUMP_MS, WIND_BURST, WIND_PER_SECOND, windTrackY, runnerObstacleX, runnerCue, RUNNER_X } from '../shared/arcade.js';
 import { entity } from '../server/minigames/arcade-common.js';
 
@@ -78,6 +78,33 @@ test('runner jump and duck clear the matching hazards and three dings unlock spe
   assert.equal(a.runSpeed, 1.5);
   action(a, 'jump');
   assert.equal(a.jumpedAtMs, state.roundElapsedMs, 'speed does not lock controls');
+});
+
+test('unboosted obstacles approach faster and more often while alternating actions stay playable to the buzzer', () => {
+  const { state, round, players, step, action } = setup('runner', 2);
+  let index = 0, lastAction;
+  round.pick = () => index++ % 2;
+  const spawns = [];
+  let result;
+  for (let tick = 0; tick < 2300 && !result; tick++) {
+    result = step(STEP_MS);
+    const now = state.roundElapsedMs;
+    const hazards = state.entities.filter(e => e.owner === players[0].id);
+    const newest = hazards.at(-1);
+    if (newest && newest.id !== spawns.at(-1)?.id) spawns.push({ id: newest.id, at: now, travel: newest.power });
+    const next = hazards.find(e => e.due > now);
+    if (next && next.due - now <= 300 && next.id !== lastAction) {
+      lastAction = next.id;
+      for (const p of players) action(p, next.kind === 'hurdle' ? 'jump' : 'duck');
+    }
+  }
+  assert.equal(result.reason, 'time-limit');
+  assert.ok(players.every(p => p.hits === 0));
+  assert.ok(spawns[0].travel > 2450);
+  assert.ok(spawns.find(e => e.at >= 30_000).travel <= 1900);
+  assert.equal(spawns.at(-1).travel, 1100);
+  assert.ok(spawns[1].at - spawns[0].at > 1550);
+  assert.ok(spawns.at(-1).at - spawns.at(-2).at < 780);
 });
 
 test('speed shots accelerate only the targeted lane, preserving positions and advancing cues and collisions together', () => {

@@ -4,6 +4,7 @@ import { games } from '../server/minigames/index.js';
 import { PartyState, PlayerState } from '../server/state.js';
 import { STEP_MS, TILE_SAFE, TILE_WARNING, TILE_GONE, TILE_WARNING_MS } from '../shared/constants.js';
 import { tileIndexAt } from '../shared/movement.js';
+import { PUNCH_RANGE, STUN_MS, punchAction } from '../shared/field.js';
 import { BRINK, BRINK_SPEED, ROCK_COOLDOWN_MS, ROCK_FLIGHT_MS, ROCK_IMPACT_MS,
   brinkBounds } from '../shared/brink.js';
 
@@ -175,4 +176,56 @@ test('a platform throw cannot restart or postpone an occupied floor deadline', (
   for (let i = 0; i < 54; i++) step();
   assert.equal(state.tileGoneAtMs[tile], TILE_WARNING_MS);
   assert.equal(state.tiles[tile], TILE_GONE);
+});
+
+test('platform punches stun one rival, stop steering and still let a cracked tile fall', () => {
+  const { state, players: [a, b, c], step, round, nextRound } = setup('platform');
+  Object.assign(b, { x: a.x + PUNCH_RANGE, y: a.y });
+  Object.assign(c, { x: a.x, y: a.y + PUNCH_RANGE });
+  const reply = punchAction(state, b);
+  round.pick = count => { assert.equal(count, 2); return 0; };
+  step(TILE_WARNING_MS - 500);
+  games.platform.act(state, a, punchAction(state, a), round);
+  assert.equal(punchAction(state, a), null);
+  assert.equal(b.stunnedUntilMs, state.roundElapsedMs + STUN_MS);
+  assert.equal(c.stunnedUntilMs, 0);
+  games.platform.act(state, b, reply, round);
+  assert.equal(a.stunnedUntilMs, 0);
+  const x = b.x;
+  const move = new Map([a, b, c].map(p => [p.id, { x: -1 }]));
+  step(500, move);
+  assert.equal(b.x, x);
+  assert.deepEqual([a.alive, b.alive, c.alive], [true, false, true]);
+  assert.equal(punchAction(state, b), null);
+  nextRound();
+  for (const p of [a, b, c]) {
+    assert.ok(punchAction(state, p));
+    assert.equal(p.stunnedUntilMs, 0);
+    assert.equal(p.immuneUntilMs, 0);
+  }
+});
+
+test('a fallen platform puncher can immediately knock a stunned player into a hole', () => {
+  const { state, players: [a, b, c], step, round, throwAt } = setup('platform');
+  Object.assign(b, { x: a.x + PUNCH_RANGE, y: a.y });
+  state.tiles[tileIndexAt(c)] = TILE_GONE;
+  state.tiles[tileIndexAt(b) + 1] = TILE_GONE;
+  games.platform.act(state, c, punchAction(state, c), round);
+  step(20);
+  assert.equal(c.alive, false);
+  throwAt(c, { x: b.x, y: b.y });
+  assert.equal(state.rocks.length, 1);
+  // Fix the random approach to send the target right toward the missing tile.
+  Object.assign(state.rocks[0], { originX: -40, originY: b.y });
+  step(ROCK_FLIGHT_MS - 200);
+  games.platform.act(state, a, punchAction(state, a), round);
+  step(200);
+  assert.ok(b.stunnedUntilMs > state.roundElapsedMs);
+  assert.ok(b.rockImmuneUntilMs > state.roundElapsedMs);
+  assert.ok(b.vx > 0);
+  step(150, new Map([[b.id, { x: -1 }]]));
+  assert.equal(state.tiles[tileIndexAt(b)], TILE_GONE);
+  assert.equal(b.alive, false);
+  throwAt(b);
+  assert.equal(state.rocks.at(-1).owner, b.id);
 });

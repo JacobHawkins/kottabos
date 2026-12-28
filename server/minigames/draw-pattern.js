@@ -20,11 +20,13 @@ function sampleOutline(points) {
 }
 const samples = Object.fromEntries(Object.entries(PATTERNS).map(([id, outline]) => [id, sampleOutline(outline)]));
 const quality = distance => Math.max(0, Math.min(1, (26 - distance) / 18));
+const covered = drawing => drawing.coverage / drawing.best.length >= .90;
 
 function startShape(state, p, drawing) {
   const shape = state.patterns[state.patternIndex];
   p.traceIndex = state.patternIndex;
   p.traceDone = false;
+  p.finishedAtMs = -1;
   Object.assign(p, PATTERNS[shape][0]);
   p.trail.clear();
   p.trail.push(packPoint(p.x, p.y));
@@ -49,7 +51,7 @@ export function createRound(state) {
     const p = state.players.get(id);
     p.traceAccuracy = 0;
     // Retain the current pen through the gallery even if its owner leaves the room.
-    const drawing = { player: p, totalAccuracy: 0, creativity: 0, latestAttempt: null };
+    const drawing = { player: p, totalAccuracy: 0, creativity: 0, speedBonus: 0, latestAttempt: null };
     round.drawings.set(id, drawing);
     startShape(state, p, drawing);
   }
@@ -61,9 +63,15 @@ function currentAccuracy(drawing) {
   return drawing.coverage / drawing.best.length * drawing.goodInk / drawing.totalInk;
 }
 
+function finishShape(state, p) {
+  if (p.traceDone) return;
+  p.traceDone = true;
+  p.finishedAtMs = state.roundElapsedMs;
+}
+
 export function act(state, p, input) {
   if (validAction(state, p, input, 'pattern') && state.gameStage === 'drawing' &&
-      input.action === 'finish' && input.stroke === p.traceIndex) p.traceDone = true;
+      input.action === 'finish' && input.stroke === p.traceIndex) finishShape(state, p);
 }
 
 // Preserve turns and reversals while keeping straight runs compact on reconnect.
@@ -107,7 +115,7 @@ function draw(state, p, drawing, input, dtMs) {
   Object.assign(p, next);
   recordTrail(p);
   const origin = marks[0];
-  if (drawing.coverage / marks.length >= .90 && Math.hypot(p.x - origin.x, p.y - origin.y) <= 13) p.traceDone = true;
+  if (covered(drawing) && Math.hypot(p.x - origin.x, p.y - origin.y) <= 13) finishShape(state, p);
 }
 
 // Reward a deliberate alternate outline. A loop must enclose appreciable
@@ -128,6 +136,7 @@ function creativeLoop(attempt, length) {
 }
 
 function showGallery(state, round) {
+  const deadline = state.stageEndsMs;
   state.gameStage = 'gallery';
   state.stageEndsMs = state.roundElapsedMs + GALLERY_MS;
   for (const drawing of round.drawings.values()) {
@@ -138,6 +147,11 @@ function showGallery(state, round) {
     p.traceAccuracy = Math.round(100 * drawing.totalAccuracy / (state.patternIndex + 1));
     const attempt = new PatternAttempt({ id: p.id, name: p.name, color: p.color,
       shape: state.patterns[state.patternIndex], accuracy: Math.round(100 * accuracy) });
+    // Each pen stops its own clock. Waiting for the party costs no points.
+    if (p.finishedAtMs >= 0 && covered(drawing) && attempt.accuracy >= 70) {
+      attempt.speedBonus = Math.floor(Math.round(deadline - p.finishedAtMs) / 2000);
+      drawing.speedBonus += attempt.speedBonus;
+    }
     if (drawing.totalInk > 0) {
       attempt.trail.push(...p.trail);
       const tip = packPoint(p.x, p.y);
@@ -152,11 +166,12 @@ function showGallery(state, round) {
 
 function finishRound(state, round) {
   const metrics = {};
-  for (const [id, { player, creativity }] of round.drawings) {
+  for (const [id, { player, creativity, speedBonus }] of round.drawings) {
     if (!state.players.has(id)) continue;
     metrics[id] = {
-      value: player.traceAccuracy + creativity,
-      label: player.traceAccuracy + '%' + (creativity ? ' + ' + creativity + ' creativity' : ''),
+      value: player.traceAccuracy + creativity + speedBonus,
+      label: player.traceAccuracy + '%' + (speedBonus ? ' + ' + speedBonus + ' speed' : '')
+        + (creativity ? ' + ' + creativity + ' creativity' : ''),
     };
   }
   const scored = Object.values(metrics).some(metric => metric.value > 0);

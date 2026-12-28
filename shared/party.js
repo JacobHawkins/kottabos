@@ -7,7 +7,8 @@ const freeForAll = Object.freeze({ platform: 'Stay on the Platform', rope: 'Jump
   stack: 'Stack Shack', echo: 'Echo Orchard',
   dive: 'Deep Dive', patch: 'Patchwork Panic', safari: 'Shutter Safari' });
 
-const coOp = Object.freeze({ ghosts: 'Ghostlight Guild' });
+const coOp = Object.freeze({ ghosts: 'Ghostlight Guild', switches: 'Switch Sprint',
+  bakery: 'Bun Brigade', meteors: 'Meteor Guard' });
 export const GAME_CATEGORIES = Object.freeze({ 'Free-for-all': freeForAll, 'Co-op': coOp });
 export const MINIGAMES = Object.freeze(Object.assign({}, ...Object.values(GAME_CATEGORIES)));
 export const GAME_CHOICES = Object.freeze(Object.keys(MINIGAMES));

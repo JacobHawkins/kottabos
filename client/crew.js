@@ -75,7 +75,7 @@ export function animateWalker(c, player, state, position, time, village, field, 
     else if (state.gameId === 'maze' && player.finishedAtMs >= 0) action = 'cheer';
     if (!player.alive && now - player.actionAtMs < 320) action = 'throw';
   }
-  if (field && isPunchGame(state.gameId) && state.phase === 'playing') {
+  if (player.alive && isPunchGame(state.gameId) && state.phase === 'playing') {
     if (player.stunnedUntilMs > now) action = now - player.hitAtMs < 180 ? 'hit' : 'stun';
     else if (now - player.actionAtMs < 240) action = 'push';
   } else if (field && player.stunnedUntilMs > now) action = player.stunnedUntilMs - now > 600 ? 'fall' : 'stun';

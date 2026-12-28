@@ -29,7 +29,8 @@ function guides(device) {
       goal: 'Be the last player on the platform.',
       steps: [
         [move, 'Keep moving. Each tile falls 1.8 seconds after the first step.'],
-        rocks,
+        punch,
+        [board, 'Throw a rock to knock rivals along the arrow.', 'Once out'],
       ],
       tip: 'Leaving a tile won’t reset its timer. Watch the shrinking bars and dodge the marked rock impacts.',
     },
@@ -47,7 +48,7 @@ function guides(device) {
       tip: 'Each wind adds 10 cm. Your toy races on its own when time runs out.',
     },
     runner: {
-      goal: 'Last runner wins. Three hits put you out.',
+      goal: 'Last runner wins. Obstacles get faster. Three hits put you out.',
       steps: [
         [action('Jump', 'W', '↑'), 'Jump orange hurdles in the bright zone.'],
         [pad ? controller('B') : action('Duck', 'S', '↓'), 'Duck under purple bars.'],
@@ -58,20 +59,20 @@ function guides(device) {
       tip: 'You run automatically. Act before obstacles reach the white line at your feet.',
     },
     pattern: {
-      goal: 'Trace three shapes as accurately as you can.',
+      goal: 'Trace three shapes accurately. Finish fast for +1 per two seconds left.',
       steps: [
         [move, 'Follow the outline back to the gold dot. You get 15 seconds.'],
-        [action('Finish shape', 'Enter'), 'Submit your drawing early.'],
+        [action('Finish shape', 'Enter'), 'Submit early. Speed points need 90% coverage and 70% accuracy.'],
       ],
       tip: 'A large closed shape of your own can add a creativity point to your average accuracy.',
     },
     rocket: {
       goal: 'Fuel your rocket for 10 seconds to fly the farthest.',
       steps: [
-        [pad ? controller('LB') : action('Left', 'A', '←'), 'Start here to add fuel.'],
-        [pad ? controller('RB') : action('Right', 'D', '→'), 'Add more fuel. Keep alternating left and right.'],
+        [action('Left', 'A', '←'), pad ? 'Start with the bottom face button to add fuel.' : 'Start here to add fuel.'],
+        [pad ? controller('B') : action('Right', 'D', '→'), pad ? 'Press the right face button next. Keep alternating A and B.' : 'Add more fuel. Keep alternating left and right.'],
       ],
-      tip: 'Follow the highlighted side. Each correct press adds 10 meters to your flight.',
+      tip: 'Follow the highlighted button. Each correct press adds 10 meters to your flight.',
     },
     maze: {
       goal: 'Race to the flag before anyone else.',
@@ -136,7 +137,7 @@ function guides(device) {
     echo: {
       goal: 'Survive the most verses by repeating each tune.',
       steps: [
-        [fruit, 'Repeat the lit fruit in order. Skip hollow fruit.'],
+        [fruit, pad ? 'Repeat the buttons above the lit trees in order. Skip hollow fruit.' : 'Repeat the lit fruit in order. Skip hollow fruit.'],
         [fruit, 'Choose a ghost fruit on your turn.', 'Once out'],
       ],
       tip: 'Read the trees from left to right. You have two hearts and lose one for each missed verse.',
@@ -169,6 +170,21 @@ function guides(device) {
       goal: `Catch every ghost in ${GHOST_ROUND_MS / 1000} seconds. Each escape costs a team life.`,
       steps: [[move, 'Pair up. Get close to freeze a ghost. A teammate stays in its ring until it fills. Beat the red countdown!']],
       tip: 'Freezing a ghost won’t stop its countdown. Gather at the crown for the final catch. Run out of lives or time and everyone scores zero.',
+    },
+    switches: {
+      goal: 'Power seven circuits together in 30 seconds.',
+      steps: [[move, 'Split up across the gold switches. Stay on them together until the rings fill.']],
+      tip: 'A check mark means someone has that switch. Find an empty one. Stepping off too soon resets the charge.',
+    },
+    bakery: {
+      goal: 'Serve five buns per teammate in 36 seconds.',
+      steps: [[move, 'Bakers carry dough from the left to the oven. Servers take hot buns from the rack to the right counter.']],
+      tip: 'Step inside the rings to collect and deliver. Buns bake in 1.5 seconds. Anyone can take the next bun.',
+    },
+    meteors: {
+      goal: 'Protect the crystal through nine meteor waves.',
+      steps: [[move, 'Spread out. Step into a meteor’s path to block it with your shield before it hits the crystal.']],
+      tip: 'You can block as many as you like. Watch for extra meteors every third wave. Each miss costs one team life.',
     },
   };
   // A fresh room snapshot arrives 20 times per second, but the accessible

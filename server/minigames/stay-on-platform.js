@@ -1,12 +1,18 @@
+import { randomInt } from 'node:crypto';
 import {
   ARENA, TILE_GONE, TILE_SAFE, TILE_WARNING, TILE_WARNING_MS,
 } from '../../shared/constants.js';
 import { tileIndexAt } from '../../shared/movement.js';
 import { movePlatform } from '../../shared/brink.js';
+import { punch } from './field.js';
 import { impactRocks, prepareRocks, startThrowing, throwRock } from './rocks.js';
-
 import { livingIds, finishRound, recordEliminations } from './last-standing.js';
-export { finishRound, throwRock as act };
+export { finishRound };
+
+export function act(state, player, input, round) {
+  if (input?.action === 'rock') return throwRock(state, player, input, round);
+  return punch(state, player, input, round);
+}
 
 // Start in opposite pairs, one tile in from the rim with room to move.
 const SPAWNS = [[1, 1], [14, 1], [5, 1], [10, 1], [1, 3], [14, 3]].flatMap(([column, row]) => {
@@ -17,7 +23,7 @@ const SPAWNS = [[1, 1], [14, 1], [5, 1], [10, 1], [1, 3], [14, 3]].flatMap(([col
 /** Prepare the full courtyard before instructions, regardless of the previous game. */
 export function createRound(state) {
   const { columns, rows, tileSize } = ARENA;
-  Object.assign(state, { columns, rows, cellSize: tileSize, mapName: 'Courtyard' });
+  Object.assign(state, { columns, rows, cellSize: tileSize, mapName: 'Courtyard', gameEndsMs: 0 });
   state.tiles.length = 0;
   state.tileGoneAtMs.length = 0;
   for (let i = 0; i < columns * rows; i++) {
@@ -37,6 +43,7 @@ export function createRound(state) {
   state.roundElapsedMs = 0;
   return {
     participantIds,
+    pick: randomInt,
     arena: ARENA,
     elapsedMs: 0,
     outcome: null,
@@ -72,7 +79,9 @@ export function updateRound(state, round, { dtMs, inputs = new Map() }) {
   for (const id of before) {
     const player = state.players.get(id);
     const input = player.connected ? inputs.get(id) : undefined;
-    Object.assign(player, movePlatform(player, input, stepMs, round.arena));
+    // A stun pauses steering, but incoming rocks still carry the player.
+    const steerMs = Math.max(0, Math.min(stepMs, round.elapsedMs - player.stunnedUntilMs));
+    Object.assign(player, movePlatform(player, input, stepMs, round.arena, steerMs));
     triggerFloor(state, player, round.elapsedMs);
   }
   if (state.rocks?.length) impactRocks(state, round.elapsedMs - stepMs, before.map(id => state.players.get(id)));
